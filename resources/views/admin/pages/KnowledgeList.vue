@@ -2,26 +2,36 @@
   <div class="wrapper">
     <h2>Knowledge Base</h2>
 
+    <!-- TOPBAR -->
     <div class="topbar">
-      <input v-model="search" @input="fetchData" placeholder="Search tutor..." />
+      <input
+        v-model="search"
+        @input="fetchData"
+        placeholder="Search tutor..."
+      />
 
-      <router-link to="/knowledge/create">
+      <router-link :to="{ name: 'admin.knowledge.create' }">
         <button class="btn-primary">Upload Tutor</button>
       </router-link>
     </div>
 
+    <!-- LIST -->
     <div class="card" v-for="item in list" :key="item.id">
       <h3>{{ item.title }}</h3>
       <p>{{ item.description }}</p>
 
-      <a v-if="item.attachment"
-         :href="fileUrl + item.attachment"
-         target="_blank">
-         Lihat Lampiran
+      <a
+        v-if="item.attachment"
+        :href="fileUrl + item.attachment"
+        target="_blank"
+      >
+        Lihat Lampiran
       </a>
 
       <div class="action">
-        <router-link :to="`/knowledge/edit/${item.id}`">
+        <router-link
+          :to="{ name: 'admin.knowledge.edit', params: { id: item.id } }"
+        >
           <button>Edit</button>
         </router-link>
 

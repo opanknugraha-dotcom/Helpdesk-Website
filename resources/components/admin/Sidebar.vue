@@ -38,9 +38,9 @@ const handleLogout = async () => {
             </RouterLink>
 
             <!-- Knowledge Base -->
-            <RouterLink :to="{ name: 'admin.knowledge-base' }"
+            <RouterLink :to="{ name: 'admin.knowledge.list' }"
                 class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
-                :class="{ 'bg-blue-50 border-l-4 border-blue-600': $route.name === 'admin.knowledge-base' }">
+                :class="{ 'bg-blue-50 border-l-4 border-blue-600': $route.name === 'admin.knowledge.list' }">
                 <i data-feather="book-open" class="w-5 h-5 mr-3"></i>
                 Knowledge Base
             </RouterLink>
