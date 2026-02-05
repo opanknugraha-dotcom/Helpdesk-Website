@@ -1,6 +1,7 @@
 <script setup>
 import { useAuthStore } from '@/stores/auth';
 
+
 const authStore = useAuthStore()
 const { logout } = authStore
 
@@ -17,24 +18,56 @@ const handleLogout = async () => {
                 TickTrack
             </h1>
         </div>
+
         <nav class="mt-6">
+
+            <!-- Dashboard -->
             <RouterLink :to="{ name: 'admin.dashboard' }"
                 class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
                 :class="{ 'bg-blue-50 border-l-4 border-blue-600': $route.name === 'admin.dashboard' }">
                 <i data-feather="home" class="w-5 h-5 mr-3"></i>
                 Dashboard
             </RouterLink>
+
+            <!-- Tiket -->
             <RouterLink :to="{ name: 'admin.ticket' }"
                 class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
                 :class="{ 'bg-blue-50 border-l-4 border-blue-600': $route.name === 'admin.ticket' }">
                 <i data-feather="tag" class="w-5 h-5 mr-3"></i>
                 Tiket
             </RouterLink>
+
+            <!-- Knowledge Base -->
+            <RouterLink :to="{ name: 'admin.knowledge-base' }"
+                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
+                :class="{ 'bg-blue-50 border-l-4 border-blue-600': $route.name === 'admin.knowledge-base' }">
+                <i data-feather="book-open" class="w-5 h-5 mr-3"></i>
+                Knowledge Base
+            </RouterLink>
+
+            <!-- Staff -->
+            <RouterLink :to="{ name: 'admin.staff' }"
+                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
+                :class="{ 'bg-blue-50 border-l-4 border-blue-600': $route.name === 'admin.staff' }">
+                <i data-feather="users" class="w-5 h-5 mr-3"></i>
+                Staff
+            </RouterLink>
+
+            <!-- User -->
+            <RouterLink :to="{ name: 'admin.user' }"
+                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
+                :class="{ 'bg-blue-50 border-l-4 border-blue-600': $route.name === 'admin.user' }">
+                <i data-feather="user" class="w-5 h-5 mr-3"></i>
+                User
+            </RouterLink>
+
+            <!-- Logout -->
             <a @click="handleLogout"
-                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200 mt-6">
+                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200 mt-6 cursor-pointer">
                 <i data-feather="log-out" class="w-5 h-5 mr-3"></i>
                 Logout
             </a>
+
         </nav>
     </aside>
 </template>
