@@ -26,6 +26,7 @@ class AuthController extends Controller
                 ], 401);
             }
 
+            /** @var \App\Models\User $user */
             $user = Auth::user();
             $token = $user->createToken('auth_token')->plainTextToken;
 
@@ -33,7 +34,10 @@ class AuthController extends Controller
                 'message' => 'Login Berhasil',
                 'data' => [
                     'token' => $token,
-                    'user' => new UserResource($user)
+                    'user' => new UserResource($user),
+                    'redirect' => $user->role === 'admin'
+                        ? '/admin/dashboard'
+                        : '/user/dashboard',
                 ]
             ], 200);
         } catch (Exception $e) {
@@ -64,13 +68,21 @@ class AuthController extends Controller
     public function logout()
     {
         try {
+            /** @var \App\Models\User $user */
             $user = Auth::user();
-            $user->currentAccessToken()->delete();
+
+            /** @var \Laravel\Sanctum\PersonalAccessToken|null $token */
+            $token = $user->currentAccessToken();
+
+            if ($token) {
+                $token->delete();
+            }
 
             return response()->json([
                 'message' => 'Logout berhasil',
                 'data' => null
             ], 200);
+
         } catch (Exception $e) {
             return response()->json([
                 'message' => 'Terjadi kesalahan',
@@ -91,6 +103,7 @@ class AuthController extends Controller
             $user->email = $data['email'];
             $user->phone_number = $data['phone_number'];
             $user->password = Hash::make($data['password']);
+            $user->role = 'user';
             $user->save();
 
             $token = $user->createToken('auth_token')->plainTextToken;

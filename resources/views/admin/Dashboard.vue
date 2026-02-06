@@ -25,7 +25,7 @@ let chart = null
 watch(statistic, () => {
     if (statistic.value && chart) {
         chart.data.datasets[0].data = [
-            statistic.value.status_distribution?.open,
+            statistic.value.status_distribution?.pending,
             statistic.value.status_distribution?.in_progress,
             statistic.value.status_distribution?.resolved,
             statistic.value.status_distribution?.rejected
@@ -44,10 +44,10 @@ onMounted(async () => {
         chart = new Chart(statusCtx, {
             type: 'doughnut',
             data: {
-                labels: ['open', 'onprogress', 'resolved', 'rejected'],
+                labels: ['pending', 'onprogress', 'resolved', 'rejected'],
                 datasets: [{
                     data: [
-                        statistic.value.status_distribution?.open,
+                        statistic.value.status_distribution?.pending,
                         statistic.value.status_distribution?.onprogress,
                         statistic.value.status_distribution?.resolved,
                         statistic.value.status_distribution?.rejected

@@ -2,53 +2,65 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log; // TAMBAHKAN INI
 use App\Http\Requests\TicketReplyStoreRequest;
 use App\Http\Requests\TicketStoreRequest;
 use App\Http\Resources\TicketReplyResource;
-use App\Http\Resources\TicketResource;
 use App\Models\Attachment;
+use Illuminate\Support\Facades\Storage;
+use App\Http\Resources\TicketResource;
 use App\Models\Ticket;
 use App\Models\TicketReply;
+use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class TicketController extends Controller
 {
     public function index(Request $request)
     {
         try {
-            $query = Ticket::query();
-
-            $query->orderBy('created_at', 'desc');
+            $user = Auth::user();
+            
+            $query = Ticket::with(['user', 'completedBy', 'ticketReplies.user'])
+                 ->orderBy('created_at', 'desc');
 
             if ($request->search) {
-                $query->where('code', 'like', '%' . $request->search . '%')
+                $query->where(function ($q) use ($request) {
+                    $q->where('code', 'like', '%' . $request->search . '%')
                     ->orWhere('title', 'like', '%' . $request->search . '%');
+                });
             }
 
-            if ($request->status) {
-                $query->where('status', $request->status);
+            if ($request->status) $query->where('status', $request->status);
+            if ($request->priority) $query->where('priority', $request->priority);
+
+            if ($request->filled('start_date') && $request->filled('end_date')) {
+                $query->whereBetween('created_at', [
+                    Carbon::parse($request->start_date)->startOfDay(),
+                    Carbon::parse($request->end_date)->endOfDay(),
+                ]);
             }
 
-            if ($request->priority) {
-                $query->where('priority', $request->priority);
-            }
-
-            if (auth()->user()->role == 'user') {
-                $query->where('user_id', auth()->user()->id);
+            if ($user->role === 'user') {
+                $query->where('user_id', $user->id);
             }
 
             $tickets = $query->get();
 
             return response()->json([
-                'message' => 'Data Tiket Berhasil Ditampilkan',
-                'data' => TicketResource::collection($tickets)
+                'message' => 'Success',
+                'data' => TicketResource::collection($tickets),
             ], 200);
+
         } catch (\Exception $e) {
             return response()->json([
-                'message' => 'Terjadi Kesalahan',
-                'data' => null
+                'message' => 'Error di Backend',
+                'error' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine()
             ], 500);
         }
     }
@@ -56,206 +68,228 @@ class TicketController extends Controller
     public function show($code)
     {
         try {
-            $ticket = Ticket::where('code', $code)->first();
+            /** @var User $user */
+            $user = Auth::user();
+
+            $ticket = Ticket::with([
+                'ticketReplies.user',
+                'ticketReplies.attachments',   
+                'user',                 
+                'completedBy',         
+            ])->where('code', $code)->first();
 
             if (!$ticket) {
                 return response()->json([
-                    'message' => 'Tiket tidak ditemukan'
+                    'message' => 'Tiket tidak ditemukan',
                 ], 404);
             }
 
-            if (auth()->user()->role == 'user' && $ticket->user_id != auth()->user()->id) {
+            if ($user->role === 'user' && $ticket->user_id !== $user->id) {
                 return response()->json([
-                    'message' => 'Anda tidak diperbolehkan mengakses tiket ini'
+                    'message' => 'Anda tidak diperbolehkan mengakses tiket ini',
                 ], 403);
             }
 
             return response()->json([
                 'message' => 'Tiket Berhasil Ditampilkan',
-                'data' => new TicketResource($ticket)
+                'data' => new TicketResource($ticket),
             ], 200);
+
         } catch (\Exception $e) {
             return response()->json([
                 'message' => 'Terjadi Kesalahan',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
 
     public function store(TicketStoreRequest $request)
     {
-        $data = $request->validated();
+        /** @var User $user */
+        $user = Auth::user();
 
         DB::beginTransaction();
-
         try {
-            $ticket = new Ticket;
-            $ticket->user_id = auth()->user()->id;
+            $ticket = new Ticket();
+            $ticket->user_id = $user->id;
             $ticket->code = 'TIC-' . rand(10000, 99999);
-            $ticket->title = $data['title'];
-            $ticket->description = $data['description'];
-            $ticket->priority = $data['priority'];
+            $ticket->title = $request->title;
+            $ticket->description = $request->description;
+            $ticket->priority = $request->priority;
+            $ticket->status = 'pending'; 
             $ticket->save();
 
             DB::commit();
-
             return response()->json([
                 'message' => 'Tiket berhasil ditambahkan',
-                'data' => new TicketResource($ticket)
+                'data' => new TicketResource($ticket),
             ], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-
-            return response()->json([
-                'message' => 'Terjadi Kesalahan',
-                'data' => $e->getMessage()
-            ], 500);
-        }
-    }
-
-    public function storeReply(TicketReplyStoreRequest $request, $code)
-    {
-        $data = $request->validated();
-
-        DB::beginTransaction();
-
-        try {
-            $ticket = Ticket::where('code', $code)->first();
-
-            if (!$ticket) {
-                return response()->json([
-                    'message' => 'Tiket tidak ditemukan'
-                ], 404);
-            }
-
-            if (auth()->user()->role == 'user' && $ticket->user_id != auth()->user()->id) {
-                return response()->json([
-                    'message' => 'Anda tidak diperbolehkan membalas tiket ini'
-                ], 403);
-            }
-
-            $ticketReply = null;
-            $statusUpdated = false;
-
-            // Only create reply if content exists
-            if ($data['content']) {
-                $ticketReply = new TicketReply();
-                $ticketReply->ticket_id = $ticket->id;
-                $ticketReply->user_id = auth()->user()->id;
-                $ticketReply->content = $data['content'];
-                $ticketReply->save();
-
-                // Handle attachments if exist
-                if ($request->hasFile('attachments')) {
-                    foreach ($request->file('attachments') as $file) {
-                        $fileName = time() . '_' . $file->getClientOriginalName();
-                        $filePath = $file->storeAs('attachments', $fileName, 'public');
-                        
-                        // Determine file type
-                        $mimeType = $file->getMimeType();
-                        $fileType = $this->getFileType($mimeType);
-
-                        Attachment::create([
-                            'ticket_reply_id' => $ticketReply->id,
-                            'file_name' => $file->getClientOriginalName(),
-                            'file_path' => $filePath,
-                            'file_type' => $fileType,
-                            'mime_type' => $mimeType,
-                            'file_size' => $file->getSize()
-                        ]);
-                    }
-                }
-            }
-
-            // Only admin can update status
-            if (auth()->user()->role == 'admin' && isset($data['status'])) {
-                $ticket->status = $data['status'];
-                if ($data['status'] == 'resolved') {
-                    $ticket->completed_at = now();
-                }
-                $ticket->save();
-                $statusUpdated = true;
-            }
-
-            DB::commit();
-
-            // Determine response message based on what was done
-            if ($ticketReply && $statusUpdated) {
-                $message = 'Balasan berhasil ditambahkan dan status tiket diubah';
-            } elseif ($ticketReply) {
-                $message = 'Balasan berhasil ditambahkan';
-            } elseif ($statusUpdated) {
-                $message = 'Status tiket berhasil diubah';
-            } else {
-                return response()->json([
-                    'message' => 'Tidak ada perubahan',
-                ], 400);
-            }
-
-            return response()->json([
-                'message' => $message,
-                'data' => $ticketReply ? new TicketReplyResource($ticketReply) : new TicketResource($ticket)
-            ], 201);
-        } catch (\Exception $e) {
-            DB::rollBack();
-
-            return response()->json([
-                'message' => 'Terjadi Kesalahan',
-                'error' => $e->getMessage()
-            ], 500);
+            return response()->json(['message' => 'Error', 'error' => $e->getMessage()], 500);
         }
     }
 
     public function updateStatus(Request $request, $code)
     {
         $request->validate([
-            'status' => 'required|in:open,in_progress,resolved'
+            'status' => 'required|in:on_progress,resolved,rejected' // Tidak ada 'pending'
         ]);
 
         try {
-            $ticket = Ticket::where('code', $code)->first();
+            $ticket = Ticket::where('code', $code)->firstOrFail();
+            $user = Auth::user();
 
-            if (!$ticket) {
-                return response()->json([
-                    'message' => 'Tiket tidak ditemukan'
-                ], 404);
-            }
+            DB::table('tickets')
+                ->where('id', $ticket->id)
+                ->update([
+                    'status' => $request->status,
+                    'completed_by' => $user->role === 'admin' ? $user->id : $ticket->completed_by,
+                    'completed_at' => ($request->status === 'resolved') ? now() : null,
+                    'updated_at' => now()
+                ]);
 
-            // Only admin can update status
-            if (auth()->user()->role != 'admin') {
-                return response()->json([
-                    'message' => 'Anda tidak diperbolehkan mengubah status tiket ini'
-                ], 403);
-            }
-
-            $ticket->status = $request->status;
-            if ($request->status == 'resolved') {
-                $ticket->completed_at = now();
-            }
-            $ticket->save();
+            $ticket->refresh();
+            $ticket->load(['user', 'completedBy', 'ticketReplies.user']);
 
             return response()->json([
-                'message' => 'Status tiket berhasil diubah',
-                'data' => new TicketResource($ticket)
+                'message' => 'Status berhasil diperbarui',
+                'data' => new TicketResource($ticket),
             ], 200);
+
         } catch (\Exception $e) {
+            Log::error('Update Status Failed', [
+                'error' => $e->getMessage(),
+                'code' => $code,
+                'status' => $request->status
+            ]);
+            
             return response()->json([
-                'message' => 'Terjadi Kesalahan',
+                'message' => 'Gagal update status',
                 'error' => $e->getMessage()
             ], 500);
         }
     }
 
-    private function getFileType($mimeType)
+    public function storeReply(TicketReplyStoreRequest $request, $code)
     {
-        if (str_starts_with($mimeType, 'image/')) {
-            return 'image';
-        } elseif (str_starts_with($mimeType, 'video/')) {
-            return 'video';
-        } elseif ($mimeType === 'application/pdf') {
-            return 'pdf';
-        } else {
-            return 'document';
+        $user = Auth::user();
+        DB::beginTransaction();
+
+        try {
+            $ticket = Ticket::where('code', $code)->firstOrFail();
+
+            // Validasi: minimal ada content atau attachment
+            if (empty($request->content) && !$request->hasFile('attachments')) {
+                return response()->json([
+                    'message' => 'Silakan isi pesan atau lampirkan file'
+                ], 422);
+            }
+
+            // Simpan reply (content boleh null jika ada attachment)
+            $reply = TicketReply::create([
+                'ticket_id' => $ticket->id,
+                'user_id' => $user->id,
+                'content' => $request->content ?? '' // Default empty string jika null
+            ]);
+
+            // Simpan attachment jika ada
+            if ($request->hasFile('attachments')) {
+                foreach ($request->file('attachments') as $file) {
+                    $filePath = $file->store('attachments', 'public');
+                    $reply->attachments()->create([
+                        'file_name' => $file->getClientOriginalName(),
+                        'file_path' => $filePath,
+                        'file_type' => $file->getClientOriginalExtension(),
+                        'mime_type' => $file->getMimeType(),
+                        'file_size' => $file->getSize(),
+                    ]);
+                }
+            }
+
+            // Update status jika admin memilih
+            if ($user->role === 'admin' && $request->filled('status')) {
+                $ticket->status = $request->status;
+                $ticket->completed_by = $user->id;
+                $ticket->completed_at = $request->status === 'resolved' ? now() : null;
+                $ticket->save();
+            }
+
+            DB::commit();
+            $ticket->load(['user', 'completedBy', 'ticketReplies.user', 'ticketReplies.attachments']);
+
+            return response()->json([
+                'message' => 'Balasan terkirim',
+                'data' => new TicketResource($ticket)
+            ], 201);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Store Reply Error', [
+                'error' => $e->getMessage(),
+                'code' => $code
+            ]);
+            
+            return response()->json([
+                'message' => 'Gagal mengirim balasan',
+                'error' => $e->getMessage()
+            ], 500);
         }
+    }
+
+    public function getAttachment($id)
+    {
+        try {
+            $attachment = Attachment::findOrFail($id);
+            
+            // Cek apakah user punya akses ke ticket ini
+            $user = Auth::user();
+            $ticket = $attachment->reply->ticket;
+            
+            if ($user->role === 'user' && $ticket->user_id !== $user->id) {
+                return response()->json(['message' => 'Unauthorized'], 403);
+            }
+            
+            // Cek apakah file ada
+            if (!Storage::disk('public')->exists($attachment->file_path)) {
+                return response()->json(['message' => 'File not found'], 404);
+            }
+            
+            // Return file
+            return response()->file(
+                storage_path('app/public/' . $attachment->file_path),
+                [
+                    'Content-Type' => $attachment->mime_type,
+                    'Content-Disposition' => 'inline; filename="' . $attachment->file_name . '"'
+                ]
+            );
+            
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Error retrieving file',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function debugAttachment($id)
+    {
+        $attachment = Attachment::find($id);
+        
+        if (!$attachment) {
+            return response()->json(['error' => 'Attachment not found in database']);
+        }
+        
+        $fullPath = storage_path('app/public/' . $attachment->file_path);
+        $publicPath = public_path('storage/' . $attachment->file_path);
+        
+        return response()->json([
+            'attachment' => $attachment,
+            'full_path' => $fullPath,
+            'public_path' => $publicPath,
+            'file_exists_storage' => file_exists($fullPath),
+            'file_exists_public' => file_exists($publicPath),
+            'storage_link_exists' => is_link(public_path('storage')),
+        ]);
     }
 }

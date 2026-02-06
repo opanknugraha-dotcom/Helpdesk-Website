@@ -13,14 +13,23 @@ return new class extends Migration
     {
         Schema::create('tickets', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained();
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->string('code')->unique();
-            $table->text('title');
-            $table->longText('description');
-            $table->enum('status', ['open', 'onprogress', 'resolved', 'rejected'])->default('open');
-            $table->enum('priority', ['low', 'medium', 'high']);
-            $table->timestamps();
+            $table->string('title');
+            $table->text('description');
+            
+            $table->enum('status', ['pending', 'on_progress', 'resolved', 'rejected'])
+                ->default('pending');
+            
+            $table->enum('priority', ['low', 'medium', 'high'])->default('medium');
+            $table->unsignedBigInteger('completed_by')->nullable();
             $table->timestamp('completed_at')->nullable();
+            $table->timestamps();
+            
+            $table->foreign('completed_by')
+                ->references('id')
+                ->on('users')
+                ->onDelete('set null');
         });
     }
 

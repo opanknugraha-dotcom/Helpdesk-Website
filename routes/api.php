@@ -7,6 +7,9 @@ use App\Http\Controllers\StaffController;
 use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\KnowledgeController;
 use App\Http\Controllers\PlaylistController;
+use App\Http\Controllers\TicketReplyController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -36,6 +39,7 @@ Route::post('/playlists', [PlaylistController::class, 'store']);
 |--------------------------------------------------------------------------
 */
 Route::middleware('auth:sanctum')->group(function () {
+
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
@@ -43,7 +47,16 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Ticket Routes
     Route::get('/ticket', [TicketController::class, 'index']);
+    // Profile Routes
+    Route::get('/profile', [ProfileController::class, 'show']);
+    Route::post('/profile', [ProfileController::class, 'update']);
+    Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar']);
+    Route::delete('/profile/avatar', [ProfileController::class, 'deleteAvatar']);
+
+    // Ticket
+    Route::get('/tickets', [TicketController::class, 'index']);    
     Route::get('/ticket/{code}', [TicketController::class, 'show']);
+    
     Route::post('/ticket', [TicketController::class, 'store']);
     Route::put('/ticket/{code}/status', [TicketController::class, 'updateStatus']);
     Route::post('/ticket-reply/{code}', [TicketController::class, 'storeReply']);
@@ -54,4 +67,17 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/knowledge/{id}', [KnowledgeController::class, 'show']);
     Route::put('/knowledge/{id}', [KnowledgeController::class, 'update']);
     Route::delete('/knowledge/{id}', [KnowledgeController::class, 'destroy']);
+    Route::post('/ticket/{code}/reply', [TicketController::class, 'storeReply']);
+
+    // Route untuk download/view attachment
+    Route::get('/attachment/{id}', [TicketController::class, 'getAttachment']);
+    Route::get('/debug-attachment/{id}', [TicketController::class, 'debugAttachment']);
+
+    // User Management (Admin only)
+    Route::middleware('admin')->group(function () {
+        Route::get('/users', [UserController::class, 'index']);
+        Route::post('/users', [UserController::class, 'store']);
+        Route::put('/users/{id}', [UserController::class, 'update']);
+        Route::delete('/users/{id}', [UserController::class, 'destroy']);
+    });
 });

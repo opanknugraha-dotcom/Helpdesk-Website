@@ -6,6 +6,14 @@ import { useAuthStore } from '@/stores/auth'
 // ======================
 import Admin from '@/layouts/Admin.vue'
 import Auth from '@/layouts/Auth.vue'
+import { useAuthStore } from '@/stores/auth'
+import Dashboard from '@/views/admin/Dashboard.vue'
+import TicketList from '@/views/admin/ticket/TicketList.vue'
+import TicketDetail from '@/views/admin/ticket/TicketDetail.vue'
+import UserList from '@/views/admin/UserList.vue'
+import AdminProfile from '@/views/admin/Profile.vue'
+import Login from '@/views/auth/Login.vue'
+import { createRouter, createWebHistory } from 'vue-router'
 import App from '@/layouts/App.vue'
 
 // ======================
@@ -48,6 +56,38 @@ const router = createRouter({
         { path: '', name: 'app.dashboard', component: AppDashboard, meta: { requiresAuth: true, title: 'Dashboard' } },
         { path: 'ticket/:code', name: 'app.ticket.detail', component: AppTicketDetail, meta: { requiresAuth: true, title: 'Ticket Detail' } },
         { path: 'ticket/create', name: 'app.ticket.create', component: AppTicketCreate, meta: { requiresAuth: true, title: 'Create Ticket' } },
+        {
+          path: '',
+          name: 'app.dashboard',
+          component: AppDashboard,
+          meta: {
+            requiresAuth: true,
+            title: 'Dashboard',
+          },
+        },
+        {
+          path: 'profile',
+          name: 'app.profile',
+          component: AdminProfile,
+          meta: {
+            requiresAuth: true,
+            title: 'Profile',
+          },
+        },
+        {
+          path: 'ticket/:code',
+          name: 'app.ticket.detail',
+          component: AppTicketDetail,
+          meta: {
+            requiresAuth: true,
+            title: 'Ticket Detail',
+          },
+        },
+        {
+          path: 'ticket/create',
+          name: 'app.ticket.create',
+          component: AppTicketCreate,
+        },
       ],
     },
 
@@ -67,6 +107,51 @@ const router = createRouter({
         { path: 'staff', name: 'admin.staff', component: Staff, meta: { requiresAuth: true, title: 'Staff' } },
         { path: 'user', name: 'admin.user', component: User, meta: { requiresAuth: true, title: 'User' } },
         { path: 'verification', name: 'admin.verification', component: AdminVerification, meta: { requiresAuth: true, title: 'Verifikasi User' } }, // Route Baru
+        {
+          path: 'dashboard',
+          name: 'admin.dashboard',
+          component: Dashboard,
+          meta: {
+            requiresAuth: true,
+            title: 'Dashboard',
+          },
+        },
+        {
+          path: 'profile',
+          name: 'admin.profile',
+          component: AdminProfile,
+          meta: {
+            requiresAuth: true,
+            title: 'Profile',
+          },
+        },
+        {
+          path: 'ticket',
+          name: 'admin.ticket',
+          component: TicketList,
+          meta: {
+            requiresAuth: true,
+            title: 'Ticket',
+          },
+        },
+        {
+          path: 'ticket/:code',
+          name: 'admin.ticket.detail',
+          component: TicketDetail,
+          meta: {
+            requiresAuth: true,
+            title: 'Ticket Detail',
+          },
+        },
+        {
+          path: 'users',
+          name: 'admin.users',
+          component: UserList,
+          meta: {
+            requiresAuth: true,
+            title: 'Manajemen Users',
+          },
+        },
       ],
     },
 
@@ -104,5 +189,6 @@ router.beforeEach(async (to, from, next) => {
     next()
   }
 })
+
 
 export default router
