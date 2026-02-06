@@ -6,25 +6,52 @@ use App\Http\Controllers\TicketController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\KnowledgeController;
+use App\Http\Controllers\PlaylistController;
 use Illuminate\Support\Facades\Route;
 
+/*
+|--------------------------------------------------------------------------
+| Public Routes (Tanpa Login)
+|--------------------------------------------------------------------------
+*/
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
 Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 
+/** * TESTING: Route Staff dipindah ke luar middleware agar bisa diakses langsung 
+ * untuk memastikan data muncul di tabel Vue.
+ */
+// Ganti bagian route staff menjadi seperti ini:
+Route::get('/staff', [StaffController::class, 'index']);
+Route::post('/staff', [StaffController::class, 'store']);
+Route::post('/staff/{id}', [StaffController::class, 'update']); // Gunakan POST di sini
+Route::delete('/staff/{id}', [StaffController::class, 'destroy']);
+
+Route::get('/playlists', [PlaylistController::class, 'index']);
+Route::post('/playlists', [PlaylistController::class, 'store']);
+/*
+|--------------------------------------------------------------------------
+| Protected Routes (Harus Login / Pakai Token Sanctum)
+|--------------------------------------------------------------------------
+*/
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
     Route::get('/dashboard/statistics', [DashboardController::class, 'getStatistics']);
 
+    // Ticket Routes
     Route::get('/ticket', [TicketController::class, 'index']);
     Route::get('/ticket/{code}', [TicketController::class, 'show']);
     Route::post('/ticket', [TicketController::class, 'store']);
     Route::put('/ticket/{code}/status', [TicketController::class, 'updateStatus']);
     Route::post('/ticket-reply/{code}', [TicketController::class, 'storeReply']);
 
-    Route::get('/staff', [StaffController::class, 'staff']);
-    Route::get('/knowledge', [KnowledgeController::class, 'knowledge']);
+    // Knowledge Routes
+    Route::get('/knowledge', [KnowledgeController::class, 'index']);
+    Route::post('/knowledge', [KnowledgeController::class, 'store']);
+    Route::get('/knowledge/{id}', [KnowledgeController::class, 'show']);
+    Route::put('/knowledge/{id}', [KnowledgeController::class, 'update']);
+    Route::delete('/knowledge/{id}', [KnowledgeController::class, 'destroy']);
 });

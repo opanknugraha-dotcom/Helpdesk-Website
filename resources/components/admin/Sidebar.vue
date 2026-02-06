@@ -61,6 +61,14 @@ const handleLogout = async () => {
                 User
             </RouterLink>
 
+             <!-- Verval -->
+            <RouterLink :to="{ name: 'admin.verification' }"
+                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
+                :class="{ 'bg-blue-50 border-l-4 border-blue-600': $route.name === 'admin.verification' }">
+                <i data-feather="check-circle" class="w-5 h-5 mr-3"></i>
+                Verifikasi
+            </RouterLink>
+
             <!-- Logout -->
             <a @click="handleLogout"
                 class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200 mt-6 cursor-pointer">

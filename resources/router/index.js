@@ -1,28 +1,39 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
-// Layouts
+// ======================
+// LAYOUTS
+// ======================
 import Admin from '@/layouts/Admin.vue'
 import Auth from '@/layouts/Auth.vue'
 import App from '@/layouts/App.vue'
 
-// AUTH
-import Login from '@/auth/Login.vue'
-import Register from '@/auth/Register.vue'
+// ======================
+// AUTH AREA
+// ======================
+import Login from '@/views/admin/auth/Login.vue'
+import Register from '@/views/admin/auth/Register.vue'
 
-// ADMIN
-import Dashboard from '@/admin/Dashboard.vue'
-import TicketList from '@/admin/ticket/KnowledgeBase.vue' // sesuaikan file yang benar
-import TicketDetail from '@/admin/ticket/KnowledgeBase.vue' // kalau memang ini placeholder
-import KnowledgeList from '@/admin/pages/KnowledgeList.vue'
-import KnowledgeForm from '@/admin/pages/KnowledgeForm.vue'
-import Staff from '@/admin/Staff.vue'
-import User from '@/admin/User.vue'
+// ======================
+// ADMIN AREA
+// ======================
+import Dashboard from '@/views/admin/Dashboard.vue'
+import Staff from '@/views/admin/Staff.vue'
+import User from '@/views/admin/User.vue'
+import AdminVerification from '@/views/admin/AdminVerification.vue' // Tambahan Baru
 
-// APP USER
-import AppDashboard from '@/app/Dashboard.vue'
-import AppTicketDetail from '@/app/TicketDetail.vue'
-import AppTicketCreate from '@/app/TicketCreate.vue'
+import TicketList from '@/views/admin/ticket/TicketList.vue' 
+import TicketDetail from '@/views/admin/ticket/TicketDetail.vue' 
+
+import KnowledgeList from '@/views/admin/pages/KnowledgeList.vue'
+import KnowledgeForm from '@/views/admin/pages/KnowledgeForm.vue'
+
+// ======================
+// APP USER AREA
+// ======================
+import AppDashboard from '@/views/admin/app/Dashboard.vue'
+import AppTicketDetail from '@/views/admin/app/TicketDetail.vue'
+import AppTicketCreate from '@/views/admin/app/TicketCreate.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -34,24 +45,9 @@ const router = createRouter({
       path: '/',
       component: App,
       children: [
-        {
-          path: '',
-          name: 'app.dashboard',
-          component: AppDashboard,
-          meta: { requiresAuth: true, title: 'Dashboard' },
-        },
-        {
-          path: 'ticket/:code',
-          name: 'app.ticket.detail',
-          component: AppTicketDetail,
-          meta: { requiresAuth: true, title: 'Ticket Detail' },
-        },
-        {
-          path: 'ticket/create',
-          name: 'app.ticket.create',
-          component: AppTicketCreate,
-          meta: { requiresAuth: true, title: 'Create Ticket' },
-        },
+        { path: '', name: 'app.dashboard', component: AppDashboard, meta: { requiresAuth: true, title: 'Dashboard' } },
+        { path: 'ticket/:code', name: 'app.ticket.detail', component: AppTicketDetail, meta: { requiresAuth: true, title: 'Ticket Detail' } },
+        { path: 'ticket/create', name: 'app.ticket.create', component: AppTicketCreate, meta: { requiresAuth: true, title: 'Create Ticket' } },
       ],
     },
 
@@ -70,6 +66,7 @@ const router = createRouter({
         { path: 'knowledge/edit/:id', name: 'admin.knowledge.edit', component: KnowledgeForm, meta: { requiresAuth: true, title: 'Edit Tutor' } },
         { path: 'staff', name: 'admin.staff', component: Staff, meta: { requiresAuth: true, title: 'Staff' } },
         { path: 'user', name: 'admin.user', component: User, meta: { requiresAuth: true, title: 'User' } },
+        { path: 'verification', name: 'admin.verification', component: AdminVerification, meta: { requiresAuth: true, title: 'Verifikasi User' } }, // Route Baru
       ],
     },
 
