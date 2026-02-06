@@ -11,8 +11,10 @@ const form = ref({
     name: '',
     email: '',
     phone_number: '',
-    password: ''
+    password: '',
+    password_confirmation: ''
 })
+
 
 const showPassword = ref(false)
 
@@ -78,23 +80,23 @@ const togglePassword = () => {
             </div>
         </div>
 
-        <!-- Password -->
+        <!-- Password Confirmation -->
         <div>
-            <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
-            <div class="mt-1 relative">
-                <input v-model="form.password" :type="showPassword ? 'text' : 'password'" id="password" name="password"
-                    class="w-full px-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                    placeholder="Masukan Password" :class="{ 'border-red-500 ring-red-500': error?.password }">
-                <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
-                    <button type="button" @click="togglePassword" class="text-gray-400 hover:text-gray-600 focus:outline-none">
-                        <i :data-feather="showPassword ? 'eye-off' : 'eye'" class="w-4 h-4"></i>
-                    </button>
-                </div>
-
-                <p class="mt-1 text-xs text-red-500" v-if="error?.password">
-                    {{ error?.password?.join(', ') }}
-                </p>
+            <label class="block text-sm font-medium text-gray-700">
+                Konfirmasi Password
+            </label>
+            <div class="mt-1">
+                <input
+                    v-model="form.password_confirmation"
+                    :type="showPassword ? 'text' : 'password'"
+                    class="w-full px-4 py-2 border border-gray-200 rounded-lg"
+                    placeholder="Ulangi Password"
+                />
             </div>
+
+            <p class="mt-1 text-xs text-red-500" v-if="error?.password_confirmation">
+                {{ error.password_confirmation.join(', ') }}
+            </p>
         </div>
 
         <!-- Submit Button -->

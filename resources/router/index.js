@@ -4,6 +4,8 @@ import { useAuthStore } from '@/stores/auth'
 import Dashboard from '@/views/admin/Dashboard.vue'
 import TicketList from '@/views/admin/ticket/TicketList.vue'
 import TicketDetail from '@/views/admin/ticket/TicketDetail.vue'
+import UserList from '@/views/admin/UserList.vue'
+import AdminProfile from '@/views/admin/Profile.vue'
 import Login from '@/views/auth/Login.vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import App from '@/layouts/App.vue'
@@ -26,6 +28,15 @@ const router = createRouter({
           meta: {
             requiresAuth: true,
             title: 'Dashboard',
+          },
+        },
+        {
+          path: 'profile',
+          name: 'app.profile',
+          component: AdminProfile,
+          meta: {
+            requiresAuth: true,
+            title: 'Profile',
           },
         },
         {
@@ -58,6 +69,15 @@ const router = createRouter({
           },
         },
         {
+          path: 'profile',
+          name: 'admin.profile',
+          component: AdminProfile,
+          meta: {
+            requiresAuth: true,
+            title: 'Profile',
+          },
+        },
+        {
           path: 'ticket',
           name: 'admin.ticket',
           component: TicketList,
@@ -73,6 +93,15 @@ const router = createRouter({
           meta: {
             requiresAuth: true,
             title: 'Ticket Detail',
+          },
+        },
+        {
+          path: 'users',
+          name: 'admin.users',
+          component: UserList,
+          meta: {
+            requiresAuth: true,
+            title: 'Manajemen Users',
           },
         },
       ],

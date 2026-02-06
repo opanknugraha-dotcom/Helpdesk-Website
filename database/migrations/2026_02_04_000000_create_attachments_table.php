@@ -13,12 +13,12 @@ return new class extends Migration
     {
         Schema::create('attachments', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('ticket_reply_id')->constrained('ticket_replies')->onDelete('cascade');
+            $table->foreignId('ticket_reply_id')->constrained()->cascadeOnDelete();
             $table->string('file_name');
             $table->string('file_path');
-            $table->string('file_type'); // image, video, document, etc
+            $table->string('file_type');
             $table->string('mime_type');
-            $table->bigInteger('file_size'); // in bytes
+            $table->integer('file_size');
             $table->timestamps();
         });
     }

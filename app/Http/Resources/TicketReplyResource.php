@@ -7,29 +7,29 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class TicketReplyResource extends JsonResource
 {
-    /**
-     * Transform the resource into an array.
-     *
-     * @return array<string, mixed>
-     */
     public function toArray(Request $request): array
     {
         return [
             'id' => $this->id,
-            'user' => new UserResource($this->user),
+            'ticket_id' => $this->ticket_id,
+            'user' => [
+                'id' => $this->user?->id,
+                'name' => $this->user?->name ?? 'User',
+            ],
             'content' => $this->content,
-            'attachments' => $this->attachments->map(function ($attachment) {
-                return [
-                    'id' => $attachment->id,
-                    'file_name' => $attachment->file_name,
-                    'file_path' => asset('storage/' . $attachment->file_path),
-                    'file_type' => $attachment->file_type,
-                    'mime_type' => $attachment->mime_type,
-                    'file_size' => $attachment->file_size,
-                    'created_at' => $attachment->created_at
-                ];
+            'attachments' => $this->whenLoaded('attachments', function() {
+                return $this->attachments->map(function($file) {
+                    return [
+                        'id' => $file->id,
+                        'file_name' => $file->file_name,
+                        'file_path' => $file->file_path,
+                        'file_type' => $file->file_type,
+                        'mime_type' => $file->mime_type,
+                        'file_size' => $file->file_size,
+                    ];
+                });
             }),
-            'created_at' => $this->created_at
+            'created_at' => $this->created_at ? $this->created_at->toISOString() : null,
         ];
     }
 }
