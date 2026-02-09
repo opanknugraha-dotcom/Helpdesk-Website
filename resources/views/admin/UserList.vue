@@ -248,8 +248,12 @@ const formatDate = (date) => {
                                             Hapus
                                         </button>
                                     </div>
-                                    <div class="text-xs text-gray-500 text-center">
-                                        Created by <span class="font-medium">Admin</span><br>
+                                        <div class="text-xs text-gray-500 text-center">
+                                        Created by
+                                        <span class="font-medium">
+                                            {{ user.created_by?.name || 'System' }}
+                                        </span>
+                                        <br>
                                         at {{ formatDate(user.created_at) }}
                                     </div>
                                 </div>

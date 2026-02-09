@@ -15,7 +15,7 @@ class UserController extends Controller
     {
         try {
             // Filter hanya user dengan role 'user'
-            $query = User::query()->where('role', 'user');
+            $query = User::with('creator')->where('role', 'user');
 
             // Search functionality
             if ($request->has('search') && $request->search != '') {
@@ -32,17 +32,25 @@ class UserController extends Controller
             return response()->json([
                 'message' => 'Data users berhasil diambil',
                 'data' => $users->map(function ($user) {
-                    return [
-                        'id' => $user->id,
-                        'name' => $user->name,
-                        'email' => $user->email,
-                        'phone_number' => $user->phone_number,
-                        'password_asli' => $user->password_asli, // Plain text password
-                        'role' => $user->role,
-                        'created_at' => $user->created_at,
-                        'updated_at' => $user->updated_at,
-                    ];
-                })
+                return [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'phone_number' => $user->phone_number,
+                    'password_asli' => $user->password_asli,
+                    'role' => $user->role,
+                    'created_at' => $user->created_at,
+                    'updated_at' => $user->updated_at,
+
+                    'created_by' => $user->creator
+                        ? [
+                            'id' => $user->creator->id,
+                            'name' => $user->creator->name,
+                        ]
+                        : null,
+                ];
+            })
+
             ], 200);
         } catch (Exception $e) {
             return response()->json([
