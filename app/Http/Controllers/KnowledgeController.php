@@ -25,7 +25,7 @@ class KnowledgeController extends Controller
             });
         }
 
-        // Fitur Filter berdasarkan Playlist ID (Opsional untuk API)
+        // Fitur Filter berdasarkan Playlist ID
         if ($request->has('playlist_id') && $request->playlist_id != 'all') {
             $query->where('playlist_id', $request->playlist_id);
         }
@@ -35,31 +35,38 @@ class KnowledgeController extends Controller
     }
 
     /**
-     * Menyimpan data baru (Upload).
+     * Menyimpan data baru (Upload File atau Link YouTube).
      */
     public function store(Request $request)
-    {
-        ini_set('memory_limit', '512M'); 
-        set_time_limit(300); 
+{
+    // Gunakan 0 untuk unlimited time jika file sangat besar (1GB)
+    set_time_limit(0); 
+    ini_set('memory_limit', '1200M'); 
 
-        $request->validate([
-            'title' => 'required|string|max:255',
-            'description' => 'required',
-            'playlist_id' => 'nullable|exists:playlists,id', // Validasi playlist_id
-            'attachment' => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx,mp4|max:102400' 
-        ]);
+    $request->validate([
+        'title' => 'required|string|max:255',
+        'description' => 'required',
+        'playlist_id' => 'nullable|exists:playlists,id',
+        // Tambahkan validasi max kembali agar Laravel tidak memproses file yang lebih dari 1GB
+        'attachment' => 'nullable|max:1024000' 
+    ]);
 
         try {
-            $filePath = null;
+            $attachmentValue = null;
+
             if ($request->hasFile('attachment')) {
-                $filePath = $request->file('attachment')->store('knowledge', 'public');
+                // Jika input adalah file, simpan ke storage
+                $attachmentValue = $request->file('attachment')->store('knowledge', 'public');
+            } else {
+                // Jika input adalah string (Link YouTube), ambil langsung nilainya
+                $attachmentValue = $request->attachment;
             }
 
             $knowledge = Knowledge::create([
                 'title' => $request->title,
                 'description' => $request->description,
-                'playlist_id' => $request->playlist_id, // Simpan playlist_id
-                'attachment' => $filePath
+                'playlist_id' => $request->playlist_id,
+                'attachment' => $attachmentValue
             ]);
 
             return response()->json([
@@ -78,12 +85,11 @@ class KnowledgeController extends Controller
      */
     public function show($id)
     {
-        // Sertakan data playlist jika diperlukan
         return response()->json(Knowledge::with('playlist')->findOrFail($id));
     }
 
     /**
-     * Update data (Termasuk memindahkan ke Playlist).
+     * Update data (Termasuk penanganan file lama vs link baru).
      */
     public function update(Request $request, $id)
     {
@@ -92,27 +98,31 @@ class KnowledgeController extends Controller
         ini_set('memory_limit', '512M');
         set_time_limit(300);
 
-        // Validasi opsional: jika request hanya mengirim playlist_id saja (seperti fitur "Add to Playlist")
         $request->validate([
             'title' => 'sometimes|required|string|max:255',
             'description' => 'sometimes|required',
             'playlist_id' => 'nullable|exists:playlists,id',
-            'attachment' => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx,mp4|max:902400'
+            'attachment' => 'nullable' // Aturan 'file' dihapus
         ]);
 
         try {
+            // Update Judul, Deskripsi, dan Playlist
+            $knowledge->fill($request->only(['title', 'description', 'playlist_id']));
+
             if ($request->hasFile('attachment')) {
-                if ($knowledge->attachment) {
+                // Hapus file lama jika ada (dan bukan link YouTube)
+                if ($knowledge->attachment && !filter_var($knowledge->attachment, FILTER_VALIDATE_URL)) {
                     Storage::disk('public')->delete($knowledge->attachment);
                 }
+                // Simpan file baru
                 $knowledge->attachment = $request->file('attachment')->store('knowledge', 'public');
-            }
-
-            // Gunakan fill untuk menangani update sebagian atau seluruhnya
-            $knowledge->fill($request->only(['title', 'description', 'playlist_id']));
-            
-            if ($request->hasFile('attachment')) {
-                $knowledge->attachment = $knowledge->attachment;
+            } elseif ($request->has('attachment')) {
+                // Jika input berupa string/link, langsung update field
+                // Hapus file lama jika sebelumnya adalah file fisik
+                if ($knowledge->attachment && !filter_var($knowledge->attachment, FILTER_VALIDATE_URL)) {
+                    Storage::disk('public')->delete($knowledge->attachment);
+                }
+                $knowledge->attachment = $request->attachment;
             }
 
             $knowledge->save();
@@ -129,13 +139,14 @@ class KnowledgeController extends Controller
     }
 
     /**
-     * Hapus data.
+     * Hapus data dan bersihkan file jika ada.
      */
     public function destroy($id)
     {
         $knowledge = Knowledge::findOrFail($id);
 
-        if ($knowledge->attachment) {
+        // Hanya delete dari storage jika attachment bukan merupakan URL (YouTube)
+        if ($knowledge->attachment && !filter_var($knowledge->attachment, FILTER_VALIDATE_URL)) {
             Storage::disk('public')->delete($knowledge->attachment);
         }
 
