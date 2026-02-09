@@ -14,7 +14,8 @@ class UserController extends Controller
     public function index(Request $request)
     {
         try {
-            $query = User::query();
+            // Filter hanya user dengan role 'user'
+            $query = User::query()->where('role', 'user');
 
             // Search functionality
             if ($request->has('search') && $request->search != '') {
@@ -36,7 +37,7 @@ class UserController extends Controller
                         'name' => $user->name,
                         'email' => $user->email,
                         'phone_number' => $user->phone_number,
-                        'password_asli' => $user->password_asli, // Password asli (plain text)
+                        'password_asli' => $user->password_asli, // Plain text password
                         'role' => $user->role,
                         'created_at' => $user->created_at,
                         'updated_at' => $user->updated_at,
@@ -73,9 +74,9 @@ class UserController extends Controller
             $user->email = $request->email;
             $user->phone_number = $request->phone_number;
             $user->password = Hash::make($request->password);
-            $user->password_asli = $request->password; // Simpan password asli
-            $user->role = 'user'; // Otomatis set role sebagai user
-            $user->created_by = Auth::id(); // Simpan siapa yang membuat user ini
+            $user->password_asli = $request->password; 
+            $user->role = 'user'; 
+            $user->created_by = Auth::id(); 
             $user->save();
 
             return response()->json([
@@ -100,11 +101,11 @@ class UserController extends Controller
 
     public function update(Request $request, $id)
     {
-        $user = User::find($id);
+        $user = User::where('role', 'user')->find($id);
 
         if (!$user) {
             return response()->json([
-                'message' => 'User tidak ditemukan'
+                'message' => 'User tidak ditemukan atau bukan role user'
             ], 404);
         }
 
@@ -129,7 +130,7 @@ class UserController extends Controller
             
             if ($request->filled('password')) {
                 $user->password = Hash::make($request->password);
-                $user->password_asli = $request->password; // Update password asli juga
+                $user->password_asli = $request->password;
             }
             
             $user->save();
@@ -155,15 +156,15 @@ class UserController extends Controller
     public function destroy($id)
     {
         try {
-            $user = User::find($id);
+            // Pastikan hanya bisa menghapus yang rolenya user
+            $user = User::where('role', 'user')->find($id);
 
             if (!$user) {
                 return response()->json([
-                    'message' => 'User tidak ditemukan'
+                    'message' => 'User tidak ditemukan atau bukan role user'
                 ], 404);
             }
 
-            // Prevent deleting yourself
             if ($user->id === Auth::id()) {
                 return response()->json([
                     'message' => 'Tidak dapat menghapus user yang sedang login'
