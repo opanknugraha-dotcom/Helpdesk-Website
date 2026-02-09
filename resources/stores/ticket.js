@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { axiosInstance } from '@/plugins/axios'
+import axiosInstance from '@/plugins/axios'
 
 export const useTicketStore = defineStore('ticket', {
   state: () => ({

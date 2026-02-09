@@ -2,53 +2,48 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Resources\DashboardResource;
 use App\Models\Ticket;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function getStatistics()
+    public function getStatistics(Request $request)
     {
-        $currentMonth = Carbon::now()->startOfMonth();
-        $endOfMonth = $currentMonth->copy()->endOfMonth();
+        try {
+            $filter = $request->query('filter', 'month');
+            $now = Carbon::now();
 
-        $totalTickets = Ticket::whereBetween('created_at', [$currentMonth, $endOfMonth])->count();
+            $startDate = match ($filter) {
+                'today' => $now->copy()->startOfDay(),
+                'week'  => $now->copy()->startOfWeek(),
+                'year'  => $now->copy()->startOfYear(),
+                default => $now->copy()->startOfMonth(),
+            };
+            $endDate = $now->copy()->endOfDay();
 
-        $activeTickets = Ticket::whereBetween('created_at', [$currentMonth, $endOfMonth])
-            ->where('status', '!=', 'resolved')
-            ->count();
+            $cards = [
+                'pending'     => Ticket::where('status', 'pending')->count(),
+                'on_progress' => Ticket::where('status', 'on_progress')->count(),
+                'resolved'    => Ticket::where('status', 'resolved')->count(),
+                'rejected'    => Ticket::where('status', 'rejected')->count(),
+                // Pastikan value role di database 'user' dan 'admin' (lowercase)
+                'total_user'  => User::where('role', 'user')->count(),
+                'total_admin' => User::where('role', 'admin')->count(),
+            ];
 
-        $resolvedTickets = Ticket::whereBetween('created_at', [$currentMonth, $endOfMonth])
-            ->where('status', 'resolved')
-            ->count();
+            return response()->json([
+                'status' => 'success',
+                'data' => [
+                    'cards' => $cards,
+                    'filter_applied' => $filter
+                ]
+            ], 200);
 
-        $avgResolutionTime = Ticket::whereBetween('created_at', [$currentMonth, $endOfMonth])
-            ->where('status', 'resolved')
-            ->whereNotNull('completed_at')
-            ->select(DB::raw('AVG(TIMESTAMPDIFF(HOUR, created_at, completed_at)) as avg_time'))
-            ->value('avg_time') ?? 0;
-
-        $statusDistribution = [
-            'open' => Ticket::whereBetween('created_at', [$currentMonth, $endOfMonth])->where('status', 'open')->count(),
-            'onprogress' => Ticket::whereBetween('created_at', [$currentMonth, $endOfMonth])->where('status', 'onprogress')->count(),
-            'resolved' => Ticket::whereBetween('created_at', [$currentMonth, $endOfMonth])->where('status', 'resolved')->count(),
-            'rejected' => Ticket::whereBetween('created_at', [$currentMonth, $endOfMonth])->where('status', 'rejected')->count(),
-        ];
-
-        $dashboardData = [
-            'total_tickets' => $totalTickets,
-            'active_tickets' => $activeTickets,
-            'resolved_tickets' => $resolvedTickets,
-            'avg_resolution_time' => round($avgResolutionTime, 1),
-            'status_distribution' => $statusDistribution,
-        ];
-
-        return response()->json([
-            'message' => 'Dashboard statistics fetched successfully',
-            'data' => new DashboardResource($dashboardData)
-        ]);
+        } catch (\Exception $e) {
+            return response()->json(['message' => $e->getMessage()], 500);
+        }
     }
 }

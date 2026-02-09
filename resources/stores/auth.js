@@ -1,5 +1,6 @@
 import { handleError } from "@/helpers/errorHelper";
-import { axiosInstance } from "@/plugins/axios";
+// PERBAIKAN 1: Import tanpa kurung kurawal karena menggunakan 'export default'
+import axios from "@/plugins/axios"; 
 import { defineStore } from "pinia";
 import router from "@/router";
 
@@ -20,7 +21,8 @@ export const useAuthStore = defineStore("auth", {
             this.error = null
 
             try {
-                const response = await axiosInstance.post('/login', credentials)
+                // PERBAIKAN 2: Ganti axiosInstance menjadi axios
+                const response = await axios.post('/login', credentials)
 
                 const token = response.data.data.token
 
@@ -44,7 +46,8 @@ export const useAuthStore = defineStore("auth", {
         async checkAuth() {
             this.loading = true;
             try {
-                const response = await axiosInstance.get('/me');
+                // PERBAIKAN 3: Ganti axiosInstance menjadi axios
+                const response = await axios.get('/me');
                 this.user = response.data.data;
                 return this.user;
             } catch (error) {
@@ -63,7 +66,8 @@ export const useAuthStore = defineStore("auth", {
             this.error = null
 
             try {
-                const response = await axiosInstance.post('/register', formData)
+                // PERBAIKAN 4: Ganti axiosInstance menjadi axios
+                const response = await axios.post('/register', formData)
 
                 this.success = response.data.message
 
@@ -79,7 +83,8 @@ export const useAuthStore = defineStore("auth", {
             this.loading = true
 
             try {
-                await axiosInstance.post('/logout')
+                // PERBAIKAN 5: Ganti axiosInstance menjadi axios
+                await axios.post('/logout')
 
                 sessionStorage.removeItem('token')
 

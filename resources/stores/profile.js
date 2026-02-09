@@ -1,5 +1,5 @@
 import { handleError } from "@/helpers/errorHelper";
-import { axiosInstance } from "@/plugins/axios";
+import axiosInstance from "@/plugins/axios";
 import { defineStore } from "pinia";
 
 export const useProfileStore = defineStore("profile", {
