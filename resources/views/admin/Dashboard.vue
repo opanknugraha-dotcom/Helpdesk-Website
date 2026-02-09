@@ -1,6 +1,3 @@
-Berikut adalah kode lengkap yang telah disesuaikan. Perubahan utama meliputi penambahan properti `order` untuk memastikan garis selalu berada di atas batang (foreground), penambahan `label` unik pada setiap dataset agar tidak terjadi konflik rendering, serta perbaikan logika *regex* pada `watch` untuk menangani status `on_progress` dengan tepat.
-
-```vue
 <script setup>
 import { onMounted, watch, ref, computed } from 'vue'
 import { Chart } from 'chart.js/auto'
@@ -9,8 +6,10 @@ import { useTicketStore } from '@/stores/ticket'
 import { storeToRefs } from 'pinia'
 import feather from 'feather-icons'
 import { DateTime } from 'luxon'
+import { useRouter } from 'vue-router'
 
-// Store Initialization
+// Store & Router Initialization
+const router = useRouter()
 const dashboardStore = useDashboardStore()
 const { statistic } = storeToRefs(dashboardStore)
 const { fetchStatistics } = dashboardStore
@@ -23,12 +22,33 @@ const { fetchTickets } = ticketStore
 const timeFilter = ref('month')
 const activeStatusFilters = ref(['pending', 'on_progress', 'resolved', 'rejected'])
 
-// Definisi Warna Sesuai Gambar Referensi
 const colors = {
-    pending: '#3182F6',     // Biru
-    on_progress: '#F69402', // Oranye
-    resolved: '#00B67A',    // Hijau
-    rejected: '#F12E35'     // Merah
+    pending: '#3182F6',
+    on_progress: '#F69402',
+    resolved: '#00B67A',
+    rejected: '#F12E35'
+}
+
+// --- METHODS ---
+
+/**
+ * SESUAIKAN NAMA ROUTE DI BAWAH INI DENGAN router/index.js ANDA
+ */
+const goToDetail = (ticketCode) => {
+    if (ticketCode) {
+        // Mengarah ke TicketDetail.vue
+        router.push({ name: 'admin.ticket.detail', params: { code: ticketCode } })
+    }
+}
+
+const goToUser = () => {
+    // Mengarah ke UserList.vue (Laravel: UserController)
+    router.push({ name: 'admin.users' }) 
+}
+
+const goToStaff = () => {
+    // Mengarah ke Staff.vue (Laravel: StaffController)
+    router.push({ name: 'admin.staff' })
 }
 
 const toggleStatusFilter = (status) => {
@@ -40,10 +60,7 @@ const toggleStatusFilter = (status) => {
     }
 }
 
-watch(timeFilter, (newVal) => {
-    fetchStatistics(newVal)
-})
-
+// --- COMPUTED ---
 const filteredTickets = computed(() => {
     if (!tickets.value) return []
     const now = DateTime.now()
@@ -85,6 +102,7 @@ const dailyTrend = computed(() => {
     return data
 })
 
+// --- CHARTS LOGIC ---
 let statusChart = null
 let trendChart = null
 
@@ -102,9 +120,7 @@ watch([ticketCounts, dailyTrend, activeStatusFilters], () => {
     if (trendChart) {
         trendChart.data.datasets.forEach((dataset) => {
             if (dataset.id !== 'total') {
-                // Perbaikan Regex: Menghapus _bar atau _line secara presisi
                 const statusKey = dataset.id.replace(/(_bar|_line)$/, '');
-                
                 dataset.hidden = !activeStatusFilters.value.includes(statusKey)
                 dataset.data = [...dailyTrend.value[statusKey]]
             } else {
@@ -143,14 +159,10 @@ onMounted(async () => {
                 labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
                 datasets: [
                     { id: 'total', label: 'Overall Total', type: 'line', data: dailyTrend.value.total, borderColor: '#6366f1', tension: 0.4, borderDash: [5, 5], pointRadius: 0, borderWidth: 2, order: 0 },
-                    
-                    // Bar Datasets (Layer Bawah)
                     { id: 'pending_bar', label: 'Pending', data: dailyTrend.value.pending, backgroundColor: colors.pending, borderRadius: 4, barPercentage: 0.5, order: 2 },
                     { id: 'on_progress_bar', label: 'On Progress', data: dailyTrend.value.on_progress, backgroundColor: colors.on_progress, borderRadius: 4, barPercentage: 0.5, order: 2 },
                     { id: 'resolved_bar', label: 'Resolved', data: dailyTrend.value.resolved, backgroundColor: colors.resolved, borderRadius: 4, barPercentage: 0.5, order: 2 },
                     { id: 'rejected_bar', label: 'Rejected', data: dailyTrend.value.rejected, backgroundColor: colors.rejected, borderRadius: 4, barPercentage: 0.5, order: 2 },
-
-                    // Line Datasets (Layer Atas agar terlihat jelas)
                     { id: 'pending_line', label: 'Pending Trend', type: 'line', data: dailyTrend.value.pending, borderColor: colors.pending, borderWidth: 2, pointRadius: 3, tension: 0.3, order: 1 },
                     { id: 'on_progress_line', label: 'On Progress Trend', type: 'line', data: dailyTrend.value.on_progress, borderColor: colors.on_progress, borderWidth: 2, pointRadius: 3, tension: 0.3, order: 1 },
                     { id: 'resolved_line', label: 'Resolved Trend', type: 'line', data: dailyTrend.value.resolved, borderColor: colors.resolved, borderWidth: 2, pointRadius: 3, tension: 0.3, order: 1 },
@@ -179,38 +191,41 @@ onMounted(async () => {
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
                 <h2 class="text-2xl font-bold text-gray-800">Advanced Dashboard</h2>
-                <p class="text-gray-500 text-sm">Real-time monitoring and ticket management.</p>
+                <p class="text-gray-500 text-sm">Monitoring System ({{ timeFilter.toUpperCase() }})</p>
             </div>
-            <div class="inline-flex bg-gray-200 p-1 rounded-xl">
+            <div class="inline-flex bg-gray-200 p-1 rounded-xl shadow-inner">
                 <button v-for="f in ['today', 'week', 'month', 'year']" :key="f"
                     @click="timeFilter = f"
                     :class="['px-4 py-1.5 text-xs font-semibold rounded-lg transition-all', 
-                    timeFilter === f ? 'bg-slate-700 text-white shadow-lg' : 'text-gray-600 hover:bg-gray-300']">
+                    timeFilter === f ? 'bg-slate-700 text-white shadow-md' : 'text-gray-600 hover:bg-gray-300']">
                     {{ f.toUpperCase() }}
                 </button>
             </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div class="bg-indigo-600 rounded-2xl p-6 text-white shadow-lg flex items-center justify-between">
+            <div @click="goToUser" 
+                class="bg-indigo-600 rounded-2xl p-6 text-white shadow-lg flex items-center justify-between cursor-pointer group hover:bg-indigo-700 transition-all active:scale-95">
                 <div>
                     <p class="text-indigo-100 text-xs font-bold uppercase tracking-widest">Active Users</p>
                     <h3 class="text-4xl font-black mt-1">{{ statistic?.cards?.total_user || 0 }}</h3>
                 </div>
-                <div class="p-4 bg-white/20 rounded-xl"><i data-feather="users"></i></div>
+                <div class="p-4 bg-white/20 rounded-xl group-hover:rotate-12 transition-transform"><i data-feather="users"></i></div>
             </div>
-            <div class="bg-slate-800 rounded-2xl p-6 text-white shadow-lg flex items-center justify-between">
+            
+            <div @click="goToStaff" 
+                class="bg-slate-800 rounded-2xl p-6 text-white shadow-lg flex items-center justify-between cursor-pointer group hover:bg-slate-900 transition-all active:scale-95">
                 <div>
-                    <p class="text-slate-300 text-xs font-bold uppercase tracking-widest">Admins</p>
+                    <p class="text-slate-300 text-xs font-bold uppercase tracking-widest">System Admins</p>
                     <h3 class="text-4xl font-black mt-1">{{ statistic?.cards?.total_admin || 0 }}</h3>
                 </div>
-                <div class="p-4 bg-white/20 rounded-xl"><i data-feather="shield"></i></div>
+                <div class="p-4 bg-white/20 rounded-xl group-hover:rotate-12 transition-transform"><i data-feather="shield"></i></div>
             </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <div v-for="(val, key) in ticketCounts" :key="key" 
-                class="bg-white rounded-2xl shadow-sm p-5 border-l-4 transition-all hover:shadow-md"
+                class="bg-white rounded-2xl shadow-sm p-5 border-l-4"
                 :style="{ borderLeftColor: colors[key] }">
                 <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">{{ key.replace('_', ' ') }}</p>
                 <h3 class="text-2xl font-black text-gray-800">{{ val }}</h3>
@@ -220,14 +235,11 @@ onMounted(async () => {
         <div class="grid grid-cols-12 gap-6">
             <div class="col-span-12 lg:col-span-8 bg-white rounded-2xl shadow-sm p-6 border border-gray-100">
                 <div class="flex justify-between items-center mb-8">
-                    <div>
-                        <h3 class="font-bold text-gray-700">Ticket Activity & Trends</h3>
-                        <p class="text-[10px] text-gray-400 italic font-medium mt-1">*Showing both daily volume and trend lines</p>
-                    </div>
+                    <h3 class="font-bold text-gray-700">Ticket Activity & Trends</h3>
                     <div class="flex gap-2">
                         <button v-for="s in ['pending', 'on_progress', 'resolved', 'rejected']" :key="s"
                             @click="toggleStatusFilter(s)"
-                            :class="['px-3 py-1 rounded-full text-[10px] font-bold uppercase border transition-all']"
+                            class="px-3 py-1 rounded-full text-[10px] font-bold uppercase border transition-all"
                             :style="activeStatusFilters.includes(s) 
                                 ? { backgroundColor: colors[s], color: 'white', borderColor: colors[s] } 
                                 : { backgroundColor: 'white', color: '#9ca3af', borderColor: '#e5e7eb' }">
@@ -239,18 +251,18 @@ onMounted(async () => {
             </div>
 
             <div class="col-span-12 lg:col-span-4 bg-white rounded-2xl shadow-sm p-6 border border-gray-100">
-                <h3 class="font-bold text-gray-700 mb-6">Composition</h3>
+                <h3 class="font-bold text-gray-700 mb-6">Status Composition</h3>
                 <div class="h-[200px] relative">
                     <canvas id="statusChart"></canvas>
                     <div class="absolute inset-0 flex items-center justify-center flex-col pointer-events-none mt-4">
                         <span class="text-2xl font-black text-gray-800">{{ filteredTickets.length }}</span>
-                        <span class="text-[10px] text-gray-400 font-bold uppercase">Total</span>
+                        <span class="text-[10px] text-gray-400 font-bold uppercase">Total Tickets</span>
                     </div>
                 </div>
-                <div class="space-y-3 mt-6">
-                    <div v-for="(val, key) in ticketCounts" :key="key" class="flex justify-between items-center">
-                        <div class="flex items-center gap-2">
-                            <div class="w-2.5 h-2.5 rounded-full" :style="{ backgroundColor: colors[key] }"></div>
+                <div class="space-y-3 mt-8">
+                    <div v-for="(val, key) in ticketCounts" :key="key" class="flex justify-between items-center p-2 rounded-lg hover:bg-gray-50">
+                        <div class="flex items-center gap-3">
+                            <div class="w-3 h-3 rounded-full" :style="{ backgroundColor: colors[key] }"></div>
                             <span class="text-xs font-bold text-gray-500 uppercase">{{ key.replace('_', ' ') }}</span>
                         </div>
                         <span class="text-xs font-black text-gray-700">{{ val }}</span>
@@ -261,26 +273,30 @@ onMounted(async () => {
 
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div class="p-6 border-b border-gray-50 flex justify-between items-center">
-                <h3 class="font-bold text-gray-700">Latest Tickets (Filtered)</h3>
-                <span class="text-xs bg-indigo-50 text-indigo-600 px-3 py-1 rounded-full font-bold uppercase">Recent Activity</span>
+                <h3 class="font-bold text-gray-700">Recent Tickets</h3>
+                <button class="text-indigo-600 text-xs font-bold hover:underline">View All</button>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-gray-50/50">
-                            <th class="px-6 py-4 text-[10px] font-black text-gray-400 uppercase">Subject</th>
-                            <th class="px-6 py-4 text-[10px] font-black text-gray-400 uppercase">User</th>
+                            <th class="px-6 py-4 text-[10px] font-black text-gray-400 uppercase">Subject / ID</th>
+                            <th class="px-6 py-4 text-[10px] font-black text-gray-400 uppercase">Requester</th>
                             <th class="px-6 py-4 text-[10px] font-black text-gray-400 uppercase">Status</th>
                             <th class="px-6 py-4 text-[10px] font-black text-gray-400 uppercase">Date</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-50">
-                        <tr v-for="ticket in filteredTickets.slice(0, 5)" :key="ticket.id" class="hover:bg-gray-50 transition-colors">
+                        <tr v-for="ticket in filteredTickets.slice(0, 5)" :key="ticket.id" 
+                            @click="goToDetail(ticket.code)"
+                            class="hover:bg-indigo-50/30 transition-colors cursor-pointer group">
                             <td class="px-6 py-4">
-                                <p class="text-sm font-bold text-gray-800">{{ ticket.subject }}</p>
-                                <p class="text-[10px] text-gray-400">#{{ ticket.id }}</p>
+                                <p class="text-sm font-bold text-gray-800 group-hover:text-indigo-600">{{ ticket.subject }}</p>
+                                <p class="text-[10px] text-gray-400 font-mono">{{ ticket.code }}</p>
                             </td>
-                            <td class="px-6 py-4 text-sm text-gray-600">{{ ticket.user?.name || 'Unknown' }}</td>
+                            <td class="px-6 py-4">
+                                <p class="text-sm font-semibold text-gray-600">{{ ticket.user?.name || 'Guest' }}</p>
+                            </td>
                             <td class="px-6 py-4">
                                 <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase text-white shadow-sm"
                                     :style="{ backgroundColor: colors[ticket.status] }">
@@ -292,7 +308,9 @@ onMounted(async () => {
                             </td>
                         </tr>
                         <tr v-if="filteredTickets.length === 0">
-                            <td colspan="4" class="px-6 py-10 text-center text-gray-400 text-sm italic">No tickets found for this period.</td>
+                            <td colspan="4" class="px-6 py-12 text-center text-gray-400 text-sm italic">
+                                No ticket data available for this range.
+                            </td>
                         </tr>
                     </tbody>
                 </table>
