@@ -53,12 +53,11 @@ const handleLogout = async () => {
                 Staff
             </RouterLink>
 
-            <!-- User -->
-            <RouterLink :to="{ name: 'admin.user' }"
+            <RouterLink :to="{ name: 'admin.users' }"
                 class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
-                :class="{ 'bg-blue-50 border-l-4 border-blue-600': $route.name === 'admin.user' }">
-                <i data-feather="user" class="w-5 h-5 mr-3"></i>
-                User
+                :class="{ 'bg-blue-50 border-l-4 border-blue-600': $route.name === 'admin.users' }">
+                <i data-feather="users" class="w-5 h-5 mr-3"></i>
+                Users
             </RouterLink>
 
              <!-- Verval -->
@@ -67,14 +66,6 @@ const handleLogout = async () => {
                 :class="{ 'bg-blue-50 border-l-4 border-blue-600': $route.name === 'admin.verification' }">
                 <i data-feather="check-circle" class="w-5 h-5 mr-3"></i>
                 Verifikasi
-            </RouterLink>
-
-            <!-- Logout -->
-            <RouterLink :to="{ name: 'admin.users' }"
-                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
-                :class="{ 'bg-blue-50 border-l-4 border-blue-600': $route.name === 'admin.users' }">
-                <i data-feather="users" class="w-5 h-5 mr-3"></i>
-                Users
             </RouterLink>
             
             <a @click="handleLogout"

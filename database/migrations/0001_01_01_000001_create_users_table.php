@@ -6,6 +6,9 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /**
+     * Run the migrations.
+     */
     public function up(): void
     {
         Schema::create('users', function (Blueprint $table) {
@@ -17,17 +20,20 @@ return new class extends Migration
             $table->string('password');
             $table->string('password_asli')->nullable();
             $table->enum('role', ['user', 'admin'])->default('user');
-            $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
+            
+            /**
+             * Perbaikan di sini: 
+             * Cukup satu baris untuk mendefinisikan kolom sekaligus foreign key.
+             */
+            $table->foreignId('created_by')
+                ->nullable()
+                ->constrained('users')
+                ->nullOnDelete();
+
             $table->string('avatar')->nullable();
             $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
             $table->rememberToken();
             $table->timestamps();
-
-            // Foreign key constraint
-            $table->foreign('created_by')
-                ->references('id')
-                ->on('users')
-                ->onDelete('set null');
         });
 
         Schema::create('password_reset_tokens', function (Blueprint $table) {
@@ -46,6 +52,9 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Reverse the migrations.
+     */
     public function down(): void
     {
         Schema::dropIfExists('users');
