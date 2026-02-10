@@ -84,10 +84,28 @@ const router = createRouter({
 // AUTH GUARD
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
+  
   if (to.meta.requiresAuth) {
     if (authStore.token) {
       try {
         if (!authStore.user) await authStore.checkAuth()
+        
+        // Pengecekan role untuk admin routes
+        if (to.path.startsWith('/admin')) {
+          if (authStore.user?.role !== 'admin') {
+            // User bukan admin, redirect ke user dashboard
+            return next({ name: 'app.dashboard' })
+          }
+        }
+        
+        // Pengecekan role untuk user routes (optional, tapi untuk keamanan)
+        if (to.path === '/' || to.path.startsWith('/ticket') || to.path.startsWith('/profile')) {
+          if (authStore.user?.role === 'admin') {
+            // Admin mencoba akses user route, redirect ke admin
+            return next({ name: 'admin.dashboard' })
+          }
+        }
+        
         next()
       } catch (error) {
         next({ name: 'login' })
