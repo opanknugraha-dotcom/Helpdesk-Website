@@ -80,23 +80,36 @@ const togglePassword = () => {
             </div>
         </div>
 
+        <!-- Password -->
+        <div>
+            <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
+            <div class="mt-1 relative">
+                <input v-model="form.password" :type="showPassword ? 'text' : 'password'" id="password" name="password"
+                    class="w-full px-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    placeholder="Masukan Password" :class="{ 'border-red-500 ring-red-500': error?.password }">
+                <button type="button" @click="togglePassword" class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                    <i data-feather="eye" v-if="!showPassword" class="w-4 h-4 text-gray-400"></i>
+                    <i data-feather="eye-off" v-else class="w-4 h-4 text-gray-400"></i>
+                </button>
+
+                <p class="mt-1 text-xs text-red-500" v-if="error?.password">
+                    {{ error?.password?.join(', ') }}
+                </p>
+            </div>
+        </div>
+
         <!-- Password Confirmation -->
         <div>
-            <label class="block text-sm font-medium text-gray-700">
-                Konfirmasi Password
-            </label>
-            <div class="mt-1">
-                <input
-                    v-model="form.password_confirmation"
-                    :type="showPassword ? 'text' : 'password'"
-                    class="w-full px-4 py-2 border border-gray-200 rounded-lg"
-                    placeholder="Ulangi Password"
-                />
-            </div>
+            <label for="password_confirmation" class="block text-sm font-medium text-gray-700">Konfirmasi Password</label>
+            <div class="mt-1 relative">
+                <input v-model="form.password_confirmation" :type="showPassword ? 'text' : 'password'" id="password_confirmation" name="password_confirmation"
+                    class="w-full px-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    placeholder="Ulangi Password" :class="{ 'border-red-500 ring-red-500': error?.password_confirmation }">
 
-            <p class="mt-1 text-xs text-red-500" v-if="error?.password_confirmation">
-                {{ error.password_confirmation.join(', ') }}
-            </p>
+                <p class="mt-1 text-xs text-red-500" v-if="error?.password_confirmation">
+                    {{ error?.password_confirmation?.join(', ') }}
+                </p>
+            </div>
         </div>
 
         <!-- Submit Button -->

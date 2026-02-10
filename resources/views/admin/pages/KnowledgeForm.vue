@@ -22,25 +22,45 @@
       </div>
 
       <div class="form-group">
-        <label>Lampiran</label>
-        <input
-          type="file"
-          accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,.mp4"
-          @change="handleFile"
-          :disabled="loading"
-          class="file-input"
-        />
-        
-        <div v-if="uploadProgress > 0" class="upload-status-container">
+        <label>Tipe Lampiran</label>
+        <div class="tab-container">
+          <button 
+            type="button" 
+            :class="['tab-btn', { active: attachmentType === 'file' }]"
+            @click="attachmentType = 'file'"
+          >📁 File / Video Device</button>
+          <button 
+            type="button" 
+            :class="['tab-btn', { active: attachmentType === 'youtube' }]"
+            @click="attachmentType = 'youtube'"
+          >🎬 Link YouTube</button>
+        </div>
+
+        <div v-if="attachmentType === 'file'" class="input-section">
+          <input
+            type="file"
+            accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,.mp4"
+            @change="handleFile"
+            :disabled="loading"
+            class="file-input"
+          />
+        </div>
+
+        <div v-if="attachmentType === 'youtube'" class="input-section">
+          <input
+            v-model="form.youtube_url"
+            type="url"
+            placeholder="https://www.youtube.com/watch?v=..."
+            :disabled="loading"
+            class="youtube-input"
+          />
+        </div>
+
+        <div v-if="uploadProgress > 0 && attachmentType === 'file'" class="upload-status-container">
           <div class="circular-progress">
             <svg viewBox="0 0 36 36" class="circular-chart">
-              <path class="circle-bg"
-                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-              />
-              <path class="circle"
-                :style="{ strokeDasharray: uploadProgress + ', 100' }"
-                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-              />
+              <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+              <path class="circle" :style="{ strokeDasharray: uploadProgress + ', 100' }" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
               <text x="18" y="20.35" class="percentage">{{ uploadProgress }}%</text>
             </svg>
           </div>
@@ -50,26 +70,39 @@
           </div>
         </div>
         
-        <div class="preview-container" v-if="currentPreviewSrc">
+        <div class="preview-container" v-if="currentPreviewSrc || youtubeEmbedUrl">
           <div class="preview-header">
-            <p class="preview-label">{{ previewUrl ? 'Preview File Baru:' : 'File Saat Ini:' }}</p>
-            <button v-if="previewUrl" type="button" class="btn-remove" @click="removeFile">Hapus</button>
+            <p class="preview-label">Preview Lampiran:</p>
+            <button v-if="previewUrl || form.youtube_url" type="button" class="btn-remove" @click="resetAttachment">Hapus</button>
           </div>
           
           <div class="preview-content">
-            <img v-if="isImage" :src="currentPreviewSrc" class="preview-media" />
-            <video v-else-if="isVideo" :src="currentPreviewSrc" controls class="preview-media"></video>
-            <div v-else class="file-placeholder">
-              <a :href="currentPreviewSrc" target="_blank" class="file-link-wrapper">
-                <div class="file-info-card">
-                  <span class="file-icon">📄</span>
-                  <div class="file-text-wrapper">
-                    <span class="filename-text">{{ fileName }}</span>
-                    <small class="file-type-hint">Klik untuk melihat/unduh dokumen</small>
-                  </div>
-                </div>
-              </a>
+            <div v-if="attachmentType === 'youtube' && youtubeEmbedUrl" class="video-container">
+              <iframe 
+                width="100%" 
+                height="315" 
+                :src="youtubeEmbedUrl" 
+                frameborder="0" 
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                allowfullscreen>
+              </iframe>
             </div>
+
+            <template v-else-if="attachmentType === 'file'">
+              <img v-if="isImage" :src="currentPreviewSrc" class="preview-media" />
+              <video v-else-if="isVideo" :src="currentPreviewSrc" controls class="preview-media"></video>
+              <div v-else-if="currentPreviewSrc" class="file-placeholder">
+                <a :href="currentPreviewSrc" target="_blank" class="file-link-wrapper">
+                  <div class="file-info-card">
+                    <span class="file-icon">📄</span>
+                    <div class="file-text-wrapper">
+                      <span class="filename-text">{{ fileName }}</span>
+                      <small class="file-type-hint">Klik untuk melihat dokumen</small>
+                    </div>
+                  </div>
+                </a>
+              </div>
+            </template>
           </div>
         </div>
       </div>
@@ -77,11 +110,9 @@
       <div class="btn-row">
         <button type="submit" class="btn-primary" :disabled="loading">
           <span v-if="loading && uploadProgress === 0" class="loader"></span>
-          {{ loading ? (uploadProgress > 0 ? 'Mengunggah...' : 'Memproses...') : (editMode ? 'Update Data' : 'Upload Sekarang') }}
+          {{ loading ? 'Memproses...' : (editMode ? 'Update Data' : 'Upload Sekarang') }}
         </button>
-        <button type="button" class="btn-secondary" @click="confirmBack" :disabled="loading">
-          Kembali
-        </button>
+        <button type="button" class="btn-secondary" @click="confirmBack" :disabled="loading">Kembali</button>
       </div>
     </form>
   </div>
@@ -102,12 +133,14 @@ export default {
       id: null,
       loading: false,
       uploadProgress: 0,
+      attachmentType: 'file', // 'file' atau 'youtube'
       oldAttachment: null,
       previewUrl: null,
       form: {
         title: "",
         description: "",
-        attachment: null
+        attachment: null,
+        youtube_url: ""
       },
       storageUrl: "http://localhost:8000/storage/",
       editorOptions: {
@@ -127,8 +160,14 @@ export default {
   computed: {
     currentPreviewSrc() {
       if (this.previewUrl) return this.previewUrl;
-      if (this.oldAttachment) return this.storageUrl + this.oldAttachment;
+      if (this.oldAttachment && !this.oldAttachment.startsWith('http')) return this.storageUrl + this.oldAttachment;
       return null;
+    },
+    youtubeEmbedUrl() {
+      if (!this.form.youtube_url) return null;
+      const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+      const match = this.form.youtube_url.match(regExp);
+      return (match && match[2].length === 11) ? `https://www.youtube.com/embed/${match[2]}` : null;
     },
     fileName() {
       if (this.form.attachment) return this.form.attachment.name;
@@ -159,7 +198,15 @@ export default {
         const res = await axios.get(`/knowledge/${this.id}`)
         this.form.title = res.data.title
         this.form.description = res.data.description
-        this.oldAttachment = res.data.attachment
+        
+        // Cek apakah lampiran lama berupa YouTube link atau file
+        if (res.data.attachment && (res.data.attachment.includes('youtube.com') || res.data.attachment.includes('youtu.be'))) {
+          this.form.youtube_url = res.data.attachment;
+          this.attachmentType = 'youtube';
+        } else {
+          this.oldAttachment = res.data.attachment;
+          this.attachmentType = 'file';
+        }
       } catch (err) {
         Swal.fire({ icon: 'error', title: 'Gagal', text: 'Data tidak ditemukan!' });
         this.$router.push({ name: 'admin.knowledge.list' })
@@ -173,12 +220,12 @@ export default {
       if (file) {
         this.form.attachment = file;
         this.previewUrl = URL.createObjectURL(file);
-      } else {
-        this.removeFile();
+        this.form.youtube_url = ""; // Reset youtube jika pilih file
       }
     },
-    removeFile() {
+    resetAttachment() {
       this.form.attachment = null;
+      this.form.youtube_url = "";
       this.previewUrl = null;
       const input = document.querySelector('.file-input');
       if (input) input.value = '';
@@ -210,7 +257,13 @@ export default {
       const fd = new FormData()
       fd.append("title", this.form.title)
       fd.append("description", this.form.description)
-      if (this.form.attachment) fd.append("attachment", this.form.attachment)
+      
+      if (this.attachmentType === 'file' && this.form.attachment) {
+        fd.append("attachment", this.form.attachment)
+      } else if (this.attachmentType === 'youtube' && this.form.youtube_url) {
+        fd.append("attachment", this.form.youtube_url) // Simpan string URL ke field attachment
+      }
+
       if (this.editMode) fd.append("_method", "PUT")
 
       try {
@@ -218,7 +271,9 @@ export default {
         await axios.post(url, fd, {
           headers: { "Content-Type": "multipart/form-data" },
           onUploadProgress: (p) => { 
-            this.uploadProgress = Math.round((p.loaded * 100) / p.total); 
+            if (this.attachmentType === 'file') {
+              this.uploadProgress = Math.round((p.loaded * 100) / p.total); 
+            }
           }
         })
         await Swal.fire({ icon: 'success', title: 'Berhasil!', timer: 1500, showConfirmButton: false });
@@ -241,17 +296,15 @@ label { font-weight: 600; margin-bottom: 8px; color: #333; }
 input { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; outline: none; transition: 0.3s; }
 input:focus { border-color: #2d6cdf; }
 
+/* Tab Style */
+.tab-container { display: flex; gap: 10px; margin-bottom: 12px; }
+.tab-btn { flex: 1; padding: 10px; border: 1px solid #ddd; background: #f8fafc; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; transition: 0.2s; }
+.tab-btn.active { background: #2d6cdf; color: white; border-color: #2d6cdf; }
+.input-section { margin-top: 5px; }
+.youtube-input { width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; }
+
 /* Upload Status & Chart */
-.upload-status-container {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  background: #f0f7ff;
-  padding: 15px;
-  border-radius: 12px;
-  margin: 15px 0;
-  border: 1px solid #d0e4ff;
-}
+.upload-status-container { display: flex; align-items: center; gap: 20px; background: #f0f7ff; padding: 15px; border-radius: 12px; margin: 15px 0; border: 1px solid #d0e4ff; }
 .circular-progress { width: 60px; height: 60px; }
 .circular-chart { display: block; margin: 0 auto; max-width: 100%; max-height: 100%; }
 .circle-bg { fill: none; stroke: #e2e8f0; stroke-width: 3.8; }
@@ -273,6 +326,8 @@ input:focus { border-color: #2d6cdf; }
 .preview-label { font-size: 13px; font-weight: bold; color: #64748b; margin: 0; }
 .btn-remove { background: #fee2e2; color: #ef4444; border: none; padding: 4px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; }
 .preview-media { max-width: 100%; max-height: 300px; display: block; margin: 0 auto; border-radius: 6px; object-fit: contain; }
+.video-container { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 8px; }
+.video-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .file-info-card { display: flex; align-items: center; gap: 12px; background: white; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; }
 .file-link-wrapper { text-decoration: none; color: inherit; }
 

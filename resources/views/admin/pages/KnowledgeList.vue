@@ -32,7 +32,10 @@
     <div v-if="filteredList.length > 0" class="knowledge-grid">
       <div class="card" v-for="item in filteredList" :key="item.id" @click="showDetail(item)">
         <div class="media-container" v-if="item.attachment">
-          <img v-if="isImage(item.attachment)" :src="fileUrl + item.attachment" class="preview-media" />
+          <img v-if="getYoutubeID(item.attachment)" 
+               :src="`https://img.youtube.com/vi/${getYoutubeID(item.attachment)}/mqdefault.jpg`" 
+               class="preview-media" />
+          <img v-else-if="isImage(item.attachment)" :src="fileUrl + item.attachment" class="preview-media" />
           <video v-else-if="isVideo(item.attachment)" :src="fileUrl + item.attachment" class="preview-media"></video>
           <div v-else class="file-icon">📄</div>
         </div>
@@ -65,15 +68,25 @@
           </div>
           <div class="modal-body">
             <div class="modal-media">
+              <div v-if="getYoutubeID(selectedItem.attachment)" class="youtube-container">
+                <iframe 
+                  :src="`https://www.youtube.com/embed/${getYoutubeID(selectedItem.attachment)}?autoplay=1`" 
+                  frameborder="0" 
+                  allow="autoplay; encrypted-media; picture-in-picture" 
+                  allowfullscreen>
+                </iframe>
+              </div>
+
               <video 
-                v-if="isVideo(selectedItem.attachment)" 
+                v-else-if="isVideo(selectedItem.attachment)" 
                 :src="fileUrl + selectedItem.attachment" 
                 controls 
                 autoplay 
                 @ended="playNext"
               ></video>
+
               <img v-else-if="isImage(selectedItem.attachment)" :src="fileUrl + selectedItem.attachment" />
-              <div v-else class="no-preview">Lampiran Dokumen (Klik Detail)</div>
+              <div v-else class="no-preview">Lampiran Dokumen</div>
             </div>
             <h1 class="modal-title">{{ selectedItem.title }}</h1>
             <div class="full-description" v-html="selectedItem.description"></div>
@@ -92,13 +105,14 @@
               @click="selectedItem = item"
             >
               <div class="mini-thumbnail">
-                <video v-if="isVideo(item.attachment)" :src="fileUrl + item.attachment"></video>
+                <img v-if="getYoutubeID(item.attachment)" :src="`https://img.youtube.com/vi/${getYoutubeID(item.attachment)}/default.jpg`" />
+                <video v-else-if="isVideo(item.attachment)" :src="fileUrl + item.attachment"></video>
                 <img v-else-if="isImage(item.attachment)" :src="fileUrl + item.attachment" />
                 <div v-else class="mini-icon">📄</div>
               </div>
               <div class="mini-info">
                 <h4>{{ item.title }}</h4>
-                <small>Tutor</small>
+                <small>{{ getYoutubeID(item.attachment) ? 'YouTube' : 'Tutor' }}</small>
               </div>
             </div>
           </div>
@@ -125,16 +139,13 @@ export default {
     }
   },
   computed: {
-    // Filter list utama berdasarkan tab yang dipilih
     filteredList() {
       if (this.filter === 'all') return this.list;
       return this.list.filter(item => item.playlist_id === this.filter);
     },
-    // Menampilkan list di sidebar modal (hanya yang satu playlist)
     sidebarList() {
       if (!this.selectedItem) return [];
       const plId = this.selectedItem.playlist_id;
-      // Jika tidak punya playlist, tampilkan semua yang juga tidak punya playlist (atau semua list)
       return plId ? this.list.filter(i => i.playlist_id === plId) : this.list;
     }
   },
@@ -143,7 +154,6 @@ export default {
     this.fetchPlaylists();
   },
   methods: {
-    // Ambil data tutor (Knowledge) dari Laravel
     async fetchData() {
       try {
         const res = await axios.get("/knowledge", { params: { search: this.search } });
@@ -151,7 +161,6 @@ export default {
       } catch (e) { console.error("Gagal ambil data tutor", e); }
     },
 
-    // Ambil daftar playlist dari Laravel
     async fetchPlaylists() {
       try {
         const res = await axios.get("/playlists");
@@ -159,7 +168,13 @@ export default {
       } catch (e) { console.error("Gagal ambil data playlist", e); }
     },
 
-    // Simpan playlist baru ke DATABASE
+    getYoutubeID(url) {
+      if (!url) return null;
+      const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+      const match = url.match(regExp);
+      return (match && match[2].length === 11) ? match[2] : null;
+    },
+
     async showCreatePlaylist() {
       const { value: name } = await Swal.fire({
         title: 'Nama Playlist Baru',
@@ -179,7 +194,6 @@ export default {
       }
     },
 
-    // Update playlist_id video di DATABASE
     async openAddToPlaylist(item) {
       if (this.playlists.length === 0) {
         return Swal.fire('Oops', 'Buat playlist terlebih dahulu!', 'info');
@@ -198,12 +212,9 @@ export default {
 
       if (playlistId) {
         try {
-          // Kirim update ke KnowledgeController@update di Laravel
           await axios.put(`/knowledge/${item.id}`, { 
             playlist_id: parseInt(playlistId) 
           });
-          
-          // Update data di state lokal agar UI berubah seketika
           item.playlist_id = parseInt(playlistId);
           Swal.fire('Berhasil!', `Tutor dipindahkan ke playlist`, 'success');
         } catch (e) {
@@ -222,7 +233,6 @@ export default {
       document.body.style.overflow = 'auto';
     },
 
-    // Auto-play video selanjutnya dalam playlist
     playNext() {
       const currentIndex = this.sidebarList.findIndex(i => i.id === this.selectedItem.id);
       if (currentIndex < this.sidebarList.length - 1) {
@@ -265,7 +275,6 @@ export default {
 <style scoped>
 .wrapper { max-width: 1300px; margin: 20px auto; padding: 0 20px; font-family: 'Inter', sans-serif; color: #1e293b; }
 
-/* Header & Filter Tabs */
 .header-section { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
 .action-buttons { display: flex; gap: 10px; }
 .filter-bar { display: flex; gap: 10px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: thin; }
@@ -275,7 +284,6 @@ export default {
 }
 .filter-bar button.active { background: #0f172a; color: #fff; border-color: #0f172a; }
 
-/* Search & Grid */
 .topbar { margin-bottom: 25px; }
 .search-wrapper { position: relative; max-width: 500px; }
 .search-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #94a3b8; }
@@ -285,7 +293,7 @@ export default {
 .card { background: #fff; border-radius: 12px; overflow: hidden; cursor: pointer; transition: 0.3s; border: 1px solid #f1f5f9; }
 .card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); }
 
-.media-container { width: 100%; height: 160px; background: #0f172a; display: flex; align-items: center; justify-content: center; }
+.media-container { width: 100%; height: 160px; background: #0f172a; display: flex; align-items: center; justify-content: center; overflow: hidden;}
 .preview-media { width: 100%; height: 100%; object-fit: cover; }
 .file-icon { font-size: 40px; }
 
@@ -294,7 +302,11 @@ export default {
 .playlist-tag { font-size: 11px; background: #dcfce7; color: #166534; padding: 3px 10px; border-radius: 5px; font-weight: 600; text-transform: uppercase; }
 .date-info { color: #64748b; margin-bottom: 15px; }
 
-/* Playlist Modal (Theater Mode) */
+/* Styles untuk YouTube Iframe agar Responsif */
+.youtube-container { position: relative; width: 100%; padding-bottom: 56.25%; height: 0; }
+.youtube-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 12px; }
+
+/* Modal Styles */
 .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
 .playlist-layout { display: flex; width: 100%; max-width: 1200px; height: 90vh; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); }
 
@@ -303,11 +315,10 @@ export default {
 .close-btn { font-size: 30px; background: none; border: none; cursor: pointer; color: #64748b; }
 
 .modal-body { padding: 0 30px 30px; }
-.modal-media video { width: 100%; aspect-ratio: 16/9; border-radius: 12px; background: #000; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+.modal-media video, .modal-media img { width: 100%; aspect-ratio: 16/9; border-radius: 12px; background: #000; object-fit: contain; }
 .modal-title { font-size: 1.75rem; margin-top: 20px; color: #0f172a; }
 .full-description { margin-top: 15px; line-height: 1.6; color: #334155; }
 
-/* Sidebar List */
 .playlist-sidebar { flex: 1.2; background: #f1f5f9; border-left: 1px solid #e2e8f0; display: flex; flex-direction: column; }
 .sidebar-header { padding: 20px; background: #fff; border-bottom: 1px solid #e2e8f0; }
 .sidebar-header h3 { font-size: 1rem; margin: 0; color: #0f172a; }
@@ -321,14 +332,12 @@ export default {
 .mini-thumbnail video, .mini-thumbnail img { width: 100%; height: 100%; object-fit: cover; }
 .mini-info h4 { font-size: 0.85rem; margin: 0 0 4px; color: #0f172a; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
-/* Buttons Style */
 .btn-primary { background: #3b82f6; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; }
 .btn-outline { background: white; border: 1px solid #e2e8f0; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; }
 .btn-small { border: 1px solid #3b82f6; color: #3b82f6; background: transparent; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; }
 .btn-danger-icon { background: transparent; border: none; font-size: 18px; cursor: pointer; filter: grayscale(1); transition: 0.2s; }
 .btn-danger-icon:hover { filter: grayscale(0); transform: scale(1.1); }
 
-/* Responsive */
 @media (max-width: 900px) {
   .playlist-layout { flex-direction: column; }
   .playlist-sidebar { height: 350px; border-left: none; border-top: 1px solid #e2e8f0; }

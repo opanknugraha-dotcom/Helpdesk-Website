@@ -1,5 +1,5 @@
 <script setup>
-import Sidebar from '@/components/admin/Sidebar.vue'
+import Sidebar from '@/components/app/Sidebar.vue'
 import Header from '@/components/admin/Header.vue'
 </script>
 

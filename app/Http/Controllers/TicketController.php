@@ -119,7 +119,31 @@ class TicketController extends Controller
             $ticket->status = 'pending'; 
             $ticket->save();
 
+            // Jika ada lampiran pada saat pembuatan tiket, simpan sebagai reply pertama
+            if ($request->hasFile('attachments')) {
+                $reply = TicketReply::create([
+                    'ticket_id' => $ticket->id,
+                    'user_id' => $user->id,
+                    'content' => '',
+                ]);
+
+                foreach ($request->file('attachments') as $file) {
+                    $filePath = $file->store('attachments', 'public');
+                    $reply->attachments()->create([
+                        'file_name' => $file->getClientOriginalName(),
+                        'file_path' => $filePath,
+                        'file_type' => $file->getClientOriginalExtension(),
+                        'mime_type' => $file->getMimeType(),
+                        'file_size' => $file->getSize(),
+                    ]);
+                }
+            }
+
             DB::commit();
+
+            // Muat relasi yang diperlukan agar frontend melihat attachments pada ticket replies
+            $ticket->load(['user', 'completedBy', 'ticketReplies.user', 'ticketReplies.attachments']);
+
             return response()->json([
                 'message' => 'Tiket berhasil ditambahkan',
                 'data' => new TicketResource($ticket),

@@ -111,6 +111,16 @@ const fetchTicketDetail = async () => {
   }
 }
 
+const ticketAttachments = computed(() => {
+  if (!ticket.value.ticket_replies?.length) return []
+  const ownerId = ticket.value.user?.id
+  if (!ownerId) return []
+  const ownerReplies = ticket.value.ticket_replies.filter(r => r.user && r.user.id === ownerId && r.attachments && r.attachments.length)
+  if (!ownerReplies.length) return []
+  ownerReplies.sort((a,b) => new Date(a.created_at) - new Date(b.created_at))
+  return ownerReplies[0].attachments || []
+})
+
 const statusButtonText = computed(() => {
   if (statusForm.value.status === 'resolved') return 'Complete Ticket'
   if (statusForm.value.status === 'rejected') return 'Reject Ticket'
@@ -245,6 +255,39 @@ onMounted(() => {
             <p class="mt-4 text-sm text-gray-600 whitespace-pre-line border-t pt-4">
               {{ ticket?.description || '-' }}
             </p>
+            <!-- Ticket-level Attachments (from initial creation) -->
+            <div v-if="ticketAttachments.length" class="mt-4">
+              <h5 class="text-sm font-medium text-gray-700 mb-2">Lampiran</h5>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div v-for="att in ticketAttachments" :key="att.id" class="flex items-center p-2 bg-white border border-gray-200 rounded transition hover:bg-gray-50 cursor-pointer" @click="openReplyAttachment(att)">
+                  <div class="w-12 h-12 flex-shrink-0 flex items-center justify-center bg-gray-100 rounded overflow-hidden">
+                    <template v-if="att.mime_type.includes('image')">
+                      <img :src="`/storage/${att.file_path}`" class="object-cover w-full h-full" />
+                    </template>
+                    <template v-else-if="att.mime_type.includes('pdf')">
+                      <div class="bg-red-500 text-white text-[9px] font-bold px-1 py-0.5 rounded">PDF</div>
+                    </template>
+                    <template v-else-if="att.mime_type.includes('msword') || att.mime_type.includes('wordprocessingml')">
+                      <div class="bg-blue-600 text-white text-[9px] font-bold px-1 py-0.5 rounded">DOC</div>
+                    </template>
+                    <template v-else-if="att.mime_type.includes('excel') || att.mime_type.includes('spreadsheet')">
+                      <div class="bg-green-600 text-white text-[9px] font-bold px-1 py-0.5 rounded">XLS</div>
+                    </template>
+                    <template v-else-if="att.mime_type.includes('video')">
+                      <i data-feather="video" class="w-4 h-4 text-blue-500"></i>
+                    </template>
+                    <template v-else>
+                      <i data-feather="file" class="w-4 h-4 text-gray-400"></i>
+                    </template>
+                  </div>
+                  <div class="ml-3 min-w-0 flex-1">
+                    <p class="text-sm font-medium text-gray-700 truncate">{{ att.file_name }}</p>
+                    <p class="text-xs text-gray-400">{{ (att.file_size / 1024).toFixed(1) }} KB</p>
+                  </div>
+                  <i data-feather="download" class="w-4 h-4 text-gray-400 ml-2"></i>
+                </div>
+              </div>
+            </div>
             <div class="mt-6">
               <div class="flex items-center space-x-3">
                 <span

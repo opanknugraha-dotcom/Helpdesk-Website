@@ -89,6 +89,28 @@ export const useTicketStore = defineStore('ticket', {
       } finally {
         this.loading = false
       }
+    },
+
+    async createTicket(data) {
+      this.loading = true
+      this.error = null
+      try {
+        let res
+        if (data instanceof FormData) {
+          res = await axiosInstance.post('/ticket', data, {
+            headers: { 'Content-Type': 'multipart/form-data' }
+          })
+        } else {
+          res = await axiosInstance.post('/ticket', data)
+        }
+        this.success = res.data.message
+        return res.data.data
+      } catch (e) {
+        this.error = e.response?.data?.errors || { message: e.response?.data?.message || e.message }
+        throw e
+      } finally {
+        this.loading = false
+      }
     }
   }
 })

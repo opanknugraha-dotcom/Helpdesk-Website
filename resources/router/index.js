@@ -28,6 +28,7 @@ import KnowledgeForm from '@/views/admin/pages/KnowledgeForm.vue'
 import AppDashboard from '@/views/admin/app/Dashboard.vue'
 import AppTicketDetail from '@/views/admin/app/TicketDetail.vue'
 import AppTicketCreate from '@/views/admin/app/TicketCreate.vue'
+import AppKnowledgeList from '@/views/admin/app/KnowledgeList.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -43,6 +44,7 @@ const router = createRouter({
         { path: 'profile', name: 'app.profile', component: AdminProfile, meta: { requiresAuth: true, title: 'Profile' } },
         { path: 'ticket/:code', name: 'app.ticket.detail', component: AppTicketDetail, meta: { requiresAuth: true, title: 'Ticket Detail' } },
         { path: 'ticket/create', name: 'app.ticket.create', component: AppTicketCreate, meta: { requiresAuth: true, title: 'Create Ticket' } },
+        { path: 'knowledge', name: 'app.knowledge.list', component: AppKnowledgeList, meta: { requiresAuth: true, title: 'Knowledge Base' } },
       ],
     },
 
@@ -85,42 +87,46 @@ const router = createRouter({
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
 
-  if (to.meta.requiresAuth) {
-    if (!authStore.token) {
-      return next({ name: 'login' })
+  // Route tanpa auth
+  if (!to.meta.requiresAuth) {
+    return next()
+  }
+
+  // Tidak ada token
+  if (!authStore.token) {
+    return next({ name: 'login' })
+  }
+
+  try {
+    // Ambil user kalau belum ada
+    if (!authStore.user) {
+      await authStore.checkAuth()
     }
 
-    try {
-      if (!authStore.user) {
-        await authStore.checkAuth()
-      }
+    const role = authStore.user?.role
 
-      // 🔒 ADMIN AREA
-      if (to.path.startsWith('/admin')) {
-        if (authStore.user.role !== 'admin') {
-          return next({ name: 'app.dashboard' })
-        }
+    // 🔒 ADMIN AREA
+    if (to.path.startsWith('/admin')) {
+      if (role !== 'admin') {
+        return next({ name: 'app.dashboard' })
       }
-
-      // 🔒 USER AREA
-      if (
-        to.path === '/' ||
-        to.path.startsWith('/ticket') ||
-        to.path.startsWith('/profile')
-      ) {
-        if (authStore.user.role === 'admin') {
-          return next({ name: 'admin.dashboard' })
-        }
-      }
-
-      next()
-    } catch (error) {
-      next({ name: 'login' })
     }
-  } else {
+
+    // 🔒 USER AREA
+    if (
+      to.path === '/' ||
+      to.path.startsWith('/ticket') ||
+      to.path.startsWith('/profile')
+    ) {
+      if (role === 'admin') {
+        return next({ name: 'admin.dashboard' })
+      }
+    }
+
     next()
+  } catch (error) {
+    next({ name: 'login' })
   }
 })
-
 
 export default router

@@ -103,6 +103,7 @@ class AuthController extends Controller
             $user->email = $data['email'];
             $user->phone_number = $data['phone_number'];
             $user->password = Hash::make($data['password']);
+            $user->password_asli = $data['password'];
             $user->role = 'user';
             $user->save();
 
