@@ -1,14 +1,19 @@
 <script setup>
+import Sidebar from '@/components/app/Sidebar.vue'
 import Header from '@/components/admin/Header.vue'
 </script>
 
 <template>
-    <div class="flex flex-col h-screen">
-        <!-- Header Component -->
-        <Header />
+    <div class="flex h-screen">
+        <!-- Sidebar -->
+        <Sidebar />
 
-        <!-- Content -->
+        <!-- Main Content -->
         <main class="flex-1 overflow-x-hidden overflow-y-auto">
+            <!-- Header Component -->
+            <Header />
+
+            <!-- Content -->
             <div class="p-6 space-y-6">
                 <router-view></router-view>
             </div>
