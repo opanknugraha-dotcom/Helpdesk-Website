@@ -84,20 +84,43 @@ const router = createRouter({
 // AUTH GUARD
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
+
   if (to.meta.requiresAuth) {
-    if (authStore.token) {
-      try {
-        if (!authStore.user) await authStore.checkAuth()
-        next()
-      } catch (error) {
-        next({ name: 'login' })
+    if (!authStore.token) {
+      return next({ name: 'login' })
+    }
+
+    try {
+      if (!authStore.user) {
+        await authStore.checkAuth()
       }
-    } else {
+
+      // 🔒 ADMIN AREA
+      if (to.path.startsWith('/admin')) {
+        if (authStore.user.role !== 'admin') {
+          return next({ name: 'app.dashboard' })
+        }
+      }
+
+      // 🔒 USER AREA
+      if (
+        to.path === '/' ||
+        to.path.startsWith('/ticket') ||
+        to.path.startsWith('/profile')
+      ) {
+        if (authStore.user.role === 'admin') {
+          return next({ name: 'admin.dashboard' })
+        }
+      }
+
+      next()
+    } catch (error) {
       next({ name: 'login' })
     }
   } else {
     next()
   }
 })
+
 
 export default router
