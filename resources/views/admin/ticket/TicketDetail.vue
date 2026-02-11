@@ -106,7 +106,7 @@ const fetchTicketDetail = async () => {
   const data = await ticketStore.fetchTicket(route.params.code)
   if (data) {
     ticket.value = data
-    statusForm.value.status = data.status
+    statusForm.value.status = data.status 
     scrollToBottom()
   }
 }
@@ -330,7 +330,19 @@ onMounted(() => {
           <div class="flex flex-col items-end justify-start space-y-4">
             <div class="w-full max-w-xs">
               <label class="text-[11px] font-bold text-gray-400 uppercase mb-1 block">Change Status</label>
-              <select v-model="statusForm.status" class="w-full px-4 py-2 border border-gray-200 rounded-lg text-sm">
+              <select 
+                v-model="statusForm.status" 
+                class="w-full px-4 py-2 border border-gray-200 rounded-lg text-sm"
+              >
+                <!-- hanya muncul kalau status memang pending -->
+                <option 
+                  v-if="ticket?.status === 'pending'" 
+                  value="pending" 
+                  disabled
+                >
+                  Pending
+                </option>
+
                 <option value="on_progress">On Progress</option>
                 <option value="resolved">Resolved</option>
                 <option value="rejected">Rejected</option>
