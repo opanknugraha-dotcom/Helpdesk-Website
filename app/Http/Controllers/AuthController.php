@@ -19,15 +19,58 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         try {
+            $request->validate([
+                'email' => 'required|email',
+                'password' => 'required',
+                'login_type' => 'required|in:user,admin'
+            ]);
+
             if (!Auth::guard('web')->attempt($request->only('email', 'password'))) {
                 return response()->json([
-                    'message' => 'Unauthorized',
+                    'message' => 'Email atau password salah',
                     'data' => null
                 ], 401);
             }
 
             /** @var \App\Models\User $user */
             $user = Auth::user();
+            
+            $loginType = $request->input('login_type');
+            
+            if ($loginType === 'user' && $user->role === 'admin') {
+                Auth::logout();
+                return response()->json([
+                    'message' => 'Akun Anda adalah admin, silahkan login di form login sebagai admin',
+                    'data' => null
+                ], 403);
+            }
+            
+            if ($loginType === 'admin' && $user->role === 'user') {
+                Auth::logout();
+                return response()->json([
+                    'message' => 'Anda adalah user, silahkan login di form login sebagai user',
+                    'data' => null
+                ], 403);
+            }
+            
+            if ($user->role === 'user') {
+                if ($user->status === 'pending') {
+                    Auth::logout();
+                    return response()->json([
+                        'message' => 'Menunggu status verifikasi akun Anda',
+                        'data' => null
+                    ], 403);
+                }
+                
+                if ($user->status === 'rejected') {
+                    Auth::logout();
+                    return response()->json([
+                        'message' => 'Akun Anda ditolak verifikasinya oleh admin',
+                        'data' => null
+                    ], 403);
+                }
+            }
+
             $token = $user->createToken('auth_token')->plainTextToken;
 
             return response()->json([
@@ -105,20 +148,19 @@ class AuthController extends Controller
             $user->password = Hash::make($data['password']);
             $user->password_asli = $data['password'];
             $user->role = 'user';
+            $user->status = 'pending';
             $user->save();
-
-            $token = $user->createToken('auth_token')->plainTextToken;
 
             DB::commit();
 
             return response()->json([
-                'message' => 'Registrasi berhasil',
+                'message' => 'Registrasi berhasil. Silakan tunggu verifikasi dari admin.',
                 'data' => [
-                    'token' => $token,
                     'user' => new UserResource($user)
                 ]
             ], 201);
         } catch (Exception $e) {
+            DB::rollBack();
             return response()->json([
                 'message' => 'Terjadi kesalahan',
                 'error' => $e->getMessage()
@@ -195,4 +237,3 @@ class AuthController extends Controller
         ], 200);
     }
 }
-

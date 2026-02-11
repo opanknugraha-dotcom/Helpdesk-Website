@@ -14,8 +14,10 @@ class UserController extends Controller
     public function index(Request $request)
     {
         try {
-            // Filter hanya user dengan role 'user'
-            $query = User::with('creator')->where('role', 'user');
+            // Filter hanya user dengan role 'user' DAN status 'approved'
+            $query = User::with('creator')
+                ->where('role', 'user')
+                ->where('status', 'approved'); // TAMBAHKAN INI
 
             // Search functionality
             if ($request->has('search') && $request->search != '') {
@@ -39,9 +41,9 @@ class UserController extends Controller
                     'phone_number' => $user->phone_number,
                     'password_asli' => $user->password_asli,
                     'role' => $user->role,
+                    'status' => $user->status,
                     'created_at' => $user->created_at,
                     'updated_at' => $user->updated_at,
-
                     'created_by' => $user->creator
                         ? [
                             'id' => $user->creator->id,
@@ -50,7 +52,6 @@ class UserController extends Controller
                         : null,
                 ];
             })
-
             ], 200);
         } catch (Exception $e) {
             return response()->json([
@@ -83,7 +84,8 @@ class UserController extends Controller
             $user->phone_number = $request->phone_number;
             $user->password = Hash::make($request->password);
             $user->password_asli = $request->password; 
-            $user->role = 'user'; 
+            $user->role = 'user';
+            $user->status = 'approved'; // User dibuat admin langsung approved
             $user->created_by = Auth::id(); 
             $user->save();
 
@@ -95,6 +97,7 @@ class UserController extends Controller
                     'email' => $user->email,
                     'phone_number' => $user->phone_number,
                     'role' => $user->role,
+                    'status' => $user->status,
                     'created_at' => $user->created_at,
                     'created_by' => $user->creator ? $user->creator->name : null,
                 ]
@@ -151,6 +154,7 @@ class UserController extends Controller
                     'email' => $user->email,
                     'phone_number' => $user->phone_number,
                     'role' => $user->role,
+                    'status' => $user->status,
                 ]
             ], 200);
         } catch (Exception $e) {
@@ -164,7 +168,6 @@ class UserController extends Controller
     public function destroy($id)
     {
         try {
-            // Pastikan hanya bisa menghapus yang rolenya user
             $user = User::where('role', 'user')->find($id);
 
             if (!$user) {

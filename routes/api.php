@@ -10,6 +10,7 @@ use App\Http\Controllers\PlaylistController;
 use App\Http\Controllers\TicketReplyController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\VerificationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -43,6 +44,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
+    
+
     Route::get('/dashboard/statistics', [DashboardController::class, 'getStatistics']);
 
     // Ticket Routes
@@ -75,6 +78,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // User Management (Admin only)
     Route::middleware('admin')->group(function () {
+        Route::get('/verification/pending', [VerificationController::class, 'index']);
+        Route::post('/verification/{id}', [VerificationController::class, 'verify']);
         Route::get('/users', [UserController::class, 'index']);
         Route::post('/users', [UserController::class, 'store']);
         Route::put('/users/{id}', [UserController::class, 'update']);
