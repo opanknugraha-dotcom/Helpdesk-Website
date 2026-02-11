@@ -14,7 +14,7 @@ const { login } = authStore
 const form = ref({
     email: '',
     password: '',
-    login_type: ''
+    login_type: '' // Tambahkan field baru
 })
 
 const showPassword = ref(false)
@@ -28,17 +28,17 @@ const setLoginType = () => {
 }
 
 const handleSubmit = async () => {
-    setLoginType()
+    setLoginType() // Pastikan login_type di-set sebelum submit
     await login(form.value)
 
     if (error.value) {
         form.value.password = ''
+        // Error message akan ditampilkan otomatis dari store
     }
 }
 
 const togglePassword = () => {
     showPassword.value = !showPassword.value
-    setTimeout(() => feather.replace(), 0)
 }
 
 const goBack = () => {
@@ -46,7 +46,7 @@ const goBack = () => {
 }
 
 onMounted(() => {
-    setLoginType()
+    setLoginType() // Set login_type saat component mounted
     feather.replace()
 })
 </script>
@@ -57,20 +57,6 @@ onMounted(() => {
             <i data-feather="arrow-left" class="w-4 h-4 mr-2"></i>
             Kembali
         </button>
-
-        <!-- Warning Message -->
-        <div v-if="error" class="mb-6 p-4 bg-yellow-50 border-l-4 border-yellow-400 rounded-r-lg">
-            <div class="flex items-start">
-                <div class="flex-shrink-0">
-                    <i data-feather="alert-triangle" class="w-5 h-5 text-yellow-600"></i>
-                </div>
-                <div class="ml-3">
-                    <p class="text-sm font-medium text-yellow-800">
-                        {{ typeof error === 'string' ? error : 'Terjadi kesalahan saat login' }}
-                    </p>
-                </div>
-            </div>
-        </div>
 
         <form class="space-y-6" @submit.prevent="handleSubmit">
             <!-- Email -->
@@ -109,6 +95,11 @@ onMounted(() => {
                     <label for="remember" class="ml-2 block text-sm text-gray-700">Ingat saya</label>
                 </div>
                 <a href="#" class="text-sm text-blue-600 hover:text-blue-800">Lupa Password?</a>
+            </div>
+
+            <!-- Error Message -->
+            <div v-if="error" class="p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+                <p class="text-sm">{{ typeof error === 'string' ? error : 'Terjadi kesalahan' }}</p>
             </div>
 
             <!-- Submit Button -->

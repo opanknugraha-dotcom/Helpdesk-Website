@@ -337,7 +337,7 @@ onMounted(() => {
                 <!-- hanya muncul kalau status memang pending -->
                 <option 
                   v-if="ticket?.status === 'pending'" 
-                  value="pending" 
+                  value="pending"  
                   disabled
                 >
                   Pending
