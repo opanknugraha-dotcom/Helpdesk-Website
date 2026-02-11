@@ -21,17 +21,13 @@ return new class extends Migration
             $table->string('password_asli')->nullable();
             $table->enum('role', ['user', 'admin'])->default('user');
             
-            /**
-             * Perbaikan di sini: 
-             * Cukup satu baris untuk mendefinisikan kolom sekaligus foreign key.
-             */
             $table->foreignId('created_by')
                 ->nullable()
                 ->constrained('users')
                 ->nullOnDelete();
 
             $table->string('avatar')->nullable();
-            $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
+            $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending'); // Kolom baru
             $table->rememberToken();
             $table->timestamps();
         });

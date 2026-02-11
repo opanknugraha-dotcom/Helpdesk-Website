@@ -2,8 +2,10 @@
 import { useAuthStore } from '@/stores/auth';
 import { storeToRefs } from 'pinia';
 import { ref } from 'vue';
+import { useRouter } from 'vue-router';
 
 const authStore = useAuthStore();
+const router = useRouter();
 const { loading, error } = storeToRefs(authStore);
 const { register } = authStore
 
@@ -15,11 +17,15 @@ const form = ref({
     password_confirmation: ''
 })
 
-
 const showPassword = ref(false)
 
 const handleSubmit = async () => {
     await register(form.value)
+    
+    // Redirect ke waiting page setelah berhasil register
+    if (!error.value) {
+        router.push({ name: 'waiting-verification' })
+    }
 }
 
 const togglePassword = () => {
