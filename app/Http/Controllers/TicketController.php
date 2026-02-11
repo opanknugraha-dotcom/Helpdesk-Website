@@ -17,6 +17,7 @@ use App\Http\Resources\TicketResource;
 use App\Models\Ticket;
 use App\Models\TicketReply;
 use App\Models\User;
+use App\Models\Notification;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -136,6 +137,7 @@ class TicketController extends Controller
         $user = Auth::user();
 
         DB::beginTransaction();
+
         try {
             $ticket = new Ticket();
             $ticket->user_id = $user->id;
@@ -143,11 +145,23 @@ class TicketController extends Controller
             $ticket->title = $request->title;
             $ticket->description = $request->description;
             $ticket->priority = $request->priority;
-            $ticket->status = 'pending'; 
+            $ticket->status = 'pending';
             $ticket->save();
 
-            // Jika ada lampiran pada saat pembuatan tiket, simpan sebagai reply pertama
+            // Notify admin (HANYA SEKALI)
+            if ($user->role === 'user') {
+                $this->notifyAdmins(
+                    'Tiket Baru Dibuat',
+                    $user->name . ' membuat tiket baru #' . $ticket->code,
+                    'new_ticket',
+                    'App\Models\Ticket',
+                    $ticket->id
+                );
+            }
+
+            // Jika ada attachment, buat reply pertama
             if ($request->hasFile('attachments')) {
+
                 $reply = TicketReply::create([
                     'ticket_id' => $ticket->id,
                     'user_id' => $user->id,
@@ -156,6 +170,7 @@ class TicketController extends Controller
 
                 foreach ($request->file('attachments') as $file) {
                     $filePath = $file->store('attachments', 'public');
+
                     $reply->attachments()->create([
                         'file_name' => $file->getClientOriginalName(),
                         'file_path' => $filePath,
@@ -168,16 +183,27 @@ class TicketController extends Controller
 
             DB::commit();
 
-            // Muat relasi yang diperlukan agar frontend melihat attachments pada ticket replies
             $ticket->load(['user', 'completedBy', 'ticketReplies.user', 'ticketReplies.attachments']);
 
             return response()->json([
                 'message' => 'Tiket berhasil ditambahkan',
                 'data' => new TicketResource($ticket),
             ], 201);
+
         } catch (\Exception $e) {
+
             DB::rollBack();
-            return response()->json(['message' => 'Error', 'error' => $e->getMessage()], 500);
+
+            Log::error('Store Ticket Error', [
+                'error' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine()
+            ]);
+
+            return response()->json([
+                'message' => 'Gagal membuat tiket',
+                'error' => $e->getMessage()
+            ], 500);
         }
     }
 
@@ -280,6 +306,26 @@ class TicketController extends Controller
             }
 
             DB::commit();
+
+            if ($user->role === 'user') {
+
+                $this->notifyAdmins(
+                    'Balasan Baru dari User',
+                    $user->name . ' membalas tiket #' . $ticket->code,
+                    'ticket_reply',
+                    'App\Models\Ticket',
+                    $ticket->id
+                );
+
+                try {
+                    Mail::to(env('ADMIN_NOTIFICATION_EMAIL'))
+                        ->send(new TicketReplyNotification($ticket, $reply, $user->name));
+
+                    Log::info("✓ Email reply ke admin berhasil dikirim");
+                } catch (\Exception $e) {
+                    Log::error("✗ Email reply ke admin gagal: " . $e->getMessage());
+                }
+            }
             
             // Load semua relasi untuk response
             $ticket->load(['user', 'completedBy', 'ticketReplies.user', 'ticketReplies.attachments']);
@@ -289,6 +335,17 @@ class TicketController extends Controller
             Log::info("Pengirim: " . $user->email . " (Role: " . $user->role . ")");
             Log::info("Pemilik Tiket: " . ($ticket->user ? $ticket->user->email : 'NULL'));
             Log::info("Status Changed: " . ($statusChanged ? 'Yes' : 'No'));
+
+            // === BUAT NOTIFIKASI KE USER ===
+            Notification::create([
+                'user_id' => $ticket->user_id, // penerima = user
+                'sender_id' => $user->id,      // pengirim = admin
+                'type' => 'ticket_reply',
+                'title' => 'Balasan dari Admin',
+                'message' => $request->content ?? 'Admin membalas tiket #' . $ticket->code,
+                'related_type' => Ticket::class,
+                'related_id' => $ticket->id,
+            ]);
 
             // 1. Kirim email notifikasi REPLY (jika admin yang reply)
             if ($user->role === 'admin' && $ticket->user && $ticket->user->email) {
@@ -389,4 +446,23 @@ class TicketController extends Controller
             'storage_link_exists' => is_link(public_path('storage')),
         ]);
     }
+
+    private function notifyAdmins($title, $message, $type, $relatedType = null, $relatedId = null)
+    {
+        $admins = User::where('role', 'admin')->get();
+        $sender = Auth::user();
+
+        foreach ($admins as $admin) {
+            Notification::create([
+                'user_id' => $admin->id,      // penerima = admin
+                'sender_id' => $sender->id,   // pengirim = user/admin yang trigger
+                'type' => $type,
+                'title' => $title,
+                'message' => $message,
+                'related_type' => $relatedType,
+                'related_id' => $relatedId,
+            ]);
+        }
+    }
+
 }

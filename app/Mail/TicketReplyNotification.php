@@ -2,9 +2,11 @@
 
 namespace App\Mail;
 
+use App\Models\Notification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Storage;
 
 class TicketReplyNotification extends Mailable
 {
@@ -19,12 +21,56 @@ class TicketReplyNotification extends Mailable
         $this->ticket = $ticket;
         $this->reply = $reply;
         $this->adminName = $adminName;
+        
+        $this->saveNotification();
+    }
+
+    protected function saveNotification()
+    {
+        // Ambil data attachments
+        $attachmentData = [];
+        if ($this->reply->attachments && $this->reply->attachments->count() > 0) {
+            $attachmentData = $this->reply->attachments->map(function($attachment) {
+                return [
+                    'id' => $attachment->id,
+                    'file_name' => $attachment->file_name,
+                    'file_path' => $attachment->file_path,
+                    'file_type' => $attachment->file_type,
+                    'mime_type' => $attachment->mime_type,
+                    'file_size' => $attachment->file_size,
+                ];
+            })->toArray();
+        }
+
+        Notification::create([
+            'user_id' => $this->ticket->user_id,
+            'type' => 'ticket_reply',
+            'title' => 'Balasan Baru untuk Tiket #' . $this->ticket->code,
+            'message' => $this->reply->content,
+            'attachments' => $attachmentData,
+            'related_type' => 'App\Models\Ticket',
+            'related_id' => $this->ticket->id,
+        ]);
     }
 
     public function build()
     {
-        // Cek apakah view ini benar-benar ada di resources/views/admin/emails/ticket_reply.blade.php
-        return $this->subject('Ada Balasan Baru untuk Tiket #' . $this->ticket->code)
+        $email = $this->subject('Ada Balasan Baru untuk Tiket #' . $this->ticket->code)
                     ->view('admin.emails.ticket_reply');
+
+        // Attach files jika ada
+        if ($this->reply->attachments && $this->reply->attachments->count() > 0) {
+            foreach ($this->reply->attachments as $attachment) {
+                $filePath = storage_path('app/public/' . $attachment->file_path);
+                if (file_exists($filePath)) {
+                    $email->attach($filePath, [
+                        'as' => $attachment->file_name,
+                        'mime' => $attachment->mime_type,
+                    ]);
+                }
+            }
+        }
+
+        return $email;
     }
 }

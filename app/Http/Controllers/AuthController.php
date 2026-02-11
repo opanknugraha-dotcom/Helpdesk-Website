@@ -8,6 +8,7 @@ use App\Models\User;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -151,6 +152,22 @@ class AuthController extends Controller
             $user->status = 'pending';
             $user->save();
 
+            $admins = User::where('role', 'admin')->get();
+
+            foreach ($admins as $admin) {
+                \App\Models\Notification::create([
+                    'user_id' => $admin->id,
+                    'type' => 'new_user',
+                    'title' => 'User Baru Mendaftar',
+                    'message' => $user->name . ' mendaftar dan menunggu verifikasi',
+                    'related_type' => 'App\Models\User',
+                    'related_id' => $user->id,
+                ]);
+            }
+
+            Mail::to(env('ADMIN_NOTIFICATION_EMAIL'))
+                ->send(new \App\Mail\UserVerificationStatus($user, 'pending'));
+
             DB::commit();
 
             return response()->json([
@@ -235,5 +252,18 @@ class AuthController extends Controller
         return response()->json([
             'message' => 'Password berhasil direset'
         ], 200);
+    }
+
+    public function checkVerificationStatus()
+    {
+        $user = Auth::user();
+        
+        return response()->json([
+            'message' => 'Success',
+            'data' => [
+                'status' => $user->status,
+                'role' => $user->role
+            ]
+        ]);
     }
 }

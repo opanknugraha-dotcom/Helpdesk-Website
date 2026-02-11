@@ -6,6 +6,7 @@ use App\Http\Controllers\TicketController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\KnowledgeController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PlaylistController;
 use App\Http\Controllers\TicketReplyController;
 use App\Http\Controllers\UserController;
@@ -85,5 +86,17 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/users/{id}', [UserController::class, 'update']);
         Route::delete('/users/{id}', [UserController::class, 'destroy']);
     });
+
+    // Notification Routes
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::get('/notifications/{id}', [NotificationController::class, 'show']);
+    Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
+    Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllAsRead']);
+    Route::delete('/notifications/{id}', [NotificationController::class, 'destroy']);
+
+    
+    // Check verification status
+    Route::get('/check-verification-status', [AuthController::class, 'checkVerificationStatus']);
     
 });

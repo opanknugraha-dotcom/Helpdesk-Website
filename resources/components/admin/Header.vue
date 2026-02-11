@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia'
 import { computed, onMounted } from 'vue'
 import feather from 'feather-icons'
 import { useRouter } from 'vue-router'
+import NotificationBell from '@/components/NotificationBell.vue'
 
 const authStore = useAuthStore()
 const { user } = storeToRefs(authStore)
@@ -34,13 +35,10 @@ onMounted(() => {
             </div>
 
             <div class="flex items-center space-x-4">
-                <!-- Notifications -->
-                <button class="relative p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors">
-                    <i data-feather="bell" class="w-5 h-5"></i>
-                    <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-                </button>
+                <!-- Notification Bell -->
+                <NotificationBell />
 
-                <!-- Profile Button - Direct Click -->
+                <!-- Profile Button -->
                 <button 
                     @click="goToProfile"
                     class="flex items-center space-x-3 p-2 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer">

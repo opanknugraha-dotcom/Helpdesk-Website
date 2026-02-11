@@ -29,10 +29,10 @@ import KnowledgeList from '@/views/admin/pages/KnowledgeList.vue'
 import KnowledgeForm from '@/views/admin/pages/KnowledgeForm.vue'
 
 // APP USER AREA
-import AppDashboard from '@/views/admin/app/Dashboard.vue'
-import AppTicketDetail from '@/views/admin/app/TicketDetail.vue'
-import AppTicketCreate from '@/views/admin/app/TicketCreate.vue'
-import AppKnowledgeList from '@/views/admin/app/KnowledgeList.vue'
+import AppDashboard from '@/views/app/Dashboard.vue'
+import AppTicketDetail from '@/views/app/TicketDetail.vue'
+import AppTicketCreate from '@/views/app/TicketCreate.vue'
+import AppKnowledgeList from '@/views/app/KnowledgeList.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -59,6 +59,13 @@ const router = createRouter({
         { path: 'ticket/:code', name: 'app.ticket.detail', component: AppTicketDetail, meta: { requiresAuth: true, title: 'Ticket Detail' } },
         { path: 'ticket/create', name: 'app.ticket.create', component: AppTicketCreate, meta: { requiresAuth: true, title: 'Create Ticket' } },
         { path: 'knowledge', name: 'app.knowledge.list', component: AppKnowledgeList, meta: { requiresAuth: true, title: 'Knowledge Base' } },
+
+        {
+            path: '/notifications',
+            name: 'app.notifications',
+            component: () => import('@/views/app/Notifications.vue'),
+            meta: { role: 'user' }
+        }
       ],
     },
 
@@ -83,6 +90,11 @@ const router = createRouter({
         { path: 'user', name: 'admin.user', component: User, meta: { requiresAuth: true, title: 'User' } },
         { path: 'users', name: 'admin.users', component: UserList, meta: { requiresAuth: true, title: 'Manajemen Users' } },
         { path: 'verification', name: 'admin.verification', component: AdminVerification, meta: { requiresAuth: true, title: 'Verifikasi User' } },
+
+        { path: 'notifications', name: 'admin.notifications', 
+          component: () => import('@/views/admin/Notifications.vue'),
+          meta: { requiresAuth: true, title: 'Notifikasi' } 
+        },
       ],
     },
 
