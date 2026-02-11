@@ -71,7 +71,7 @@
             </div>
         </div>
 
-        <p>Silakan masuk ke panel bantuan untuk melihat detail balasan dari tim kami atau memberikan respon balik.</p>
+        <p>Silakan kunjungi Website Svara Helpdesk untuk melihat detail balasan dari tim kami atau memberikan respon balik.</p>
         
         <div class="footer">
             <p>Email ini dikirim secara otomatis oleh sistem <strong>Svara Helpdesk</strong>. Mohon untuk tidak membalas email ini secara langsung.</p>

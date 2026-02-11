@@ -70,7 +70,7 @@ onMounted(async () => {
                 <select v-model="filters.status"
                     class="border border-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                     <option value="">Semua Status</option>
-                    <option value="onprogress">In Progress</option>
+                    <option value="on_progress">In Progress</option>
                     <option value="resolved">Resolved</option>
                     <option value="rejected">Rejected</option>
                 </select>
@@ -104,8 +104,8 @@ onMounted(async () => {
                         <div class="flex items-center space-x-3">
                             <h3 class="text-lg font-semibold text-gray-800">{{ ticket.title }}</h3>
                             <span class="px-3 py-1 text-sm  rounded-lg" :class="{
-                                'text-blue-700 bg-blue-100': ticket.status === 'open',
-                                'text-yellow-700 bg-yellow-100': ticket.status === 'onprogress',
+                                'text-blue-700 bg-blue-100': ticket.status === 'pending',
+                                'text-yellow-700 bg-yellow-100': ticket.status === 'on_progress',
                                 'text-green-700 bg-green-100': ticket.status === 'resolved',
                                 'text-red-700 bg-red-100': ticket.status === 'rejected'
                             }">
