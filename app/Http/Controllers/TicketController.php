@@ -9,6 +9,8 @@ use App\Http\Requests\TicketReplyStoreRequest;
 use App\Http\Requests\TicketStoreRequest;
 use App\Http\Resources\TicketReplyResource;
 use App\Models\Attachment;
+use Illuminate\Support\Facades\Mail; // TAMBAHKAN INI
+use App\Mail\TicketStatusUpdated; // TAMBAHKAN INI
 use Illuminate\Support\Facades\Storage;
 use App\Http\Resources\TicketResource;
 use App\Models\Ticket;
@@ -157,7 +159,7 @@ class TicketController extends Controller
     public function updateStatus(Request $request, $code)
     {
         $request->validate([
-            'status' => 'required|in:on_progress,resolved,rejected' // Tidak ada 'pending'
+            'status' => 'required|in:on_progress,resolved,rejected'
         ]);
 
         try {
@@ -175,6 +177,13 @@ class TicketController extends Controller
 
             $ticket->refresh();
             $ticket->load(['user', 'completedBy', 'ticketReplies.user']);
+
+            // KIRIM EMAIL KE USER
+            try {
+                Mail::to($ticket->user->email)->send(new TicketStatusUpdated($ticket));
+            } catch (\Exception $e) {
+                Log::error('Email failed: ' . $e->getMessage());
+            }
 
             return response()->json([
                 'message' => 'Status berhasil diperbarui',
@@ -202,22 +211,18 @@ class TicketController extends Controller
 
         try {
             $ticket = Ticket::where('code', $code)->firstOrFail();
+            $oldStatus = $ticket->status; // Simpan status lama
 
-            // Validasi: minimal ada content atau attachment
             if (empty($request->content) && !$request->hasFile('attachments')) {
-                return response()->json([
-                    'message' => 'Silakan isi pesan atau lampirkan file'
-                ], 422);
+                return response()->json(['message' => 'Silakan isi pesan atau lampirkan file'], 422);
             }
 
-            // Simpan reply (content boleh null jika ada attachment)
             $reply = TicketReply::create([
                 'ticket_id' => $ticket->id,
                 'user_id' => $user->id,
-                'content' => $request->content ?? '' // Default empty string jika null
+                'content' => $request->content ?? ''
             ]);
 
-            // Simpan attachment jika ada
             if ($request->hasFile('attachments')) {
                 foreach ($request->file('attachments') as $file) {
                     $filePath = $file->store('attachments', 'public');
@@ -232,7 +237,11 @@ class TicketController extends Controller
             }
 
             // Update status jika admin memilih
+            $statusChanged = false;
             if ($user->role === 'admin' && $request->filled('status')) {
+                if ($oldStatus !== $request->status) {
+                    $statusChanged = true;
+                }
                 $ticket->status = $request->status;
                 $ticket->completed_by = $user->id;
                 $ticket->completed_at = $request->status === 'resolved' ? now() : null;
@@ -242,6 +251,15 @@ class TicketController extends Controller
             DB::commit();
             $ticket->load(['user', 'completedBy', 'ticketReplies.user', 'ticketReplies.attachments']);
 
+            // KIRIM EMAIL JIKA STATUS BERUBAH
+            if ($statusChanged) {
+                try {
+                    Mail::to($ticket->user->email)->send(new TicketStatusUpdated($ticket));
+                } catch (\Exception $e) {
+                    Log::error('Email failed from reply: ' . $e->getMessage());
+                }
+            }
+
             return response()->json([
                 'message' => 'Balasan terkirim',
                 'data' => new TicketResource($ticket)
@@ -249,15 +267,8 @@ class TicketController extends Controller
 
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Store Reply Error', [
-                'error' => $e->getMessage(),
-                'code' => $code
-            ]);
-            
-            return response()->json([
-                'message' => 'Gagal mengirim balasan',
-                'error' => $e->getMessage()
-            ], 500);
+            Log::error('Store Reply Error', ['error' => $e->getMessage(), 'code' => $code]);
+            return response()->json(['message' => 'Gagal mengirim balasan', 'error' => $e->getMessage()], 500);
         }
     }
 
