@@ -48,9 +48,10 @@
           <div class="date-info"><small>📅 {{ formatDate(item.created_at) }}</small></div>
           
           <div class="action" @click.stop>
-            <button @click="openAddToPlaylist(item)" class="btn-small">Add to Playlist</button>
-            <button @click="remove(item.id)" class="btn-danger-icon">🗑️</button>
-          </div>
+          <button @click="goToEdit(item.id)" class="btn-edit-icon" title="Edit Data">✏️</button>
+          <button @click="openAddToPlaylist(item)" class="btn-small">Add to Playlist</button>
+          <button @click="remove(item.id)" class="btn-danger-icon">🗑️</button>
+        </div>
         </div>
       </div>
     </div>
@@ -61,7 +62,6 @@
 
     <div v-if="selectedItem" class="modal-overlay" @click.self="closeDetail">
       <div class="modal-content playlist-layout">
-        
         <div class="main-player">
           <div class="modal-header">
             <button class="close-btn" @click="closeDetail">&times;</button>
@@ -76,7 +76,6 @@
                   allowfullscreen>
                 </iframe>
               </div>
-
               <video 
                 v-else-if="isVideo(selectedItem.attachment)" 
                 :src="fileUrl + selectedItem.attachment" 
@@ -84,7 +83,6 @@
                 autoplay 
                 @ended="playNext"
               ></video>
-
               <img v-else-if="isImage(selectedItem.attachment)" :src="fileUrl + selectedItem.attachment" />
               <div v-else class="no-preview">Lampiran Dokumen</div>
             </div>
@@ -117,7 +115,6 @@
             </div>
           </div>
         </div>
-
       </div>
     </div>
   </div>
@@ -168,11 +165,55 @@ export default {
       } catch (e) { console.error("Gagal ambil data playlist", e); }
     },
 
+    goToEdit(id) {
+  this.$router.push({ 
+    name: 'admin.knowledge.edit', // Pastikan nama route ini sesuai dengan index.js/router.js Anda
+    params: { id: id } 
+  });
+},
+
     getYoutubeID(url) {
       if (!url) return null;
       const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
       const match = url.match(regExp);
       return (match && match[2].length === 11) ? match[2] : null;
+    },
+
+    // --- FITUR EDIT CEPAT ---
+    async editQuick(item) {
+      const { value: formValues } = await Swal.fire({
+        title: 'Edit Knowledge Base',
+        html:
+          `<div style="text-align:left; font-family: 'Inter', sans-serif;">
+            <label style="font-weight:bold; font-size: 14px;">Judul Tutor</label>
+            <input id="swal-title" class="swal2-input" style="margin-top:5px; width: 85%" value="${item.title}">
+            <label style="font-weight:bold; font-size: 14px; margin-top:15px; display:block;">Deskripsi</label>
+            <textarea id="swal-desc" class="swal2-textarea" style="margin-top:5px; width: 85%; height: 100px;">${item.description || ''}</textarea>
+          </div>`,
+        focusConfirm: false,
+        showCancelButton: true,
+        confirmButtonText: 'Simpan Perubahan',
+        preConfirm: () => {
+          const title = document.getElementById('swal-title').value;
+          const description = document.getElementById('swal-desc').value;
+          if (!title) {
+            Swal.showValidationMessage('Judul tidak boleh kosong');
+          }
+          return { title, description };
+        }
+      });
+
+      if (formValues) {
+        try {
+          await axios.put(`/knowledge/${item.id}`, formValues);
+          // Update local state agar UI langsung berubah
+          item.title = formValues.title;
+          item.description = formValues.description;
+          Swal.fire('Berhasil', 'Data telah diperbarui', 'success');
+        } catch (e) {
+          Swal.fire('Gagal', 'Terjadi kesalahan server', 'error');
+        }
+      }
     },
 
     async showCreatePlaylist() {
@@ -256,14 +297,17 @@ export default {
     remove(id) {
       Swal.fire({
         title: 'Hapus Tutor?',
+        text: "Data yang dihapus tidak bisa dikembalikan!",
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonColor: '#d33'
+        confirmButtonColor: '#d33',
+        cancelButtonColor: '#3085d6',
+        confirmButtonText: 'Ya, Hapus!'
       }).then(result => {
         if (result.isConfirmed) {
           axios.delete(`/knowledge/${id}`).then(() => {
             this.fetchData();
-            Swal.fire('Dihapus!', 'Data telah dihapus dari database.', 'success');
+            Swal.fire('Dihapus!', 'Data telah dihapus.', 'success');
           });
         }
       });
@@ -290,17 +334,19 @@ export default {
 .search-wrapper input { width: 100%; padding: 12px 15px 12px 45px; border: 1px solid #e2e8f0; border-radius: 10px; outline: none; }
 
 .knowledge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
-.card { background: #fff; border-radius: 12px; overflow: hidden; cursor: pointer; transition: 0.3s; border: 1px solid #f1f5f9; }
+.card { background: #fff; border-radius: 12px; overflow: hidden; cursor: pointer; transition: 0.3s; border: 1px solid #f1f5f9; display: flex; flex-direction: column; }
 .card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); }
 
 .media-container { width: 100%; height: 160px; background: #0f172a; display: flex; align-items: center; justify-content: center; overflow: hidden;}
 .preview-media { width: 100%; height: 100%; object-fit: cover; }
 .file-icon { font-size: 40px; }
 
-.card-content { padding: 15px; }
+.card-content { padding: 15px; flex-grow: 1; display: flex; flex-direction: column; }
 .card-content h3 { font-size: 1.1rem; margin: 10px 0 5px; color: #0f172a; }
-.playlist-tag { font-size: 11px; background: #dcfce7; color: #166534; padding: 3px 10px; border-radius: 5px; font-weight: 600; text-transform: uppercase; }
+.playlist-tag { font-size: 11px; background: #dcfce7; color: #166534; padding: 3px 10px; border-radius: 5px; font-weight: 600; text-transform: uppercase; align-self: flex-start; }
 .date-info { color: #64748b; margin-bottom: 15px; }
+
+.action { display: flex; align-items: center; gap: 8px; margin-top: auto; }
 
 /* Styles untuk YouTube Iframe agar Responsif */
 .youtube-container { position: relative; width: 100%; padding-bottom: 56.25%; height: 0; }
@@ -332,11 +378,12 @@ export default {
 .mini-thumbnail video, .mini-thumbnail img { width: 100%; height: 100%; object-fit: cover; }
 .mini-info h4 { font-size: 0.85rem; margin: 0 0 4px; color: #0f172a; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
+/* Buttons */
 .btn-primary { background: #3b82f6; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; }
 .btn-outline { background: white; border: 1px solid #e2e8f0; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; }
 .btn-small { border: 1px solid #3b82f6; color: #3b82f6; background: transparent; padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; }
-.btn-danger-icon { background: transparent; border: none; font-size: 18px; cursor: pointer; filter: grayscale(1); transition: 0.2s; }
-.btn-danger-icon:hover { filter: grayscale(0); transform: scale(1.1); }
+.btn-danger-icon, .btn-edit-icon { background: transparent; border: none; font-size: 18px; cursor: pointer; filter: grayscale(1); transition: 0.2s; }
+.btn-danger-icon:hover, .btn-edit-icon:hover { filter: grayscale(0); transform: scale(1.1); }
 
 @media (max-width: 900px) {
   .playlist-layout { flex-direction: column; }

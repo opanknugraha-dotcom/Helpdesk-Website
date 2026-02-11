@@ -51,9 +51,9 @@
             </div>
           </div>
 
-          <div class="form-group">
-            <label>Password {{ isEdit ? '(Kosongkan jika tidak ganti)' : '' }}</label>
-            <input v-model="form.password" type="password" :required="!isEdit" placeholder="Min. 6 karakter">
+          <div v-if="!isEdit" class="form-group">
+            <label>Password</label>
+            <input v-model="form.password" type="password" required placeholder="Min. 6 karakter">
           </div>
           
           <div class="modal-actions">
@@ -74,7 +74,8 @@
           <th>Nama</th>
           <th>Email</th>
           <th>No. Telepon</th>
-          <th>Dibuat Oleh</th> <th>Aksi</th>
+          <th>Dibuat Oleh</th>
+          <th>Aksi</th>
         </tr>
       </thead>
       <tbody>
@@ -102,8 +103,7 @@
         </tr>
         
         <tr v-if="staffList.length === 0">
-          <td colspan="7" class="empty-state"> Data tidak ditemukan di sistem.
-          </td>
+          <td colspan="7" class="empty-state"> Data tidak ditemukan di sistem.</td>
         </tr>
       </tbody>
     </table>
@@ -170,7 +170,7 @@ export default {
           email: staff.email, 
           phone_number: staff.phone_number || '', 
           avatar: staff.avatar,
-          password: '', 
+          password: '', // Reset password saat edit (tidak akan dikirim)
           role: 'admin' 
         };
       } else {
@@ -190,12 +190,18 @@ export default {
         data.append('phone_number', this.form.phone_number || '');
         data.append('role', 'admin');
         
-        if (this.form.password) data.append('password', this.form.password);
+        // Hanya kirim password jika mode TAMBAH (isEdit = false)
+        if (!this.isEdit) {
+          data.append('password', this.form.password);
+        }
+        
         if (this.selectedFile) data.append('avatar', this.selectedFile);
 
         const config = { headers: { 'Content-Type': 'multipart/form-data' } };
 
         if (this.isEdit) {
+          // Laravel biasanya membutuhkan spoofing method PUT jika menggunakan FormData via POST
+          // data.append('_method', 'PUT'); 
           await axios.post(`/staff/${this.form.id}`, data, config);
         } else {
           await axios.post('/staff', data, config);
@@ -247,6 +253,7 @@ export default {
 </script>
 
 <style scoped>
+/* Style tetap sama seperti sebelumnya */
 .staff-container { padding: 20px; font-family: 'Segoe UI', sans-serif; }
 .header-section { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
 .header-actions { display: flex; gap: 10px; }
@@ -279,7 +286,6 @@ export default {
 .text-dark { color: #555; }
 .empty-state { text-align: center; padding: 40px !important; color: #999; }
 
-/* Styling Kolom Creator */
 .creator-badge {
   background: #ebf5ff;
   color: #007bff;

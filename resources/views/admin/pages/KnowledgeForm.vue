@@ -9,6 +9,16 @@
       </div>
 
       <div class="form-group">
+        <label>Pilih Playlist</label>
+        <select v-model="form.playlist_id" :disabled="loading" class="select-input">
+          <option :value="null">-- Tanpa Playlist (Opsional) --</option>
+          <option v-for="item in playlists" :key="item.id" :value="item.id">
+            {{ item.name }}
+          </option>
+        </select>
+      </div>
+
+      <div class="form-group">
         <label>Deskripsi</label>
         <div class="editor-container">
           <quill-editor
@@ -133,11 +143,13 @@ export default {
       id: null,
       loading: false,
       uploadProgress: 0,
-      attachmentType: 'file', // 'file' atau 'youtube'
+      attachmentType: 'file',
       oldAttachment: null,
       previewUrl: null,
+      playlists: [], // Data playlist dari database
       form: {
         title: "",
+        playlist_id: null, // Default null untuk pilihan "Tidak Ada Playlist"
         description: "",
         attachment: null,
         youtube_url: ""
@@ -184,6 +196,7 @@ export default {
     }
   },
   mounted() {
+    this.fetchPlaylists(); // Load playlist saat halaman dibuka
     const id = this.$route.params.id
     if (id) {
       this.editMode = true;
@@ -192,14 +205,23 @@ export default {
     }
   },
   methods: {
+    async fetchPlaylists() {
+      try {
+        const res = await axios.get('/playlists'); // Sesuaikan endpoint Anda
+        // Tergantung struktur response API Anda (biasanya res.data atau res.data.data)
+        this.playlists = res.data.data || res.data;
+      } catch (err) {
+        console.error("Gagal mengambil playlist:", err);
+      }
+    },
     async loadData() {
       this.loading = true;
       try {
         const res = await axios.get(`/knowledge/${this.id}`)
         this.form.title = res.data.title
         this.form.description = res.data.description
+        this.form.playlist_id = res.data.playlist_id || null; // Set playlist_id jika ada
         
-        // Cek apakah lampiran lama berupa YouTube link atau file
         if (res.data.attachment && (res.data.attachment.includes('youtube.com') || res.data.attachment.includes('youtu.be'))) {
           this.form.youtube_url = res.data.attachment;
           this.attachmentType = 'youtube';
@@ -220,7 +242,7 @@ export default {
       if (file) {
         this.form.attachment = file;
         this.previewUrl = URL.createObjectURL(file);
-        this.form.youtube_url = ""; // Reset youtube jika pilih file
+        this.form.youtube_url = "";
       }
     },
     resetAttachment() {
@@ -258,10 +280,18 @@ export default {
       fd.append("title", this.form.title)
       fd.append("description", this.form.description)
       
+      // Handling playlist_id (kirim null jika tidak dipilih)
+      if (this.form.playlist_id) {
+        fd.append("playlist_id", this.form.playlist_id)
+      } else {
+        // Beberapa backend butuh string kosong atau tidak dikirim sama sekali untuk set NULL
+        fd.append("playlist_id", "") 
+      }
+      
       if (this.attachmentType === 'file' && this.form.attachment) {
         fd.append("attachment", this.form.attachment)
       } else if (this.attachmentType === 'youtube' && this.form.youtube_url) {
-        fd.append("attachment", this.form.youtube_url) // Simpan string URL ke field attachment
+        fd.append("attachment", this.form.youtube_url)
       }
 
       if (this.editMode) fd.append("_method", "PUT")
@@ -293,8 +323,11 @@ export default {
 .wrapper { max-width: 600px; margin: 40px auto; padding: 20px; border: 1px solid #eee; border-radius: 12px; background: white; box-shadow: 0 10px 25px rgba(0,0,0,0.05); font-family: 'Inter', sans-serif; }
 .form-group { margin-bottom: 20px; display: flex; flex-direction: column; }
 label { font-weight: 600; margin-bottom: 8px; color: #333; }
-input { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; outline: none; transition: 0.3s; }
-input:focus { border-color: #2d6cdf; }
+input, .select-input { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; outline: none; transition: 0.3s; }
+input:focus, .select-input:focus { border-color: #2d6cdf; }
+
+/* Select Styling */
+.select-input { background-color: #fff; cursor: pointer; }
 
 /* Tab Style */
 .tab-container { display: flex; gap: 10px; margin-bottom: 12px; }

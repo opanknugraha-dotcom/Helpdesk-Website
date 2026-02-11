@@ -6,7 +6,7 @@ import Admin from '@/layouts/Admin.vue'
 import Auth from '@/layouts/Auth.vue'
 import App from '@/layouts/App.vue'
 
-// AUTH AREA (Pastikan path ini benar sesuai folder Anda)
+// AUTH AREA
 import Login from '@/views/auth/Login.vue'
 import Register from '@/views/auth/Register.vue'
 
@@ -22,7 +22,7 @@ import TicketList from '@/views/admin/ticket/TicketList.vue'
 import TicketDetail from '@/views/admin/ticket/TicketDetail.vue'
 
 import KnowledgeList from '@/views/admin/pages/KnowledgeList.vue'
-import KnowledgeForm from '@/views/admin/pages/KnowledgeForm.vue'
+import KnowledgeForm from '@/views/admin/pages/KnowledgeForm.vue' // Digunakan untuk Create & Edit
 
 // APP USER AREA
 import AppDashboard from '@/views/admin/app/Dashboard.vue'
@@ -59,9 +59,12 @@ const router = createRouter({
         { path: 'profile', name: 'admin.profile', component: AdminProfile, meta: { requiresAuth: true, title: 'Profile' } },
         { path: 'ticket', name: 'admin.ticket', component: TicketList, meta: { requiresAuth: true, title: 'Ticket' } },
         { path: 'ticket/:code', name: 'admin.ticket.detail', component: TicketDetail, meta: { requiresAuth: true, title: 'Ticket Detail' } },
+        
+        // KNOWLEDGE BASE AREA
         { path: 'knowledge', name: 'admin.knowledge.list', component: KnowledgeList, meta: { requiresAuth: true, title: 'Knowledge Base' } },
         { path: 'knowledge/create', name: 'admin.knowledge.create', component: KnowledgeForm, meta: { requiresAuth: true, title: 'Upload Tutor' } },
         { path: 'knowledge/edit/:id', name: 'admin.knowledge.edit', component: KnowledgeForm, meta: { requiresAuth: true, title: 'Edit Tutor' } },
+        
         { path: 'staff', name: 'admin.staff', component: Staff, meta: { requiresAuth: true, title: 'Staff' } },
         { path: 'user', name: 'admin.user', component: User, meta: { requiresAuth: true, title: 'User' } },
         { path: 'users', name: 'admin.users', component: UserList, meta: { requiresAuth: true, title: 'Manajemen Users' } },
@@ -87,40 +90,21 @@ const router = createRouter({
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
 
-  // Route tanpa auth
-  if (!to.meta.requiresAuth) {
-    return next()
-  }
-
-  // Tidak ada token
-  if (!authStore.token) {
-    return next({ name: 'login' })
-  }
+  if (!to.meta.requiresAuth) return next()
+  if (!authStore.token) return next({ name: 'login' })
 
   try {
-    // Ambil user kalau belum ada
-    if (!authStore.user) {
-      await authStore.checkAuth()
-    }
-
+    if (!authStore.user) await authStore.checkAuth()
     const role = authStore.user?.role
 
-    // 🔒 ADMIN AREA
-    if (to.path.startsWith('/admin')) {
-      if (role !== 'admin') {
-        return next({ name: 'app.dashboard' })
-      }
+    // 🔒 ADMIN AREA CHECK
+    if (to.path.startsWith('/admin') && role !== 'admin') {
+      return next({ name: 'app.dashboard' })
     }
 
-    // 🔒 USER AREA
-    if (
-      to.path === '/' ||
-      to.path.startsWith('/ticket') ||
-      to.path.startsWith('/profile')
-    ) {
-      if (role === 'admin') {
-        return next({ name: 'admin.dashboard' })
-      }
+    // 🔒 REDIRECT ADMIN FROM USER HOME
+    if ((to.path === '/' || to.path.startsWith('/ticket') || to.path.startsWith('/profile')) && role === 'admin') {
+      return next({ name: 'admin.dashboard' })
     }
 
     next()
