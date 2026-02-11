@@ -48,6 +48,28 @@ class TicketController extends Controller
                 $query->where('user_id', $user->id);
             }
 
+            if ($request->filled('date')) {
+                $now = Carbon::now();
+
+                switch ($request->date) {
+                    case 'today':
+                        $query->whereDate('created_at', $now->toDateString());
+                        break;
+
+                    case 'week':
+                        $query->whereBetween('created_at', [
+                            $now->copy()->startOfWeek(),
+                            $now->copy()->endOfWeek(),
+                        ]);
+                        break;
+
+                    case 'month':
+                        $query->whereMonth('created_at', $now->month)
+                            ->whereYear('created_at', $now->year);
+                        break;
+                }
+            }
+
             $tickets = $query->get();
 
             return response()->json([

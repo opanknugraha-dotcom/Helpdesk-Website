@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
+    
     public function getStatistics(Request $request)
     {
         try {
