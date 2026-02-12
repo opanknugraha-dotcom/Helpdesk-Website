@@ -5,15 +5,12 @@ namespace App\Http\Controllers;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use App\Http\Requests\TicketReplyStoreRequest;
 use App\Http\Requests\TicketStoreRequest;
-use App\Http\Resources\TicketReplyResource;
-use App\Models\Attachment;
-use Illuminate\Support\Facades\Mail;
-use App\Mail\TicketStatusUpdated;
-use App\Mail\TicketReplyNotification;
-use Illuminate\Support\Facades\Storage;
 use App\Http\Resources\TicketResource;
+use App\Models\Attachment;
 use App\Models\Ticket;
 use App\Models\TicketReply;
 use App\Models\User;
@@ -59,14 +56,12 @@ class TicketController extends Controller
                     case 'today':
                         $query->whereDate('created_at', $now->toDateString());
                         break;
-
                     case 'week':
                         $query->whereBetween('created_at', [
                             $now->copy()->startOfWeek(),
                             $now->copy()->endOfWeek(),
                         ]);
                         break;
-
                     case 'month':
                         $query->whereMonth('created_at', $now->month)
                             ->whereYear('created_at', $now->year);
@@ -94,7 +89,6 @@ class TicketController extends Controller
     public function show($code)
     {
         try {
-            /** @var User $user */
             $user = Auth::user();
 
             $ticket = Ticket::with([
@@ -133,7 +127,6 @@ class TicketController extends Controller
 
     public function store(TicketStoreRequest $request)
     {
-        /** @var User $user */
         $user = Auth::user();
 
         DB::beginTransaction();
@@ -148,37 +141,41 @@ class TicketController extends Controller
             $ticket->status = 'pending';
             $ticket->save();
 
-            // Notify admin (HANYA SEKALI DAN HANYA JIKA USER YANG BUAT)
-            if ($user->role === 'user') {
-                $this->notifyAdmins(
-                    'Tiket Baru Dibuat',
-                    $user->name . ' membuat tiket baru #' . $ticket->code,
-                    'new_ticket',
-                    'App\Models\Ticket',
-                    $ticket->id
-                );
-            }
+            $attachments = [];
 
             // Jika ada attachment, buat reply pertama
             if ($request->hasFile('attachments')) {
-
                 $reply = TicketReply::create([
                     'ticket_id' => $ticket->id,
                     'user_id' => $user->id,
-                    'content' => '',
+                    'content' => 'Lampiran tiket baru',
                 ]);
 
                 foreach ($request->file('attachments') as $file) {
                     $filePath = $file->store('attachments', 'public');
 
-                    $reply->attachments()->create([
+                    $attachment = $reply->attachments()->create([
                         'file_name' => $file->getClientOriginalName(),
                         'file_path' => $filePath,
                         'file_type' => $file->getClientOriginalExtension(),
                         'mime_type' => $file->getMimeType(),
                         'file_size' => $file->getSize(),
                     ]);
+                    
+                    $attachments[] = [
+                        'id' => $attachment->id,
+                        'file_name' => $attachment->file_name,
+                        'file_path' => $attachment->file_path,
+                        'file_type' => $attachment->file_type,
+                        'mime_type' => $attachment->mime_type,
+                        'file_size' => $attachment->file_size,
+                    ];
                 }
+            }
+
+            // Notify admin (HANYA JIKA USER YANG BUAT)
+            if ($user->role === 'user') {
+                $this->notifyAdminsNewTicket($ticket, $user, $attachments);
             }
 
             DB::commit();
@@ -191,7 +188,6 @@ class TicketController extends Controller
             ], 201);
 
         } catch (\Exception $e) {
-
             DB::rollBack();
 
             Log::error('Store Ticket Error', [
@@ -229,10 +225,22 @@ class TicketController extends Controller
             $ticket->refresh();
             $ticket->load(['user', 'completedBy', 'ticketReplies.user']);
 
-            // KIRIM EMAIL KE USER
+            // KIRIM NOTIFIKASI DAN EMAIL KE USER
             if ($ticket->user && $ticket->user->email) {
+                // Buat notifikasi untuk user
+                Notification::create([
+                    'user_id' => $ticket->user_id,
+                    'sender_id' => $user->id,
+                    'type' => 'ticket_status',
+                    'title' => 'Update Status Tiket #' . $ticket->code,
+                    'message' => 'Status tiket Anda telah diubah menjadi: ' . $this->getStatusLabel($request->status),
+                    'related_type' => 'App\Models\Ticket',
+                    'related_id' => $ticket->id,
+                ]);
+
+                // Kirim email ke user
                 try {
-                    Mail::to($ticket->user->email)->send(new TicketStatusUpdated($ticket));
+                    Mail::to($ticket->user->email)->send(new \App\Mail\TicketStatusUpdated($ticket));
                     Log::info("✓ Email status update berhasil dikirim ke: " . $ticket->user->email);
                 } catch (\Exception $e) {
                     Log::error('✗ Email status update gagal: ' . $e->getMessage());
@@ -280,16 +288,27 @@ class TicketController extends Controller
                 'content' => $request->content ?? ''
             ]);
 
+            $attachments = [];
+
             if ($request->hasFile('attachments')) {
                 foreach ($request->file('attachments') as $file) {
                     $filePath = $file->store('attachments', 'public');
-                    $reply->attachments()->create([
+                    $attachment = $reply->attachments()->create([
                         'file_name' => $file->getClientOriginalName(),
                         'file_path' => $filePath,
                         'file_type' => $file->getClientOriginalExtension(),
                         'mime_type' => $file->getMimeType(),
                         'file_size' => $file->getSize(),
                     ]);
+                    
+                    $attachments[] = [
+                        'id' => $attachment->id,
+                        'file_name' => $attachment->file_name,
+                        'file_path' => $attachment->file_path,
+                        'file_type' => $attachment->file_type,
+                        'mime_type' => $attachment->mime_type,
+                        'file_size' => $attachment->file_size,
+                    ];
                 }
             }
 
@@ -314,41 +333,38 @@ class TicketController extends Controller
             
             // JIKA USER YANG REPLY
             if ($user->role === 'user') {
-                // 1. Notifikasi ke Admin (Website + Email)
-                $this->notifyAdmins(
-                    'Balasan Baru dari User',
-                    $user->name . ' membalas tiket #' . $ticket->code,
-                    'ticket_reply',
-                    'App\Models\Ticket',
-                    $ticket->id
-                );
-
-                // 2. Email ke Admin
-                try {
-                    Mail::to(env('ADMIN_NOTIFICATION_EMAIL'))
-                        ->send(new TicketReplyNotification($ticket, $reply, $user->name));
-                    Log::info("✓ Email reply ke admin berhasil dikirim");
-                } catch (\Exception $e) {
-                    Log::error("✗ Email reply ke admin gagal: " . $e->getMessage());
-                }
+                // 1. Notifikasi ke Admin (Website + Email) - DENGAN TARGET ADMIN YANG MENANGANI TIKET
+                $this->notifyAdminsTicketReply($ticket, $reply, $user, $attachments);
             }
             
             // JIKA ADMIN YANG REPLY
             if ($user->role === 'admin' && $ticket->user && $ticket->user->email) {
-                // 1. Email notifikasi REPLY ke User (TANPA membuat notifikasi di database untuk admin)
+                // 1. Notifikasi ke USER (pemilik tiket) - DENGAN LAMPIRAN
+                $notification = Notification::create([
+                    'user_id' => $ticket->user_id,
+                    'sender_id' => $user->id,
+                    'type' => 'ticket_reply',
+                    'title' => 'Balasan Baru untuk Tiket #' . $ticket->code,
+                    'message' => $reply->content,
+                    'attachments' => $attachments,
+                    'related_type' => 'App\Models\Ticket',
+                    'related_id' => $ticket->id,
+                ]);
+
+                // 2. Email notifikasi REPLY ke User (DENGAN LAMPIRAN)
                 try {
                     Mail::to($ticket->user->email)->send(
-                        new TicketReplyNotification($ticket, $reply, $user->name)
+                        new \App\Mail\TicketReplyNotification($ticket, $reply, $user->name)
                     );
                     Log::info("✓ Email reply notification berhasil dikirim ke: " . $ticket->user->email);
                 } catch (\Exception $e) {
                     Log::error('✗ Email reply notification gagal: ' . $e->getMessage());
                 }
 
-                // 2. Email STATUS UPDATE (jika status berubah)
+                // 3. Email STATUS UPDATE (jika status berubah)
                 if ($statusChanged) {
                     try {
-                        Mail::to($ticket->user->email)->send(new TicketStatusUpdated($ticket));
+                        Mail::to($ticket->user->email)->send(new \App\Mail\TicketStatusUpdated($ticket));
                         Log::info("✓ Email status update berhasil dikirim ke: " . $ticket->user->email);
                     } catch (\Exception $e) {
                         Log::error('✗ Email status update gagal: ' . $e->getMessage());
@@ -376,12 +392,170 @@ class TicketController extends Controller
         }
     }
 
+    /**
+     * NOTIFIKASI TIKET BARU - HANYA UNTUK ADMIN
+     * Dikirim ke SEMUA admin + email (DENGAN LAMPIRAN)
+     */
+    private function notifyAdminsNewTicket($ticket, $user, $attachments = [])
+    {
+        $admins = User::where('role', 'admin')->get();
+
+        // Buat pesan lengkap dengan info lampiran
+        $messageText = $user->name . ' membuat tiket baru #' . $ticket->code . "\n\n";
+        $messageText .= "Judul: " . $ticket->title . "\n";
+        $messageText .= "Deskripsi: " . $ticket->description . "\n";
+        $messageText .= "Prioritas: " . $ticket->priority . "\n";
+        
+        if (count($attachments) > 0) {
+            $messageText .= "\nLampiran (" . count($attachments) . " file):\n";
+            foreach ($attachments as $att) {
+                $messageText .= "- " . $att['file_name'] . " (" . round($att['file_size'] / 1024, 1) . " KB)\n";
+            }
+        }
+
+        foreach ($admins as $admin) {
+            Notification::create([
+                'user_id' => $admin->id,
+                'sender_id' => $user->id,
+                'type' => 'new_ticket',
+                'title' => 'Tiket Baru Dibuat #' . $ticket->code,
+                'message' => $messageText,
+                'attachments' => $attachments,
+                'related_type' => 'App\Models\Ticket',
+                'related_id' => $ticket->id,
+            ]);
+        }
+
+        // Kirim email ke ADMIN EMAIL dari env
+        try {
+            $adminEmail = config('mail.admin_notification_email');
+            
+            $email = (new \App\Mail\AdminNotification(
+                'Tiket Baru Dibuat - #' . $ticket->code,
+                $messageText,
+                'new_ticket'
+            ))->from(config('mail.from.address'), config('mail.from.name'))
+              ->to($adminEmail)
+              ->replyTo($user->email, $user->name);
+            
+            // Attach files ke email
+            if (count($attachments) > 0) {
+                foreach ($attachments as $attachment) {
+                    $filePath = storage_path('app/public/' . $attachment['file_path']);
+                    if (file_exists($filePath)) {
+                        $email->attach($filePath, [
+                            'as' => $attachment['file_name'],
+                            'mime' => $attachment['mime_type'],
+                        ]);
+                    }
+                }
+            }
+            
+            Mail::mailer('smtp')->send($email);
+                
+            Log::info("✓ Email notifikasi tiket baru ke admin berhasil dikirim ke: " . $adminEmail . " dengan " . count($attachments) . " lampiran");
+        } catch (\Exception $e) {
+            Log::error("✗ Email notifikasi tiket baru ke admin gagal: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * NOTIFIKASI BALASAN TIKET DARI USER - HANYA UNTUK ADMIN YANG MENANGANI TIKET
+     * Jika tiket ditangani oleh admin tertentu, notifikasi hanya ke admin itu
+     * Jika tidak ada admin yang menangani, notifikasi ke SEMUA admin
+     * DENGAN LAMPIRAN
+     */
+    private function notifyAdminsTicketReply($ticket, $reply, $user, $attachments = [])
+    {
+        // Cari admin yang pernah membalas tiket ini
+        $handlingAdmins = User::where('role', 'admin')
+            ->whereIn('id', function($query) use ($ticket) {
+                $query->select('user_id')
+                    ->from('ticket_replies')
+                    ->where('ticket_id', $ticket->id);
+            })->get();
+
+        $targetAdmins = [];
+
+        if ($handlingAdmins->count() > 0) {
+            $targetAdmins = $handlingAdmins;
+        } else {
+            $targetAdmins = User::where('role', 'admin')->get();
+        }
+
+        // Buat pesan lengkap dengan info lampiran
+        $messageText = $user->name . ' membalas tiket #' . $ticket->code . "\n\n";
+        $messageText .= "Pesan: " . $reply->content . "\n";
+        
+        if (count($attachments) > 0) {
+            $messageText .= "\nLampiran (" . count($attachments) . " file):\n";
+            foreach ($attachments as $att) {
+                $messageText .= "- " . $att['file_name'] . " (" . round($att['file_size'] / 1024, 1) . " KB)\n";
+            }
+        }
+
+        foreach ($targetAdmins as $admin) {
+            Notification::create([
+                'user_id' => $admin->id,
+                'sender_id' => $user->id,
+                'type' => 'ticket_reply',
+                'title' => 'Balasan Baru dari User - #' . $ticket->code,
+                'message' => $messageText,
+                'attachments' => $attachments,
+                'related_type' => 'App\Models\Ticket',
+                'related_id' => $ticket->id,
+            ]);
+        }
+
+        // Kirim email ke ADMIN EMAIL dari env
+        try {
+            $adminEmail = config('mail.admin_notification_email');
+            
+            $email = (new \App\Mail\AdminNotification(
+                'Balasan Baru dari User - #' . $ticket->code,
+                $messageText,
+                'ticket_reply'
+            ))->from(config('mail.from.address'), config('mail.from.name'))
+              ->to($adminEmail)
+              ->replyTo($user->email, $user->name);
+            
+            // Attach files ke email
+            if (count($attachments) > 0) {
+                foreach ($attachments as $attachment) {
+                    $filePath = storage_path('app/public/' . $attachment['file_path']);
+                    if (file_exists($filePath)) {
+                        $email->attach($filePath, [
+                            'as' => $attachment['file_name'],
+                            'mime' => $attachment['mime_type'],
+                        ]);
+                    }
+                }
+            }
+            
+            Mail::mailer('smtp')->send($email);
+                
+            Log::info("✓ Email notifikasi balasan ke admin berhasil dikirim ke: " . $adminEmail . " dengan " . count($attachments) . " lampiran");
+        } catch (\Exception $e) {
+            Log::error("✗ Email notifikasi balasan ke admin gagal: " . $e->getMessage());
+        }
+    }
+
+    private function getStatusLabel($status)
+    {
+        $labels = [
+            'pending' => 'Pending',
+            'on_progress' => 'Sedang Diproses',
+            'resolved' => 'Selesai',
+            'rejected' => 'Ditolak'
+        ];
+        return $labels[$status] ?? $status;
+    }
+
     public function getAttachment($id)
     {
         try {
             $attachment = Attachment::findOrFail($id);
             
-            // Cek apakah user punya akses ke ticket ini
             $user = Auth::user();
             $ticket = $attachment->reply->ticket;
             
@@ -389,12 +563,10 @@ class TicketController extends Controller
                 return response()->json(['message' => 'Unauthorized'], 403);
             }
             
-            // Cek apakah file ada
             if (!Storage::disk('public')->exists($attachment->file_path)) {
                 return response()->json(['message' => 'File not found'], 404);
             }
             
-            // Return file
             return response()->file(
                 storage_path('app/public/' . $attachment->file_path),
                 [
@@ -430,42 +602,5 @@ class TicketController extends Controller
             'file_exists_public' => file_exists($publicPath),
             'storage_link_exists' => is_link(public_path('storage')),
         ]);
-    }
-
-    /**
-     * PENTING: Fungsi ini HANYA mengirim notifikasi jika sender adalah USER
-     * Admin tidak akan membuat notifikasi untuk admin lain
-     */
-    private function notifyAdmins($title, $message, $type, $relatedType = null, $relatedId = null)
-    {
-        $sender = Auth::user();
-        
-        // HANYA KIRIM NOTIFIKASI JIKA SENDER ADALAH USER (BUKAN ADMIN)
-        if ($sender->role !== 'user') {
-            return; // Skip notifikasi jika sender adalah admin
-        }
-
-        $admins = User::where('role', 'admin')->get();
-
-        foreach ($admins as $admin) {
-            Notification::create([
-                'user_id' => $admin->id,
-                'sender_id' => $sender->id,
-                'type' => $type,
-                'title' => $title,
-                'message' => $message,
-                'related_type' => $relatedType,
-                'related_id' => $relatedId,
-            ]);
-        }
-
-        // KIRIM EMAIL KE ADMIN
-        try {
-            Mail::to(env('ADMIN_NOTIFICATION_EMAIL'))
-                ->send(new \App\Mail\AdminNotification($title, $message, $type));
-            Log::info("✓ Email notifikasi ke admin berhasil dikirim");
-        } catch (\Exception $e) {
-            Log::error("✗ Email notifikasi ke admin gagal: " . $e->getMessage());
-        }
     }
 }

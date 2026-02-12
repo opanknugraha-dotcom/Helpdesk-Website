@@ -35,6 +35,21 @@ Route::delete('/staff/{id}', [StaffController::class, 'destroy']);
 
 Route::get('/playlists', [PlaylistController::class, 'index']);
 Route::post('/playlists', [PlaylistController::class, 'store']);
+
+Route::get('/test-email-config', function() {
+        return [
+            'admin_notification_email_config' => config('mail.admin_notification_email'),
+            'admin_notification_email_env' => env('ADMIN_NOTIFICATION_EMAIL'),
+            'mail_from_address' => config('mail.from.address'),
+            'mail_from_name' => config('mail.from.name'),
+            'mail_host' => config('mail.mailers.smtp.host'),
+            'mail_port' => config('mail.mailers.smtp.port'),
+            'mail_username' => config('mail.mailers.smtp.username') ? 'SET' : 'NOT SET',
+            'mail_password' => config('mail.mailers.smtp.password') ? 'SET' : 'NOT SET',
+            'mail_encryption' => config('mail.mailers.smtp.encryption'),
+        ];
+    });
+
 /*
 |--------------------------------------------------------------------------
 | Protected Routes (Harus Login / Pakai Token Sanctum)

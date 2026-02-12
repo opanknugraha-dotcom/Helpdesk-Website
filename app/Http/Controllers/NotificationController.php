@@ -14,14 +14,13 @@ class NotificationController extends Controller
         $user = Auth::user();
         $query = Notification::with(['related', 'sender', 'user']);
 
-        // Untuk admin, tampilkan semua notifikasi
-        // Untuk user, hanya tampilkan notifikasi mereka
+        // Untuk admin: HANYA TAMPILKAN NOTIFIKASI UNTUK ADMIN (user_id = admin.id)
+        // TIDAK MENAMPILKAN NOTIFIKASI YANG DIKIRIM KE USER
         if ($user->role === 'admin') {
-            // Admin bisa lihat semua
-            $query->latest();
+            $query->where('user_id', $user->id); // HANYA notifikasi yang ditujukan ke admin ini
         } else {
             // User hanya lihat miliknya
-            $query->where('user_id', $user->id)->latest();
+            $query->where('user_id', $user->id);
         }
 
         // Search
@@ -69,7 +68,7 @@ class NotificationController extends Controller
             }
         }
 
-        $notifications = $query->paginate(20);
+        $notifications = $query->latest()->paginate(20);
 
         return response()->json([
             'message' => 'Success',
@@ -83,8 +82,11 @@ class NotificationController extends Controller
         
         $query = Notification::query();
         
-        if ($user->role === 'user') {
-            $query->where('user_id', $user->id);
+        // Filter berdasarkan role
+        if ($user->role === 'admin') {
+            $query->where('user_id', $user->id); // HANYA notifikasi untuk admin ini
+        } else {
+            $query->where('user_id', $user->id); // HANYA notifikasi untuk user ini
         }
 
         // Apply filters
@@ -157,8 +159,11 @@ class NotificationController extends Controller
         $query = Notification::where('related_type', $request->related_type)
             ->where('related_id', $request->related_id)
             ->where('type', $request->type);
-            
-        if ($user->role === 'user') {
+        
+        // Filter berdasarkan penerima notifikasi
+        if ($user->role === 'admin') {
+            $query->where('user_id', $user->id);
+        } else {
             $query->where('user_id', $user->id);
         }
         
@@ -175,9 +180,13 @@ class NotificationController extends Controller
         $user = Auth::user();
         
         if ($user->role === 'admin') {
-            $notification = Notification::with(['user', 'sender', 'related'])->findOrFail($id);
+            $notification = Notification::where('user_id', $user->id)
+                ->with(['user', 'sender', 'related'])
+                ->findOrFail($id);
         } else {
-            $notification = Notification::forUser($user->id)->with(['sender', 'related'])->findOrFail($id);
+            $notification = Notification::where('user_id', $user->id)
+                ->with(['sender', 'related'])
+                ->findOrFail($id);
         }
 
         // Mark as read
@@ -210,9 +219,9 @@ class NotificationController extends Controller
         $user = Auth::user();
         
         if ($user->role === 'admin') {
-            $notification = Notification::findOrFail($id);
+            $notification = Notification::where('user_id', $user->id)->findOrFail($id);
         } else {
-            $notification = Notification::forUser($user->id)->findOrFail($id);
+            $notification = Notification::where('user_id', $user->id)->findOrFail($id);
         }
         
         $notification->markAsRead();
@@ -227,11 +236,9 @@ class NotificationController extends Controller
     {
         $user = Auth::user();
         
-        if ($user->role === 'admin') {
-            Notification::unread()->update(['read_at' => now()]);
-        } else {
-            Notification::forUser($user->id)->unread()->update(['read_at' => now()]);
-        }
+        Notification::where('user_id', $user->id)
+            ->unread()
+            ->update(['read_at' => now()]);
 
         return response()->json([
             'message' => 'All notifications marked as read'
@@ -243,9 +250,9 @@ class NotificationController extends Controller
         $user = Auth::user();
         
         if ($user->role === 'admin') {
-            $notification = Notification::findOrFail($id);
+            $notification = Notification::where('user_id', $user->id)->findOrFail($id);
         } else {
-            $notification = Notification::forUser($user->id)->findOrFail($id);
+            $notification = Notification::where('user_id', $user->id)->findOrFail($id);
         }
         
         $notification->delete();

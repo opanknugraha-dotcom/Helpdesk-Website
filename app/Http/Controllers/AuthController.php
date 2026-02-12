@@ -154,6 +154,9 @@ class AuthController extends Controller
             $user->status = 'pending';
             $user->save();
 
+            // BUAT TOKEN UNTUK USER
+            $token = $user->createToken('auth_token')->plainTextToken;
+
             // Buat notifikasi untuk semua admin
             $admins = User::where('role', 'admin')->get();
 
@@ -169,19 +172,26 @@ class AuthController extends Controller
                 ]);
             }
 
-            // Kirim email ke admin (TANPA membuat notifikasi)
+            // Kirim email ke admin dengan reply-to email user
             try {
-                if (env('ADMIN_NOTIFICATION_EMAIL')) {
-                    Mail::to(env('ADMIN_NOTIFICATION_EMAIL'))
-                        ->send(new \App\Mail\AdminNotification(
-                            'User Baru Mendaftar',
-                            $user->name . ' (' . $user->email . ') mendaftar dan menunggu verifikasi',
-                            'new_user'
-                        ));
+                if (config('mail.admin_notification_email')) {
+                    $adminEmail = config('mail.admin_notification_email');
+                    
+                    Mail::mailer('smtp')
+                        ->send(
+                            (new \App\Mail\AdminNotification(
+                                'User Baru Mendaftar',
+                                $user->name . ' (' . $user->email . ') mendaftar dan menunggu verifikasi',
+                                'new_user'
+                            ))->from(config('mail.from.address'), config('mail.from.name'))
+                            ->to($adminEmail)
+                            ->replyTo($user->email, $user->name)
+                        );
+                        
+                    Log::info("✓ Email notifikasi user baru berhasil dikirim ke: " . $adminEmail);
                 }
             } catch (\Exception $mailError) {
-                // Log error tapi jangan gagalkan registrasi
-                Log::error('Gagal mengirim email notifikasi admin: ' . $mailError->getMessage());
+                Log::error('✗ Gagal mengirim email notifikasi admin: ' . $mailError->getMessage());
             }
 
             DB::commit();
@@ -189,6 +199,7 @@ class AuthController extends Controller
             return response()->json([
                 'message' => 'Registrasi berhasil. Silakan tunggu verifikasi dari admin.',
                 'data' => [
+                    'token' => $token,  // TAMBAHKAN TOKEN!
                     'user' => new UserResource($user)
                 ]
             ], 201);
@@ -202,9 +213,7 @@ class AuthController extends Controller
             
             return response()->json([
                 'message' => 'Terjadi kesalahan saat registrasi',
-                'error' => $e->getMessage(),
-                'file' => $e->getFile(),
-                'line' => $e->getLine()
+                'error' => $e->getMessage()
             ], 500);
         }
     }

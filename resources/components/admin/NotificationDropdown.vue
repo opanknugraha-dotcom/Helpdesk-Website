@@ -1,12 +1,14 @@
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, nextTick, watch } from 'vue'
 import { useNotificationStore } from '@/stores/notification'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { DateTime } from 'luxon'
+import { useAuthStore } from '@/stores/auth'
 import feather from 'feather-icons'
 
 const notificationStore = useNotificationStore()
+const authStore = useAuthStore()
 const { groupedNotifications, unreadCount, loading } = storeToRefs(notificationStore)
 const router = useRouter()
 
@@ -15,6 +17,9 @@ const searchQuery = ref('')
 const dateFilter = ref('')
 const selectedGroup = ref(null)
 const groupDetails = ref([])
+
+// Check if current user is admin
+const isAdmin = computed(() => authStore.user?.role === 'admin')
 
 const filteredNotifications = computed(() => {
     let filtered = groupedNotifications.value
@@ -47,7 +52,7 @@ const toggleDropdown = () => {
 
 const handleDateFilter = async (filter) => {
     dateFilter.value = filter
-    await notificationStore.fetchNotifications({ date_filter: filter })
+    await notificationStore.fetchGroupedNotifications({ date_filter: filter })
 }
 
 const viewGroupDetails = async (notification) => {
@@ -69,20 +74,23 @@ const closeGroupDetails = () => {
 }
 
 const handleNotificationClick = async (notification) => {
-    // Mark as read if unread
-    if (!notification.read_status) {
-        await notificationStore.markAsRead(notification.id)
-    }
+    showDropdown.value = false
 
-    // Navigate based on type
-    if (notification.type === 'ticket_reply' || notification.type === 'ticket_status') {
-        const ticket = notification.related_type === 'App\\Models\\Ticket'
-        if (ticket) {
-            router.push({ name: 'app.ticket.detail', params: { code: notification.related_id } })
+    if (notification.type === 'ticket_reply' || 
+        notification.type === 'ticket_status' || 
+        notification.type === 'new_ticket') {
+        
+        try {
+            // APPROACH 1: Coba langsung pake related_id sebagai code
+            // Karena di screenshot, code tiket = TIC-10331 (string), bukan integer
+            router.push({ 
+                name: 'app.ticket.detail', 
+                params: { code: notification.related_id }  // related_id mungkin sudah berisi code
+            })
+        } catch (error) {
+            console.error('Failed to navigate:', error)
         }
     }
-
-    showDropdown.value = false
 }
 
 const markAllAsRead = async () => {
@@ -105,16 +113,27 @@ const formatDate = (date) => {
 }
 
 const getNotificationIcon = (type) => {
-    switch (type) {
-        case 'ticket_reply':
-            return 'message-square'
-        case 'ticket_status':
-            return 'refresh-cw'
-        case 'verification':
-            return 'check-circle'
-        default:
-            return 'bell'
+    const icons = {
+        'ticket_reply': 'message-square',
+        'ticket_status': 'refresh-cw',
+        'new_ticket': 'file-text',
+        'verification': 'check-circle',
+        'verification_done': 'user-check',
+        'new_user': 'user-plus'
     }
+    return icons[type] || 'bell'
+}
+
+const getNotificationColor = (type) => {
+    const colors = {
+        'ticket_reply': 'blue',
+        'ticket_status': 'yellow',
+        'new_ticket': 'purple',
+        'verification': 'green',
+        'verification_done': 'emerald',
+        'new_user': 'indigo'
+    }
+    return colors[type] || 'gray'
 }
 
 onMounted(() => {
@@ -213,19 +232,19 @@ onMounted(() => {
                         @click="viewGroupDetails(notification)"
                         :class="[
                             'p-4 border-b border-gray-50 hover:bg-gray-50 cursor-pointer transition-colors',
-                            !notification.read_status ? 'bg-blue-50' : ''
+                            notification.unread_count > 0 ? 'bg-blue-50' : ''
                         ]"
                     >
                         <div class="flex items-start gap-3">
                             <div :class="[
                                 'flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center',
-                                !notification.read_status ? 'bg-blue-100' : 'bg-gray-100'
+                                notification.unread_count > 0 ? `bg-${getNotificationColor(notification.type)}-100` : 'bg-gray-100'
                             ]">
                                 <i 
                                     :data-feather="getNotificationIcon(notification.type)" 
                                     :class="[
                                         'w-5 h-5',
-                                        !notification.read_status ? 'text-blue-600' : 'text-gray-600'
+                                        notification.unread_count > 0 ? `text-${getNotificationColor(notification.type)}-600` : 'text-gray-600'
                                     ]"
                                 ></i>
                             </div>
@@ -234,7 +253,7 @@ onMounted(() => {
                                 <div class="flex items-start justify-between gap-2">
                                     <p :class="[
                                         'text-sm',
-                                        !notification.read_status ? 'font-semibold text-gray-900' : 'font-medium text-gray-700'
+                                        notification.unread_count > 0 ? 'font-semibold text-gray-900' : 'font-medium text-gray-700'
                                     ]">
                                         {{ notification.title }}
                                     </p>
@@ -255,14 +274,27 @@ onMounted(() => {
                                         {{ notification.count }} pesan
                                     </span>
                                     <span 
-                                        v-if="!notification.read_status"
-                                        class="w-2 h-2 bg-blue-600 rounded-full"
-                                    ></span>
+                                        v-if="notification.unread_count > 0"
+                                        class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700"
+                                    >
+                                        {{ notification.unread_count }} baru
+                                    </span>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- Footer Link -->
+            <div class="p-3 border-t border-gray-100 text-center">
+                <router-link 
+                    :to="isAdmin ? { name: 'admin.notifications' } : { name: 'app.notifications' }"
+                    class="text-sm text-blue-600 hover:text-blue-700"
+                    @click="showDropdown = false"
+                >
+                    Lihat Semua Notifikasi
+                </router-link>
             </div>
         </div>
 
@@ -295,7 +327,23 @@ onMounted(() => {
                                     {{ DateTime.fromISO(detail.created_at).toFormat('dd MMM yyyy, HH:mm') }}
                                 </span>
                             </div>
-                            <p class="text-sm text-gray-600">{{ detail.message }}</p>
+                            <p class="text-sm text-gray-600 whitespace-pre-line">{{ detail.message }}</p>
+                            
+                            <!-- Attachments -->
+                            <div v-if="detail.attachments && detail.attachments.length" class="mt-3">
+                                <p class="text-xs font-semibold text-gray-700 mb-2">Lampiran:</p>
+                                <div class="flex flex-wrap gap-2">
+                                    <div 
+                                        v-for="attachment in detail.attachments"
+                                        :key="attachment.id"
+                                        @click="window.open(`/storage/${attachment.file_path}`, '_blank')"
+                                        class="flex items-center p-2 bg-white rounded border border-gray-200 hover:bg-gray-50 cursor-pointer text-xs"
+                                    >
+                                        <i data-feather="paperclip" class="w-3 h-3 mr-1"></i>
+                                        <span class="truncate max-w-[150px]">{{ attachment.file_name }}</span>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -306,7 +354,7 @@ onMounted(() => {
                         @click="handleNotificationClick(selectedGroup)"
                         class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
                     >
-                        Lihat Detail Tiket
+                        Lihat Detail
                     </button>
                 </div>
             </div>

@@ -4,7 +4,6 @@ import { storeToRefs } from 'pinia'
 import { computed, onMounted } from 'vue'
 import feather from 'feather-icons'
 import { useRouter } from 'vue-router'
-import NotificationBell from '@/components/NotificationBell.vue'
 
 const authStore = useAuthStore()
 const { user } = storeToRefs(authStore)

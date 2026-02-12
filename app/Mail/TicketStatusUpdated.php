@@ -2,7 +2,6 @@
 
 namespace App\Mail;
 
-use App\Models\Notification;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -15,26 +14,8 @@ class TicketStatusUpdated extends Mailable
 
     public function __construct(public $ticket) 
     {
-        $this->saveNotification();
-    }
-
-    protected function saveNotification()
-    {
-        $statusLabels = [
-            'pending' => 'Pending',
-            'on_progress' => 'Sedang Diproses',
-            'resolved' => 'Selesai',
-            'rejected' => 'Ditolak'
-        ];
-
-        Notification::create([
-            'user_id' => $this->ticket->user_id,
-            'type' => 'ticket_status',
-            'title' => 'Update Status Tiket #' . $this->ticket->code,
-            'message' => 'Status tiket Anda telah diubah menjadi: ' . ($statusLabels[$this->ticket->status] ?? $this->ticket->status),
-            'related_type' => 'App\Models\Ticket',
-            'related_id' => $this->ticket->id,
-        ]);
+        // NOTIFIKASI DIPINDAHKAN KE CONTROLLER
+        // Agar tidak double notifikasi
     }
 
     public function envelope(): Envelope

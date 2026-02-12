@@ -88,10 +88,16 @@ export const useAuthStore = defineStore("auth", {
 
             try {
                 const response = await axios.post('/register', formData)
-
+                
+                // SIMPAN TOKEN!
+                const token = response.data.data.token
+                sessionStorage.setItem('token', token)
+                
+                // SIMPAN USER DATA
+                this.user = response.data.data.user
                 this.success = response.data.message
 
-                // REDIRECT KE WAITING VERIFICATION
+                // Redirect ke waiting verification
                 router.push({ name: 'waiting-verification' })
             } catch (error) {
                 this.error = handleError(error)
