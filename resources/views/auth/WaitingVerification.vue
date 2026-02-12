@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import axios from '@/plugins/axios'
 import feather from 'feather-icons'
@@ -7,6 +7,7 @@ import feather from 'feather-icons'
 const router = useRouter()
 const verificationStatus = ref(null)
 const loading = ref(true)
+let intervalId = null
 
 const checkStatus = async () => {
     try {
@@ -49,13 +50,16 @@ const refreshStatus = () => {
 onMounted(() => {
     checkStatus()
     // Check status every 10 seconds
-    const interval = setInterval(checkStatus, 10000)
-    
-    // Cleanup
-    return () => clearInterval(interval)
+    intervalId = setInterval(checkStatus, 10000)
+    feather.replace()
 })
 
-feather.replace()
+onUnmounted(() => {
+    // Cleanup interval saat component unmount
+    if (intervalId) {
+        clearInterval(intervalId)
+    }
+})
 </script>
 
 <template>

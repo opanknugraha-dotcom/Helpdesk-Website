@@ -43,8 +43,63 @@ const fetchNotifications = async (page = 1) => {
     }
 }
 
-onMounted(async () => {
-    await fetchNotifications()
+const viewNotification = async (notification) => {
+    try {
+        const response = await axios.get(`/notifications/${notification.id}`)
+        selectedNotification.value = response.data.data
+        showDetailModal.value = true
+        
+        await fetchNotifications(pagination.value.current_page)
+    } catch (error) {
+        console.error('Failed to view notification:', error)
+    }
+}
+
+const goToTicket = () => {
+    if (selectedNotification.value && selectedNotification.value.related_type === 'App\\Models\\Ticket') {
+        const ticket = selectedNotification.value.related
+        router.push({ 
+            name: 'admin.ticket.detail', 
+            params: { code: ticket.code } 
+        })
+        showDetailModal.value = false
+    }
+}
+
+const formatDate = (date) => {
+    return DateTime.fromISO(date).toFormat('dd MMMM yyyy, HH:mm')
+}
+
+const getTypeLabel = (type) => {
+    const labels = {
+        'new_ticket': 'Tiket Baru',
+        'ticket_reply': 'Balasan Tiket',
+        'ticket_status': 'Update Status',
+        'verification': 'Verifikasi Akun',
+        'new_user': 'User Baru'
+    }
+    return labels[type] || type
+}
+
+const getTypeColor = (type) => {
+    const colors = {
+        'new_ticket': 'blue',
+        'ticket_reply': 'purple',
+        'ticket_status': 'yellow',
+        'verification': 'green',
+        'new_user': 'indigo'
+    }
+    return colors[type] || 'gray'
+}
+
+const openAttachment = (attachment) => {
+    const url = `/storage/${attachment.file_path}`
+    window.open(url, '_blank')
+}
+
+onMounted(() => {
+    fetchNotifications()
+    feather.replace()
 })
 
 watch(showDetailModal, async () => {
@@ -56,8 +111,8 @@ watch(showDetailModal, async () => {
 <template>
     <div class="p-6">
         <div class="mb-6">
-            <h2 class="text-2xl font-bold text-gray-800">Notifikasi</h2>
-            <p class="text-sm text-gray-600 mt-1">Kelola semua notifikasi sistem</p>
+            <h2 class="text-2xl font-bold text-gray-800">Notifikasi Admin</h2>
+            <p class="text-sm text-gray-600 mt-1">Kelola semua notifikasi sistem dari user</p>
         </div>
 
         <!-- Filters -->
@@ -84,6 +139,8 @@ watch(showDetailModal, async () => {
                         class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
                     >
                         <option value="">Semua Tipe</option>
+                        <option value="new_user">User Baru</option>
+                        <option value="new_ticket">Tiket Baru</option>
                         <option value="verification">Verifikasi Akun</option>
                         <option value="ticket_reply">Balasan Tiket</option>
                         <option value="ticket_status">Update Status</option>
@@ -136,7 +193,10 @@ watch(showDetailModal, async () => {
                             !notification.read_at ? 'bg-blue-100' : 'bg-gray-100'
                         ]">
                             <i 
-                                data-feather="bell"
+                                :data-feather="notification.type === 'new_user' ? 'user-plus' : 
+                                               notification.type === 'new_ticket' ? 'file-text' :
+                                               notification.type === 'ticket_reply' ? 'message-square' :
+                                               notification.type === 'verification' ? 'check-circle' : 'bell'"
                                 :class="[
                                     'w-6 h-6',
                                     !notification.read_at ? 'text-blue-600' : 'text-gray-600'
@@ -165,13 +225,18 @@ watch(showDetailModal, async () => {
                                 <span 
                                     :class="[
                                         'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium',
-                                        notification.type === 'ticket_reply' ? 'bg-blue-100 text-blue-700' :
-                                        notification.type === 'ticket_status' ? 'bg-yellow-100 text-yellow-700' :
-                                        notification.type === 'verification' ? 'bg-green-100 text-green-700' :
-                                        'bg-gray-100 text-gray-700'
+                                        `bg-${getTypeColor(notification.type)}-100 text-${getTypeColor(notification.type)}-700`
                                     ]"
                                 >
                                     {{ getTypeLabel(notification.type) }}
+                                </span>
+
+                                <span v-if="notification.sender" class="text-xs text-gray-500">
+                                    dari {{ notification.sender.name }}
+                                </span>
+
+                                <span v-if="notification.user && notification.user.id !== notification.sender?.id" class="text-xs text-gray-500">
+                                    untuk {{ notification.user.name }}
                                 </span>
 
                                 <span v-if="!notification.read_at" class="w-2 h-2 bg-blue-600 rounded-full"></span>
@@ -220,12 +285,21 @@ watch(showDetailModal, async () => {
 
                 <!-- Modal Content -->
                 <div class="p-6 overflow-y-auto max-h-[calc(90vh-200px)]">
-                    <!-- User Info (for admin) -->
-                    <div v-if="selectedNotification.user" class="mb-4 p-4 bg-gray-50 rounded-lg">
-                        <p class="text-sm text-gray-600">
-                            Dari: <span class="font-semibold text-gray-900">{{ selectedNotification.user.name }}</span>
-                        </p>
-                        <p class="text-xs text-gray-500">{{ selectedNotification.user.email }}</p>
+                    <!-- Sender/User Info -->
+                    <div class="mb-4 p-4 bg-gray-50 rounded-lg space-y-2">
+                        <div v-if="selectedNotification.sender">
+                            <p class="text-sm text-gray-600">
+                                Dari: <span class="font-semibold text-gray-900">{{ selectedNotification.sender.name }}</span>
+                            </p>
+                            <p class="text-xs text-gray-500">{{ selectedNotification.sender.email }}</p>
+                        </div>
+                        
+                        <div v-if="selectedNotification.user && selectedNotification.user.id !== selectedNotification.sender?.id">
+                            <p class="text-sm text-gray-600">
+                                Untuk: <span class="font-semibold text-gray-900">{{ selectedNotification.user.name }}</span>
+                            </p>
+                            <p class="text-xs text-gray-500">{{ selectedNotification.user.email }}</p>
+                        </div>
                     </div>
 
                     <!-- Message -->
@@ -275,6 +349,13 @@ watch(showDetailModal, async () => {
                         class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                     >
                         Buka Detail Tiket
+                    </button>
+                    <button 
+                        v-else-if="selectedNotification.type === 'new_user'"
+                        @click="router.push({ name: 'admin.verification' }); showDetailModal = false"
+                        class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                    >
+                        Lihat Verifikasi User
                     </button>
                 </div>
             </div>

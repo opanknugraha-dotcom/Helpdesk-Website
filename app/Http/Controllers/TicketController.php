@@ -11,7 +11,7 @@ use App\Http\Resources\TicketReplyResource;
 use App\Models\Attachment;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\TicketStatusUpdated;
-use App\Mail\TicketReplyNotification; // TAMBAHKAN INI
+use App\Mail\TicketReplyNotification;
 use Illuminate\Support\Facades\Storage;
 use App\Http\Resources\TicketResource;
 use App\Models\Ticket;
@@ -148,7 +148,7 @@ class TicketController extends Controller
             $ticket->status = 'pending';
             $ticket->save();
 
-            // Notify admin (HANYA SEKALI)
+            // Notify admin (HANYA SEKALI DAN HANYA JIKA USER YANG BUAT)
             if ($user->role === 'user') {
                 $this->notifyAdmins(
                     'Tiket Baru Dibuat',
@@ -265,7 +265,7 @@ class TicketController extends Controller
 
         try {
             $ticket = Ticket::where('code', $code)
-                ->with('user') // Load user untuk kirim email
+                ->with('user')
                 ->firstOrFail();
                 
             $oldStatus = $ticket->status;
@@ -307,8 +307,14 @@ class TicketController extends Controller
 
             DB::commit();
 
-            if ($user->role === 'user') {
+            // Load semua relasi untuk response
+            $ticket->load(['user', 'completedBy', 'ticketReplies.user', 'ticketReplies.attachments']);
 
+            // === KIRIM NOTIFIKASI & EMAIL ===
+            
+            // JIKA USER YANG REPLY
+            if ($user->role === 'user') {
+                // 1. Notifikasi ke Admin (Website + Email)
                 $this->notifyAdmins(
                     'Balasan Baru dari User',
                     $user->name . ' membalas tiket #' . $ticket->code,
@@ -317,38 +323,19 @@ class TicketController extends Controller
                     $ticket->id
                 );
 
+                // 2. Email ke Admin
                 try {
                     Mail::to(env('ADMIN_NOTIFICATION_EMAIL'))
                         ->send(new TicketReplyNotification($ticket, $reply, $user->name));
-
                     Log::info("✓ Email reply ke admin berhasil dikirim");
                 } catch (\Exception $e) {
                     Log::error("✗ Email reply ke admin gagal: " . $e->getMessage());
                 }
             }
             
-            // Load semua relasi untuk response
-            $ticket->load(['user', 'completedBy', 'ticketReplies.user', 'ticketReplies.attachments']);
-
-            // === KIRIM EMAIL ===
-            Log::info("=== EMAIL DEBUG START ===");
-            Log::info("Pengirim: " . $user->email . " (Role: " . $user->role . ")");
-            Log::info("Pemilik Tiket: " . ($ticket->user ? $ticket->user->email : 'NULL'));
-            Log::info("Status Changed: " . ($statusChanged ? 'Yes' : 'No'));
-
-            // === BUAT NOTIFIKASI KE USER ===
-            Notification::create([
-                'user_id' => $ticket->user_id, // penerima = user
-                'sender_id' => $user->id,      // pengirim = admin
-                'type' => 'ticket_reply',
-                'title' => 'Balasan dari Admin',
-                'message' => $request->content ?? 'Admin membalas tiket #' . $ticket->code,
-                'related_type' => Ticket::class,
-                'related_id' => $ticket->id,
-            ]);
-
-            // 1. Kirim email notifikasi REPLY (jika admin yang reply)
+            // JIKA ADMIN YANG REPLY
             if ($user->role === 'admin' && $ticket->user && $ticket->user->email) {
+                // 1. Email notifikasi REPLY ke User (TANPA membuat notifikasi di database untuk admin)
                 try {
                     Mail::to($ticket->user->email)->send(
                         new TicketReplyNotification($ticket, $reply, $user->name)
@@ -357,19 +344,17 @@ class TicketController extends Controller
                 } catch (\Exception $e) {
                     Log::error('✗ Email reply notification gagal: ' . $e->getMessage());
                 }
-            }
 
-            // 2. Kirim email STATUS UPDATE (jika status berubah)
-            if ($statusChanged && $ticket->user && $ticket->user->email) {
-                try {
-                    Mail::to($ticket->user->email)->send(new TicketStatusUpdated($ticket));
-                    Log::info("✓ Email status update berhasil dikirim ke: " . $ticket->user->email);
-                } catch (\Exception $e) {
-                    Log::error('✗ Email status update gagal: ' . $e->getMessage());
+                // 2. Email STATUS UPDATE (jika status berubah)
+                if ($statusChanged) {
+                    try {
+                        Mail::to($ticket->user->email)->send(new TicketStatusUpdated($ticket));
+                        Log::info("✓ Email status update berhasil dikirim ke: " . $ticket->user->email);
+                    } catch (\Exception $e) {
+                        Log::error('✗ Email status update gagal: ' . $e->getMessage());
+                    }
                 }
             }
-
-            Log::info("=== EMAIL DEBUG END ===");
 
             return response()->json([
                 'message' => 'Balasan terkirim',
@@ -447,15 +432,25 @@ class TicketController extends Controller
         ]);
     }
 
+    /**
+     * PENTING: Fungsi ini HANYA mengirim notifikasi jika sender adalah USER
+     * Admin tidak akan membuat notifikasi untuk admin lain
+     */
     private function notifyAdmins($title, $message, $type, $relatedType = null, $relatedId = null)
     {
-        $admins = User::where('role', 'admin')->get();
         $sender = Auth::user();
+        
+        // HANYA KIRIM NOTIFIKASI JIKA SENDER ADALAH USER (BUKAN ADMIN)
+        if ($sender->role !== 'user') {
+            return; // Skip notifikasi jika sender adalah admin
+        }
+
+        $admins = User::where('role', 'admin')->get();
 
         foreach ($admins as $admin) {
             Notification::create([
-                'user_id' => $admin->id,      // penerima = admin
-                'sender_id' => $sender->id,   // pengirim = user/admin yang trigger
+                'user_id' => $admin->id,
+                'sender_id' => $sender->id,
                 'type' => $type,
                 'title' => $title,
                 'message' => $message,
@@ -463,6 +458,14 @@ class TicketController extends Controller
                 'related_id' => $relatedId,
             ]);
         }
-    }
 
+        // KIRIM EMAIL KE ADMIN
+        try {
+            Mail::to(env('ADMIN_NOTIFICATION_EMAIL'))
+                ->send(new \App\Mail\AdminNotification($title, $message, $type));
+            Log::info("✓ Email notifikasi ke admin berhasil dikirim");
+        } catch (\Exception $e) {
+            Log::error("✗ Email notifikasi ke admin gagal: " . $e->getMessage());
+        }
+    }
 }

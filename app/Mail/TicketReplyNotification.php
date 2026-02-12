@@ -7,6 +7,7 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Auth;
 
 class TicketReplyNotification extends Mailable
 {
@@ -22,7 +23,11 @@ class TicketReplyNotification extends Mailable
         $this->reply = $reply;
         $this->adminName = $adminName;
         
-        $this->saveNotification();
+        // HANYA BUAT NOTIFIKASI JIKA ADMIN YANG BALAS
+        $currentUser = Auth::user();
+        if ($currentUser && $currentUser->role === 'admin') {
+            $this->saveNotification();
+        }
     }
 
     protected function saveNotification()
@@ -42,8 +47,10 @@ class TicketReplyNotification extends Mailable
             })->toArray();
         }
 
+        // BUAT NOTIFIKASI KE USER (pemilik tiket)
         Notification::create([
             'user_id' => $this->ticket->user_id,
+            'sender_id' => Auth::id(),
             'type' => 'ticket_reply',
             'title' => 'Balasan Baru untuk Tiket #' . $this->ticket->code,
             'message' => $this->reply->content,

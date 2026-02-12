@@ -89,13 +89,14 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Notification Routes
     Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::get('/notifications/grouped', [NotificationController::class, 'grouped']); // TAMBAHAN BARU
+    Route::get('/notifications/group-details', [NotificationController::class, 'groupDetails']); // TAMBAHAN BARU
     Route::get('/notifications/{id}', [NotificationController::class, 'show']);
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
     Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllAsRead']);
     Route::delete('/notifications/{id}', [NotificationController::class, 'destroy']);
 
-    
     // Check verification status
     Route::get('/check-verification-status', [AuthController::class, 'checkVerificationStatus']);
     

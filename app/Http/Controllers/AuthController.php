@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
@@ -137,11 +138,12 @@ class AuthController extends Controller
 
     public function register(RegisterStoreRequest $request)
     {
-        $data = $request->validated();
-
         DB::beginTransaction();
 
         try {
+            $data = $request->validated();
+
+            // Buat user baru
             $user = new User;
             $user->name = $data['name'];
             $user->email = $data['email'];
@@ -152,11 +154,13 @@ class AuthController extends Controller
             $user->status = 'pending';
             $user->save();
 
+            // Buat notifikasi untuk semua admin
             $admins = User::where('role', 'admin')->get();
 
             foreach ($admins as $admin) {
                 \App\Models\Notification::create([
                     'user_id' => $admin->id,
+                    'sender_id' => $user->id,
                     'type' => 'new_user',
                     'title' => 'User Baru Mendaftar',
                     'message' => $user->name . ' mendaftar dan menunggu verifikasi',
@@ -165,8 +169,20 @@ class AuthController extends Controller
                 ]);
             }
 
-            Mail::to(env('ADMIN_NOTIFICATION_EMAIL'))
-                ->send(new \App\Mail\UserVerificationStatus($user, 'pending'));
+            // Kirim email ke admin (TANPA membuat notifikasi)
+            try {
+                if (env('ADMIN_NOTIFICATION_EMAIL')) {
+                    Mail::to(env('ADMIN_NOTIFICATION_EMAIL'))
+                        ->send(new \App\Mail\AdminNotification(
+                            'User Baru Mendaftar',
+                            $user->name . ' (' . $user->email . ') mendaftar dan menunggu verifikasi',
+                            'new_user'
+                        ));
+                }
+            } catch (\Exception $mailError) {
+                // Log error tapi jangan gagalkan registrasi
+                Log::error('Gagal mengirim email notifikasi admin: ' . $mailError->getMessage());
+            }
 
             DB::commit();
 
@@ -176,11 +192,19 @@ class AuthController extends Controller
                     'user' => new UserResource($user)
                 ]
             ], 201);
+
         } catch (Exception $e) {
             DB::rollBack();
+            
+            Log::error('Register Error: ' . $e->getMessage());
+            Log::error('File: ' . $e->getFile());
+            Log::error('Line: ' . $e->getLine());
+            
             return response()->json([
-                'message' => 'Terjadi kesalahan',
-                'error' => $e->getMessage()
+                'message' => 'Terjadi kesalahan saat registrasi',
+                'error' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine()
             ], 500);
         }
     }

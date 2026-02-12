@@ -91,6 +91,7 @@ export const useAuthStore = defineStore("auth", {
 
                 this.success = response.data.message
 
+                // REDIRECT KE WAITING VERIFICATION
                 router.push({ name: 'waiting-verification' })
             } catch (error) {
                 this.error = handleError(error)

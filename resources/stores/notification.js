@@ -25,10 +25,10 @@ export const useNotificationStore = defineStore('notification', {
             }
         },
 
-        async fetchGroupedNotifications() {
+        async fetchGroupedNotifications(filters = {}) {
             this.loading = true
             try {
-                const response = await axios.get('/notifications/grouped')
+                const response = await axios.get('/notifications/grouped', { params: filters })
                 this.groupedNotifications = response.data.data
                 return response.data
             } catch (error) {
