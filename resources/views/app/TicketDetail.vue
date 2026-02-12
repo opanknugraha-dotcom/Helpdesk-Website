@@ -167,6 +167,18 @@ const goBack = () => {
     router.push({ name: 'app.dashboard' })
 }
 
+/**
+ * FUNGSI UNTUK REDIRECT KE DETAIL TIKET DARI NOTIFIKASI
+ * Digunakan di halaman Notifikasi (bukan di halaman ini)
+ * Function ini akan dipanggil dari component Notification
+ */
+const goToTicket = (ticketCode) => {
+    router.push({ 
+        name: 'app.ticket.detail', 
+        params: { code: ticketCode } 
+    })
+}
+
 onMounted(() => {
     fetchTicketDetail()
     feather.replace()

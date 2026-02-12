@@ -13,6 +13,7 @@
             <div class="p-4">
                 <div class="relative">
                     <input type="text" placeholder="Cari tutorial..." v-model="searchQuery"
+                        @input="handleSearch"
                         class="w-full pl-10 pr-4 py-3 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
                     <i data-feather="search" class="w-5 h-5 text-gray-400 absolute left-3 top-3.5"></i>
                 </div>
@@ -37,9 +38,25 @@
             </div>
         </div>
 
+        <!-- Per Page Selector -->
+        <div class="flex justify-end mb-4">
+            <div class="flex items-center gap-2 text-sm text-gray-600">
+                <span>Tampilkan</span>
+                <select 
+                    v-model="perPage"
+                    class="px-2 py-1 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
+                >
+                    <option value="10">10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                </select>
+                <span>data</span>
+            </div>
+        </div>
+
         <!-- Knowledge Grid -->
-        <div v-if="filteredKnowledge.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <div v-for="item in filteredKnowledge" :key="item.id"
+        <div v-if="paginatedKnowledge.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div v-for="item in paginatedKnowledge" :key="item.id"
                 class="bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer overflow-hidden"
                 @click="openDetail(item)">
 
@@ -85,6 +102,31 @@
             <i data-feather="book-open" class="w-16 h-16 text-gray-300 mx-auto mb-4"></i>
             <h3 class="text-lg font-semibold text-gray-800 mb-2">Tidak ada tutorial ditemukan</h3>
             <p class="text-gray-600">Coba ubah kata kunci pencarian atau filter playlist</p>
+        </div>
+
+        <!-- Pagination -->
+        <div v-if="filteredKnowledge.length > perPage" class="mt-8 flex justify-center">
+            <div class="flex items-center gap-2">
+                <button 
+                    @click="currentPage--"
+                    :disabled="currentPage === 1"
+                    class="px-3 py-1 rounded border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    <i data-feather="chevron-left" class="w-4 h-4"></i>
+                </button>
+                
+                <span class="text-sm text-gray-600">
+                    Halaman {{ currentPage }} dari {{ totalPages }}
+                </span>
+                
+                <button 
+                    @click="currentPage++"
+                    :disabled="currentPage === totalPages"
+                    class="px-3 py-1 rounded border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    <i data-feather="chevron-right" class="w-4 h-4"></i>
+                </button>
+            </div>
         </div>
 
         <!-- Detail Modal -->
@@ -159,6 +201,10 @@ const selectedPlaylist = ref(null)
 const selectedItem = ref(null)
 const fileUrl = ref('http://localhost:8000/storage/')
 
+// Pagination
+const currentPage = ref(1)
+const perPage = ref(10)
+
 // Computed properties
 const filteredKnowledge = computed(() => {
     let filtered = knowledge.value
@@ -168,7 +214,7 @@ const filteredKnowledge = computed(() => {
         const query = searchQuery.value.toLowerCase()
         filtered = filtered.filter(item =>
             item.title.toLowerCase().includes(query) ||
-            item.description.toLowerCase().includes(query)
+            (item.description && item.description.toLowerCase().includes(query))
         )
     }
 
@@ -180,20 +226,35 @@ const filteredKnowledge = computed(() => {
     return filtered
 })
 
+const paginatedKnowledge = computed(() => {
+    const start = (currentPage.value - 1) * perPage.value;
+    const end = start + perPage.value;
+    return filteredKnowledge.value.slice(start, end);
+})
+
+const totalPages = computed(() => {
+    return Math.ceil(filteredKnowledge.value.length / perPage.value);
+})
+
 // Methods
 const fetchKnowledge = async () => {
     try {
         const response = await axios.get('/knowledge', {
             params: {
-                search: searchQuery.value,
-                playlist_id: selectedPlaylist.value || 'all'
+                search: searchQuery.value
             }
         })
         knowledge.value = response.data
+        currentPage.value = 1
     } catch (error) {
         console.error('Failed to fetch knowledge:', error)
     }
 }
+
+const handleSearch = debounce(() => {
+    currentPage.value = 1
+    fetchKnowledge()
+}, 300)
 
 const fetchPlaylists = async () => {
     try {
@@ -244,9 +305,17 @@ const closeDetail = () => {
 }
 
 // Watchers
-watch([searchQuery, selectedPlaylist], debounce(() => {
+watch([searchQuery, selectedPlaylist, perPage], () => {
+    currentPage.value = 1
+})
+
+watch(searchQuery, () => {
+    handleSearch()
+})
+
+watch(selectedPlaylist, () => {
     fetchKnowledge()
-}, 300))
+})
 
 // Lifecycle
 onMounted(async () => {
@@ -256,6 +325,12 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.knowledge-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px;
+}
+
 .line-clamp-2 {
     display: -webkit-box;
     -webkit-line-clamp: 2;

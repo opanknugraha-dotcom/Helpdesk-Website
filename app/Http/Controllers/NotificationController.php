@@ -184,12 +184,12 @@ class NotificationController extends Controller
                 ->with(['user', 'sender', 'related'])
                 ->findOrFail($id);
         } else {
+            // FIXED: Added 'user' to the with() method to load receiver data
             $notification = Notification::where('user_id', $user->id)
-                ->with(['sender', 'related'])
+                ->with(['sender', 'related', 'user']) // ✅ FIXED: Added 'user' here
                 ->findOrFail($id);
         }
 
-        // Mark as read
         if (!$notification->read_at) {
             $notification->markAsRead();
         }

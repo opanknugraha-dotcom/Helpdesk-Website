@@ -11,6 +11,8 @@ const loading = ref(false)
 const searchQuery = ref('')
 const typeFilter = ref('')
 const dateFilter = ref('')
+const currentPage = ref(1)
+const perPage = ref(10)
 const pagination = ref({})
 const selectedNotification = ref(null)
 const showDetailModal = ref(false)
@@ -20,6 +22,7 @@ const fetchNotifications = async (page = 1) => {
     try {
         const params = {
             page,
+            per_page: perPage.value,
             search: searchQuery.value,
             type: typeFilter.value,
             date_filter: dateFilter.value
@@ -30,8 +33,10 @@ const fetchNotifications = async (page = 1) => {
         pagination.value = {
             current_page: response.data.data.current_page,
             last_page: response.data.data.last_page,
-            total: response.data.data.total
+            total: response.data.data.total,
+            per_page: response.data.data.per_page
         }
+        currentPage.value = response.data.data.current_page
 
         await nextTick()
         feather.replace()
@@ -49,7 +54,7 @@ const viewNotification = async (notification) => {
         selectedNotification.value = response.data.data
         showDetailModal.value = true
         
-        await fetchNotifications(pagination.value.current_page)
+        await fetchNotifications(currentPage.value)
     } catch (error) {
         console.error('Failed to view notification:', error)
     }
@@ -97,6 +102,12 @@ const openAttachment = (attachment) => {
     window.open(url, '_blank')
 }
 
+// Watchers
+watch([searchQuery, typeFilter, dateFilter, perPage], () => {
+    currentPage.value = 1
+    fetchNotifications()
+})
+
 onMounted(() => {
     fetchNotifications()
     feather.replace()
@@ -123,7 +134,6 @@ watch(showDetailModal, async () => {
                     <label class="block text-sm font-medium text-gray-700 mb-2">Pencarian</label>
                     <input 
                         v-model="searchQuery"
-                        @input="fetchNotifications()"
                         type="text"
                         placeholder="Cari judul, pesan, atau user..."
                         class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
@@ -135,7 +145,6 @@ watch(showDetailModal, async () => {
                     <label class="block text-sm font-medium text-gray-700 mb-2">Tipe Notifikasi</label>
                     <select 
                         v-model="typeFilter"
-                        @change="fetchNotifications()"
                         class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
                     >
                         <option value="">Semua Tipe</option>
@@ -152,7 +161,6 @@ watch(showDetailModal, async () => {
                     <label class="block text-sm font-medium text-gray-700 mb-2">Filter Tanggal</label>
                     <select 
                         v-model="dateFilter"
-                        @change="fetchNotifications()"
                         class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
                     >
                         <option value="">Semua Tanggal</option>
@@ -246,21 +254,40 @@ watch(showDetailModal, async () => {
                 </div>
             </div>
 
-            <!-- Pagination -->
-            <div v-if="pagination.last_page > 1" class="p-4 border-t border-gray-100">
-                <div class="flex justify-center gap-2">
-                    <button 
-                        v-for="page in pagination.last_page"
-                        :key="page"
-                        @click="fetchNotifications(page)"
-                        :class="[
-                            'px-3 py-1 rounded',
-                            pagination.current_page === page 
-                                ? 'bg-blue-600 text-white' 
-                                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                        ]"
+            <!-- Pagination & Per Page -->
+            <div v-if="pagination.last_page > 1" class="p-4 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-2 text-sm text-gray-600">
+                    <span>Tampilkan</span>
+                    <select 
+                        v-model="perPage"
+                        class="px-2 py-1 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
                     >
-                        {{ page }}
+                        <option value="10">10</option>
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                    </select>
+                    <span>data</span>
+                </div>
+                
+                <div class="flex items-center gap-2">
+                    <button 
+                        @click="fetchNotifications(currentPage - 1)"
+                        :disabled="currentPage === 1"
+                        class="px-3 py-1 rounded border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <i data-feather="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    
+                    <span class="text-sm text-gray-600">
+                        Halaman {{ pagination.current_page }} dari {{ pagination.last_page }}
+                    </span>
+                    
+                    <button 
+                        @click="fetchNotifications(currentPage + 1)"
+                        :disabled="currentPage === pagination.last_page"
+                        class="px-3 py-1 rounded border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <i data-feather="chevron-right" class="w-4 h-4"></i>
                     </button>
                 </div>
             </div>

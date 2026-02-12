@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, onUpdated, computed, nextTick } from 'vue';
+import { ref, onMounted, onUpdated, computed, nextTick, watch } from 'vue';
 import { useUserStore } from '@/stores/users';
 import { storeToRefs } from 'pinia';
 import feather from 'feather-icons';
@@ -16,6 +16,10 @@ const selectedUser = ref(null);
 const visiblePasswords = ref({});
 const showNewPassword = ref(false);
 const showEditPassword = ref(false);
+
+// Pagination
+const currentPage = ref(1);
+const perPage = ref(10);
 
 const newUser = ref({
     name: '',
@@ -42,6 +46,7 @@ onUpdated(() => {
     feather.replace();
 });
 
+// Computed untuk filter dan pagination
 const filteredUsers = computed(() => {
     if (!searchQuery.value) return users.value;
     
@@ -49,11 +54,22 @@ const filteredUsers = computed(() => {
     return users.value.filter(user => 
         user.name.toLowerCase().includes(search) ||
         user.email.toLowerCase().includes(search) ||
-        user.phone_number.toLowerCase().includes(search)
+        (user.phone_number && user.phone_number.toLowerCase().includes(search))
     );
 });
 
+const paginatedUsers = computed(() => {
+    const start = (currentPage.value - 1) * perPage.value;
+    const end = start + perPage.value;
+    return filteredUsers.value.slice(start, end);
+});
+
+const totalPages = computed(() => {
+    return Math.ceil(filteredUsers.value.length / perPage.value);
+});
+
 const handleSearch = async () => {
+    currentPage.value = 1;
     await fetchUsers(searchQuery.value);
 };
 
@@ -89,7 +105,14 @@ const handleAddUser = async () => {
     try {
         await userStore.createUser(newUser.value);
         showAddModal.value = false;
-        alert('User berhasil ditambahkan!');
+        await fetchUsers();
+        Swal.fire({
+            icon: 'success',
+            title: 'Berhasil!',
+            text: 'User berhasil ditambahkan',
+            timer: 1500,
+            showConfirmButton: false
+        });
     } catch (err) {
         // Error handled by store
     }
@@ -99,7 +122,14 @@ const handleEditUser = async () => {
     try {
         await userStore.updateUser(editUser.value.id, editUser.value);
         showEditModal.value = false;
-        alert('User berhasil diupdate!');
+        await fetchUsers();
+        Swal.fire({
+            icon: 'success',
+            title: 'Berhasil!',
+            text: 'User berhasil diupdate',
+            timer: 1500,
+            showConfirmButton: false
+        });
     } catch (err) {
         // Error handled by store
     }
@@ -109,9 +139,20 @@ const handleDeleteUser = async () => {
     try {
         await deleteUser(selectedUser.value.id);
         showDeleteModal.value = false;
-        alert('User berhasil dihapus!');
+        await fetchUsers();
+        Swal.fire({
+            icon: 'success',
+            title: 'Berhasil!',
+            text: 'User berhasil dihapus',
+            timer: 1500,
+            showConfirmButton: false
+        });
     } catch (err) {
-        alert('Gagal menghapus user');
+        Swal.fire({
+            icon: 'error',
+            title: 'Gagal!',
+            text: 'Gagal menghapus user'
+        });
     }
 };
 
@@ -129,6 +170,16 @@ const formatDate = (date) => {
     const minutes = String(d.getMinutes()).padStart(2, '0');
     return `${day}-${month}-${year}, ${hours}:${minutes}`;
 };
+
+// Watchers
+watch(searchQuery, () => {
+    currentPage.value = 1;
+    handleSearch();
+});
+
+watch(perPage, () => {
+    currentPage.value = 1;
+});
 </script>
 
 <template>
@@ -144,8 +195,8 @@ const formatDate = (date) => {
             <div class="relative flex-1 max-w-md">
                 <input 
                     v-model="searchQuery"
-                    @input="handleSearch"
-                    type="text" placeholder="Cari nama, email, atau no telepon..."
+                    type="text" 
+                    placeholder="Cari nama, email, atau no telepon..."
                     class="w-full px-4 py-2 pl-10 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                 >
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -195,9 +246,9 @@ const formatDate = (date) => {
                         </tr>
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
-                        <tr v-for="(user, index) in filteredUsers" :key="user.id" class="hover:bg-gray-50">
+                        <tr v-for="(user, index) in paginatedUsers" :key="user.id" class="hover:bg-gray-50">
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                                {{ index + 1 }}
+                                {{ (currentPage - 1) * perPage + index + 1 }}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="flex items-center">
@@ -248,7 +299,7 @@ const formatDate = (date) => {
                                             Hapus
                                         </button>
                                     </div>
-                                        <div class="text-xs text-gray-500 text-center">
+                                    <div class="text-xs text-gray-500 text-center">
                                         Created by
                                         <span class="font-medium">
                                             {{ user.created_by?.name || 'System' }}
@@ -260,7 +311,7 @@ const formatDate = (date) => {
                             </td>
                         </tr>
 
-                        <tr v-if="filteredUsers.length === 0">
+                        <tr v-if="paginatedUsers.length === 0">
                             <td colspan="6" class="px-6 py-12 text-center text-gray-500">
                                 <i data-feather="inbox" class="w-12 h-12 mx-auto mb-4 text-gray-300"></i>
                                 <p>Tidak ada data user</p>
@@ -268,6 +319,44 @@ const formatDate = (date) => {
                         </tr>
                     </tbody>
                 </table>
+            </div>
+            
+            <!-- Pagination & Per Page -->
+            <div v-if="filteredUsers.length > 0" class="p-4 border-t border-gray-200 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-2 text-sm text-gray-600">
+                    <span>Tampilkan</span>
+                    <select 
+                        v-model="perPage"
+                        class="px-2 py-1 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
+                    >
+                        <option value="10">10</option>
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                    </select>
+                    <span>data</span>
+                </div>
+                
+                <div class="flex items-center gap-2">
+                    <button 
+                        @click="currentPage--"
+                        :disabled="currentPage === 1"
+                        class="px-3 py-1 rounded border border-gray-300 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <i data-feather="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    
+                    <span class="text-sm text-gray-600">
+                        Halaman {{ currentPage }} dari {{ totalPages || 1 }}
+                    </span>
+                    
+                    <button 
+                        @click="currentPage++"
+                        :disabled="currentPage === totalPages || totalPages === 0"
+                        class="px-3 py-1 rounded border border-gray-300 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <i data-feather="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -292,7 +381,6 @@ const formatDate = (date) => {
                             class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                             placeholder="Masukkan nama user"
                         >
-                        <p v-if="error?.name" class="mt-1 text-xs text-red-500">{{ error.name.join(', ') }}</p>
                     </div>
 
                     <div>
@@ -305,7 +393,6 @@ const formatDate = (date) => {
                             class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                             placeholder="Masukkan email"
                         >
-                        <p v-if="error?.email" class="mt-1 text-xs text-red-500">{{ error.email.join(', ') }}</p>
                     </div>
 
                     <div>
@@ -318,7 +405,6 @@ const formatDate = (date) => {
                             class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                             placeholder="Masukkan nomor telepon"
                         >
-                        <p v-if="error?.phone_number" class="mt-1 text-xs text-red-500">{{ error.phone_number.join(', ') }}</p>
                     </div>
 
                     <div>
@@ -340,7 +426,6 @@ const formatDate = (date) => {
                                 <i :data-feather="showNewPassword ? 'eye-off' : 'eye'" class="w-4 h-4"></i>
                             </button>
                         </div>
-                        <p v-if="error?.password" class="mt-1 text-xs text-red-500">{{ error.password.join(', ') }}</p>
                     </div>
 
                     <div class="flex gap-3 pt-4">
@@ -383,7 +468,6 @@ const formatDate = (date) => {
                             autocomplete="off"
                             class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                         >
-                        <p v-if="error?.name" class="mt-1 text-xs text-red-500">{{ error.name.join(', ') }}</p>
                     </div>
 
                     <div>
@@ -395,7 +479,6 @@ const formatDate = (date) => {
                             autocomplete="off"
                             class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                         >
-                        <p v-if="error?.email" class="mt-1 text-xs text-red-500">{{ error.email.join(', ') }}</p>
                     </div>
 
                     <div>
@@ -407,7 +490,6 @@ const formatDate = (date) => {
                             autocomplete="off"
                             class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                         >
-                        <p v-if="error?.phone_number" class="mt-1 text-xs text-red-500">{{ error.phone_number.join(', ') }}</p>
                     </div>
 
                     <div>
@@ -429,7 +511,6 @@ const formatDate = (date) => {
                             </button>
                         </div>
                         <p class="mt-1 text-xs text-gray-500">Kosongkan jika tidak ingin mengubah password</p>
-                        <p v-if="error?.password" class="mt-1 text-xs text-red-500">{{ error.password.join(', ') }}</p>
                     </div>
 
                     <div class="flex gap-3 pt-4">
@@ -486,3 +567,18 @@ const formatDate = (date) => {
         </div>
     </div>
 </template>
+
+<style scoped>
+.animate-spin {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+</style>

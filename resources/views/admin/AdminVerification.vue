@@ -1,23 +1,55 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed, watch } from 'vue';
 import axios from '@/plugins/axios';
 import Swal from 'sweetalert2';
 import feather from 'feather-icons';
 
+// Data
 const pendingUsers = ref([]);
 const loading = ref(false);
+const searchQuery = ref('');
+const currentPage = ref(1);
+const perPage = ref(10);
+const paginatedData = ref([]);
 
+// Fetch data
 const fetchPendingUsers = async () => {
     loading.value = true;
     try {
-        const res = await axios.get('/verification/pending');
-        pendingUsers.value = res.data.data;
+        const res = await axios.get('/verification/pending', {
+            params: { search: searchQuery.value }
+        });
+        pendingUsers.value = res.data.data || [];
+        updatePaginatedData();
     } catch (error) {
         console.error("Gagal mengambil data pendaftar", error);
+        pendingUsers.value = [];
     } finally {
         loading.value = false;
     }
 };
+
+// Update paginated data
+const updatePaginatedData = () => {
+    const start = (currentPage.value - 1) * perPage.value;
+    const end = start + perPage.value;
+    paginatedData.value = pendingUsers.value.slice(start, end);
+};
+
+// Watch for changes
+watch([searchQuery], () => {
+    currentPage.value = 1;
+    fetchPendingUsers();
+});
+
+watch([perPage, currentPage], () => {
+    updatePaginatedData();
+});
+
+// Pagination computed
+const totalPages = computed(() => {
+    return Math.ceil(pendingUsers.value.length / perPage.value);
+});
 
 const handleVerify = async (userId, status) => {
     const result = await Swal.fire({
@@ -37,6 +69,7 @@ const handleVerify = async (userId, status) => {
             await axios.post(`/verification/${userId}`, { status });
             
             pendingUsers.value = pendingUsers.value.filter(u => u.id !== userId);
+            updatePaginatedData();
             
             Swal.fire({
                 icon: 'success',
@@ -53,6 +86,15 @@ const handleVerify = async (userId, status) => {
             });
         }
     }
+};
+
+const formatDate = (date) => {
+    if (!date) return '-';
+    return new Date(date).toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric'
+    });
 };
 
 onMounted(() => {
@@ -73,6 +115,20 @@ onMounted(() => {
             </span>
         </div>
         
+        <!-- Search Bar -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-6">
+            <div class="relative">
+                <input 
+                    v-model="searchQuery"
+                    type="text"
+                    placeholder="Cari nama, email, atau no telepon..."
+                    class="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                >
+                <i data-feather="search" class="w-4 h-4 text-gray-400 absolute left-3 top-2.5"></i>
+            </div>
+        </div>
+        
+        <!-- Table -->
         <div class="bg-white shadow-sm rounded-xl border border-gray-200 overflow-hidden">
             <table class="w-full text-left border-collapse">
                 <thead class="bg-gray-50 text-gray-600 text-sm uppercase">
@@ -85,13 +141,11 @@ onMounted(() => {
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
-                    <tr v-for="user in pendingUsers" :key="user.id" class="hover:bg-gray-50 transition">
+                    <tr v-for="user in paginatedData" :key="user.id" class="hover:bg-gray-50 transition">
                         <td class="p-4 font-medium text-gray-900">{{ user.name }}</td>
                         <td class="p-4 text-gray-600">{{ user.email }}</td>
                         <td class="p-4 text-gray-600">{{ user.phone_number }}</td>
-                        <td class="p-4 text-gray-500 text-sm">
-                            {{ new Date(user.created_at).toLocaleDateString('id-ID') }}
-                        </td>
+                        <td class="p-4 text-gray-500 text-sm">{{ formatDate(user.created_at) }}</td>
                         <td class="p-4 flex justify-center gap-3">
                             <button @click="handleVerify(user.id, 'approved')" 
                                 class="bg-blue-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition shadow-sm flex items-center gap-2">
@@ -110,7 +164,7 @@ onMounted(() => {
                         <td colspan="5" class="p-10 text-center text-gray-400">Menyinkronkan data...</td>
                     </tr>
 
-                    <tr v-else-if="pendingUsers.length === 0">
+                    <tr v-else-if="paginatedData.length === 0">
                         <td colspan="5" class="p-10 text-center">
                             <i data-feather="inbox" class="w-12 h-12 mx-auto mb-4 text-gray-300"></i>
                             <p class="text-gray-500 italic">Belum ada permintaan akun baru.</p>
@@ -118,6 +172,44 @@ onMounted(() => {
                     </tr>
                 </tbody>
             </table>
+            
+            <!-- Pagination & Per Page -->
+            <div v-if="pendingUsers.length > 0" class="p-4 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-2 text-sm text-gray-600">
+                    <span>Tampilkan</span>
+                    <select 
+                        v-model="perPage"
+                        class="px-2 py-1 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
+                    >
+                        <option value="10">10</option>
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                    </select>
+                    <span>data</span>
+                </div>
+                
+                <div class="flex items-center gap-2">
+                    <button 
+                        @click="currentPage--"
+                        :disabled="currentPage === 1"
+                        class="px-3 py-1 rounded border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <i data-feather="chevron-left" class="w-4 h-4"></i>
+                    </button>
+                    
+                    <span class="text-sm text-gray-600">
+                        Halaman {{ currentPage }} dari {{ totalPages || 1 }}
+                    </span>
+                    
+                    <button 
+                        @click="currentPage++"
+                        :disabled="currentPage === totalPages || totalPages === 0"
+                        class="px-3 py-1 rounded border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <i data-feather="chevron-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 </template>
