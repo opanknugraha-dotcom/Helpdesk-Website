@@ -16,7 +16,7 @@
         </div>
         
         <div class="message-box">
-            <p>{{ $notificationMessage }}</p> {{-- GANTI DARI $message JADI $notificationMessage --}}
+            <p>{{ $notificationMessage }}</p>
         </div>
 
         <p>Silakan login ke dashboard admin untuk melihat detail lebih lanjut.</p>

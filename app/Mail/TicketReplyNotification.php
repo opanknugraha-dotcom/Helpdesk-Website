@@ -19,17 +19,12 @@ class TicketReplyNotification extends Mailable
         $this->ticket = $ticket;
         $this->reply = $reply;
         $this->adminName = $adminName;
-        
-        // NOTIFIKASI DIPINDAHKAN KE CONTROLLER
-        // Agar tidak double notifikasi
     }
 
     public function build()
     {
         $email = $this->subject('Balasan Baru untuk Tiket #' . $this->ticket->code)
-                    ->view('admin.emails.ticket_reply');
-
-        // Attach files jika ada
+            ->view('admin.emails.ticket_reply');
         if ($this->reply->attachments && $this->reply->attachments->count() > 0) {
             foreach ($this->reply->attachments as $attachment) {
                 $filePath = storage_path('app/public/' . $attachment->file_path);

@@ -17,8 +17,8 @@ class TicketReplyResource extends JsonResource
                 'name' => $this->user?->name ?? 'User',
             ],
             'content' => $this->content,
-            'attachments' => $this->whenLoaded('attachments', function() {
-                return $this->attachments->map(function($file) {
+            'attachments' => $this->whenLoaded('attachments', function () {
+                return $this->attachments->map(function ($file) {
                     return [
                         'id' => $file->id,
                         'file_name' => $file->file_name,

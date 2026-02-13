@@ -15,7 +15,6 @@ class TicketReply extends Model
         'content',
     ];
 
-    // Perhatikan: Penulisan 'protected' tidak boleh tercampur dengan 'public'
     protected $with = ['user', 'attachments'];
 
     public function ticket()

@@ -12,16 +12,15 @@ class UserVerificationStatus extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public $user, public $status) 
+    public function __construct(public $user, public $status)
     {
-        // NOTIFIKASI DIPINDAHKAN KE CONTROLLER
-        // Agar tidak double notifikasi
+        //
     }
 
     public function envelope(): Envelope
     {
-        $subject = $this->status === 'approved' 
-            ? 'Selamat! Akun Anda Telah Diverifikasi' 
+        $subject = $this->status === 'approved'
+            ? 'Selamat! Akun Anda Telah Diverifikasi'
             : 'Mohon Maaf, Registrasi Anda Ditolak';
 
         return new Envelope(subject: $subject);

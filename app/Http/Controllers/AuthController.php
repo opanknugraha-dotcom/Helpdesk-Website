@@ -36,9 +36,9 @@ class AuthController extends Controller
 
             /** @var \App\Models\User $user */
             $user = Auth::user();
-            
+
             $loginType = $request->input('login_type');
-            
+
             if ($loginType === 'user' && $user->role === 'admin') {
                 Auth::logout();
                 return response()->json([
@@ -46,7 +46,7 @@ class AuthController extends Controller
                     'data' => null
                 ], 403);
             }
-            
+
             if ($loginType === 'admin' && $user->role === 'user') {
                 Auth::logout();
                 return response()->json([
@@ -54,7 +54,7 @@ class AuthController extends Controller
                     'data' => null
                 ], 403);
             }
-            
+
             if ($user->role === 'user') {
                 if ($user->status === 'pending') {
                     Auth::logout();
@@ -63,7 +63,7 @@ class AuthController extends Controller
                         'data' => null
                     ], 403);
                 }
-                
+
                 if ($user->status === 'rejected') {
                     Auth::logout();
                     return response()->json([
@@ -127,7 +127,6 @@ class AuthController extends Controller
                 'message' => 'Logout berhasil',
                 'data' => null
             ], 200);
-
         } catch (Exception $e) {
             return response()->json([
                 'message' => 'Terjadi kesalahan',
@@ -176,7 +175,7 @@ class AuthController extends Controller
             try {
                 if (config('mail.admin_notification_email')) {
                     $adminEmail = config('mail.admin_notification_email');
-                    
+
                     Mail::mailer('smtp')
                         ->send(
                             (new \App\Mail\AdminNotification(
@@ -184,10 +183,10 @@ class AuthController extends Controller
                                 $user->name . ' (' . $user->email . ') mendaftar dan menunggu verifikasi',
                                 'new_user'
                             ))->from(config('mail.from.address'), config('mail.from.name'))
-                            ->to($adminEmail)
-                            ->replyTo($user->email, $user->name)
+                                ->to($adminEmail)
+                                ->replyTo($user->email, $user->name)
                         );
-                        
+
                     Log::info("✓ Email notifikasi user baru berhasil dikirim ke: " . $adminEmail);
                 }
             } catch (\Exception $mailError) {
@@ -199,18 +198,17 @@ class AuthController extends Controller
             return response()->json([
                 'message' => 'Registrasi berhasil. Silakan tunggu verifikasi dari admin.',
                 'data' => [
-                    'token' => $token,  // TAMBAHKAN TOKEN!
+                    'token' => $token, 
                     'user' => new UserResource($user)
                 ]
             ], 201);
-
         } catch (Exception $e) {
             DB::rollBack();
-            
+
             Log::error('Register Error: ' . $e->getMessage());
             Log::error('File: ' . $e->getFile());
             Log::error('Line: ' . $e->getLine());
-            
+
             return response()->json([
                 'message' => 'Terjadi kesalahan saat registrasi',
                 'error' => $e->getMessage()
@@ -290,7 +288,7 @@ class AuthController extends Controller
     public function checkVerificationStatus()
     {
         $user = Auth::user();
-        
+
         return response()->json([
             'message' => 'Success',
             'data' => [

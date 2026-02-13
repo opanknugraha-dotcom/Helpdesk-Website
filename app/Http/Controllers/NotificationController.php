@@ -14,12 +14,9 @@ class NotificationController extends Controller
         $user = Auth::user();
         $query = Notification::with(['related', 'sender', 'user']);
 
-        // Untuk admin: HANYA TAMPILKAN NOTIFIKASI UNTUK ADMIN (user_id = admin.id)
-        // TIDAK MENAMPILKAN NOTIFIKASI YANG DIKIRIM KE USER
         if ($user->role === 'admin') {
-            $query->where('user_id', $user->id); // HANYA notifikasi yang ditujukan ke admin ini
+            $query->where('user_id', $user->id); 
         } else {
-            // User hanya lihat miliknya
             $query->where('user_id', $user->id);
         }
 
@@ -84,9 +81,9 @@ class NotificationController extends Controller
         
         // Filter berdasarkan role
         if ($user->role === 'admin') {
-            $query->where('user_id', $user->id); // HANYA notifikasi untuk admin ini
+            $query->where('user_id', $user->id); 
         } else {
-            $query->where('user_id', $user->id); // HANYA notifikasi untuk user ini
+            $query->where('user_id', $user->id); 
         }
 
         // Apply filters
@@ -124,7 +121,6 @@ class NotificationController extends Controller
             }
         }
 
-        // Group by related_type + related_id + type
         $grouped = $query->selectRaw('
                 related_type,
                 related_id,
@@ -184,9 +180,8 @@ class NotificationController extends Controller
                 ->with(['user', 'sender', 'related'])
                 ->findOrFail($id);
         } else {
-            // FIXED: Added 'user' to the with() method to load receiver data
             $notification = Notification::where('user_id', $user->id)
-                ->with(['sender', 'related', 'user']) // ✅ FIXED: Added 'user' here
+                ->with(['sender', 'related', 'user']) 
                 ->findOrFail($id);
         }
 

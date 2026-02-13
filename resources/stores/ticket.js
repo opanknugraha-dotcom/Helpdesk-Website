@@ -54,7 +54,6 @@ export const useTicketStore = defineStore('ticket', {
         console.error('Store update error:', e.response?.data || e.message)
         this.error = e.response?.data?.message || e.message
         
-        // Tampilkan error spesifik dari backend
         if (e.response?.data?.error) {
           throw new Error(e.response.data.message + ': ' + e.response.data.error)
         }
@@ -103,7 +102,6 @@ export const useTicketStore = defineStore('ticket', {
         } else {
           res = await axiosInstance.post('/ticket', data)
         }
-        // SUDAH DIHAPUS: this.success = res.data.message
         return res.data.data
       } catch (e) {
         this.error = e.response?.data?.errors || { message: e.response?.data?.message || e.message }

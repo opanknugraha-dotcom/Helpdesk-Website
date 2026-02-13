@@ -47,8 +47,6 @@ export const useProfileStore = defineStore("profile", {
                 
                 this.success = response.data.message;
                 this.profile = response.data.data;
-                
-                // Update user in auth store
                 const authStore = useAuthStore();
                 authStore.user = response.data.data;
                 

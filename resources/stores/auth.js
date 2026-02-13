@@ -54,10 +54,8 @@ export const useAuthStore = defineStore("auth", {
                         this.error = error.response.data.message || 'Terjadi kesalahan'
                     }
                 } else if (error.request) {
-                    // Request dibuat tapi tidak ada response
                     this.error = 'Tidak dapat terhubung ke server'
                 } else {
-                    // Error lainnya
                     this.error = error.message || 'Terjadi kesalahan'
                 }
             } finally {
@@ -89,15 +87,12 @@ export const useAuthStore = defineStore("auth", {
             try {
                 const response = await axios.post('/register', formData)
                 
-                // SIMPAN TOKEN!
                 const token = response.data.data.token
                 sessionStorage.setItem('token', token)
                 
-                // SIMPAN USER DATA
                 this.user = response.data.data.user
                 this.success = response.data.message
 
-                // Redirect ke waiting verification
                 router.push({ name: 'waiting-verification' })
             } catch (error) {
                 this.error = handleError(error)
@@ -125,7 +120,6 @@ export const useAuthStore = defineStore("auth", {
             }
         },
 
-        // Method untuk clear error
         clearError() {
             this.error = null
         }

@@ -24,12 +24,11 @@ class TicketResource extends JsonResource
                 'id' => $this->completedBy->id,
                 'name' => $this->completedBy->name,
             ] : null,
-            
-            // FIX: Cek null sebelum collection
-            'ticket_replies' => $this->whenLoaded('ticketReplies', function() {
+
+            'ticket_replies' => $this->whenLoaded('ticketReplies', function () {
                 return $this->ticketReplies ? TicketReplyResource::collection($this->ticketReplies) : [];
             }),
-            
+
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
             'completed_at' => $this->completed_at?->toISOString(),

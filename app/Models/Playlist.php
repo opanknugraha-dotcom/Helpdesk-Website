@@ -4,10 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class Playlist extends Model {
+class Playlist extends Model
+{
     protected $fillable = ['name'];
 
-    public function knowledges() {
+    public function knowledges()
+    {
         return $this->hasMany(Knowledge::class);
     }
 }

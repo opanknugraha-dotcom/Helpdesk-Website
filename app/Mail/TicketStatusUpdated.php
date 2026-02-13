@@ -12,10 +12,9 @@ class TicketStatusUpdated extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public $ticket) 
+    public function __construct(public $ticket)
     {
-        // NOTIFIKASI DIPINDAHKAN KE CONTROLLER
-        // Agar tidak double notifikasi
+        //
     }
 
     public function envelope(): Envelope

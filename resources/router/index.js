@@ -37,9 +37,6 @@ import AppKnowledgeList from '@/views/app/KnowledgeList.vue'
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    // ======================
-    // LANDING PAGE
-    // ======================
     {
       path: '/landing',
       name: 'landing',
@@ -47,9 +44,6 @@ const router = createRouter({
       meta: { title: 'Welcome to TickTrack' }
     },
 
-    // ======================
-    // APP USER AREA
-    // ======================
     {
       path: '/',
       component: App,
@@ -94,9 +88,7 @@ const router = createRouter({
       ],
     },
 
-    // ======================
     // ADMIN AREA
-    // ======================
     {
       path: '/admin',
       component: Admin,
@@ -180,9 +172,7 @@ const router = createRouter({
       ],
     },
 
-    // ======================
     // AUTH AREA
-    // ======================
     {
       path: '/auth',
       component: Auth,
@@ -210,43 +200,34 @@ const router = createRouter({
   ],
 })
 
-// AUTH GUARD - FIXED VERSION
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
 
-  // Allow landing page without auth
   if (to.name === 'landing') return next()
   
-  // Allow auth routes (login, register, waiting-verification) without auth
   if (!to.meta.requiresAuth) return next()
   
-  // Redirect to landing if no token
   if (!authStore.token) return next({ name: 'landing' })
 
   try {
-    // Load user data jika belum ada
     if (!authStore.user) {
       await authStore.checkAuth()
     }
     
     const role = authStore.user?.role
 
-    // Jika tidak ada role, redirect ke landing
     if (!role) {
       return next({ name: 'landing' })
     }
 
-    // ADMIN trying to access USER routes
     if (to.meta.role === 'user' && role === 'admin') {
       return next({ name: 'admin.dashboard' })
     }
 
-    // USER trying to access ADMIN routes
     if (to.meta.role === 'admin' && role === 'user') {
       return next({ name: 'app.dashboard' })
     }
 
-    // Allow navigation
     next()
     
   } catch (error) {

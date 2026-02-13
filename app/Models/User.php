@@ -23,7 +23,7 @@ class User extends Authenticatable
         'created_by',
     ];
 
-    
+
     /**
      * The attributes that should be hidden for serialization.
      *
@@ -34,7 +34,6 @@ class User extends Authenticatable
         'remember_token',
     ];
 
-    // Relasi untuk mengambil data admin yang membuat user ini
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');
@@ -58,22 +57,17 @@ class User extends Authenticatable
         return $this->hasMany(TicketReply::class);
     }
 
-    // Relasi untuk users yang dibuat oleh admin ini
     public function createdUsers()
     {
         return $this->hasMany(User::class, 'created_by');
     }
-    
-    /**
-     * Get avatar URL
-     */
+
     public function getAvatarUrlAttribute()
     {
         if ($this->avatar) {
             return url('storage/avatars/' . $this->avatar);
         }
-        
-        // Default avatar using UI Avatars
+
         return 'https://ui-avatars.com/api/?name=' . urlencode($this->name) . '&background=3B82F6&color=fff';
     }
 }
