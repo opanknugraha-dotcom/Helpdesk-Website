@@ -5,7 +5,7 @@ import { useAuthStore } from '@/stores/auth'
 import { storeToRefs } from 'pinia'
 import feather from 'feather-icons'
 import { useRouter } from 'vue-router'
-import Swal from 'sweetalert2' // Import SweetAlert2
+import Swal from 'sweetalert2'
 
 const profileStore = useProfileStore()
 const authStore = useAuthStore()
@@ -19,13 +19,13 @@ const showChangePasswordModal = ref(false)
 // Fitur Show/Hide Password
 const showPassword = ref(false)
 const showPasswordConfirm = ref(false)
-const showRealPassword = ref(false) // Untuk password asli di biodata
+const showRealPassword = ref(false)
 
 const editForm = ref({
     name: '',
     email: '',
     phone_number: '',
-    avatar: null, // Untuk menampung file avatar baru
+    avatar: null,
 })
 
 const passwordForm = ref({
@@ -34,7 +34,7 @@ const passwordForm = ref({
 })
 
 const avatarPreview = ref(null)
-const removeAvatar = ref(false) // Flag untuk tandai avatar dihapus
+const removeAvatar = ref(false)
 
 // Computed untuk cek apakah user punya avatar asli (bukan default/inisial)
 const hasRealAvatar = computed(() => {
@@ -94,7 +94,7 @@ const handleAvatarChange = (event) => {
         removeAvatar.value = false
         const reader = new FileReader()
         reader.onload = (e) => {
-            avatarPreview.value = e.target.result 
+            avatarPreview.value = e.target.result
         }
         reader.readAsDataURL(file)
     }
@@ -107,7 +107,6 @@ const handleRemoveAvatar = () => {
     setTimeout(() => feather.replace(), 0)
 }
 
-// LOGIKA SIMPAN PERUBAHAN PROFIL DENGAN SWEETALERT
 const handleUpdateProfile = async () => {
     const result = await Swal.fire({
         title: 'Konfirmasi',
@@ -128,14 +127,14 @@ const handleUpdateProfile = async () => {
                 phone_number: editForm.value.phone_number,
                 avatar: editForm.value.avatar
             }
-            
+
             // Hanya tambahkan remove_avatar jika benar-benar ingin hapus
             if (removeAvatar.value) {
                 payload.remove_avatar = '1'
             }
-            
+
             await updateProfile(payload)
-            
+
             await Swal.fire({
                 title: 'Berhasil!',
                 text: 'Profil dan Avatar Anda telah diperbarui.',
@@ -158,7 +157,6 @@ const handleUpdateProfile = async () => {
     }
 }
 
-// LOGIKA UBAH PASSWORD DENGAN SWEETALERT
 const handleChangePassword = async () => {
     const result = await Swal.fire({
         title: 'Ubah Password?',
@@ -190,7 +188,7 @@ const handleChangePassword = async () => {
 
             showChangePasswordModal.value = false
             await fetchProfile() // Refresh untuk mendapatkan password_asli terbaru
-        } catch (e) { 
+        } catch (e) {
             Swal.fire({
                 title: 'Kesalahan!',
                 text: 'Konfirmasi password tidak cocok atau data tidak valid.',
@@ -214,31 +212,58 @@ onMounted(async () => {
 
 <template>
     <div class="max-w-4xl mx-auto p-4">
-        <button @click="goBack" class="mb-6 flex items-center text-gray-600 hover:text-blue-600 transition-colors font-medium">
+        <button
+            @click="goBack"
+            class="mb-6 flex items-center text-gray-600 hover:text-blue-600 transition-colors font-medium"
+        >
             <i data-feather="arrow-left" class="w-4 h-4 mr-2"></i>
             Kembali ke Dashboard
         </button>
 
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div
+            class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden"
+        >
             <div class="h-32 bg-gradient-to-r from-blue-500 to-blue-600"></div>
             <div class="px-8 pb-8">
-                <div class="flex flex-col sm:flex-row items-center sm:items-end -mt-16 sm:-mt-12">
+                <div
+                    class="flex flex-col sm:flex-row items-center sm:items-end -mt-16 sm:-mt-12"
+                >
                     <div class="relative">
-                        <img :src="currentAvatar" :alt="profile?.name"
-                            class="w-32 h-32 rounded-full border-4 border-white shadow-lg object-cover">
+                        <img
+                            :src="currentAvatar"
+                            :alt="profile?.name"
+                            class="w-32 h-32 rounded-full border-4 border-white shadow-lg object-cover"
+                        />
                     </div>
-                    <div class="mt-4 sm:mt-0 sm:ml-6 text-center sm:text-left flex-1">
-                        <h1 class="text-2xl font-bold text-gray-900">{{ profile?.name }}</h1>
+                    <div
+                        class="mt-4 sm:mt-0 sm:ml-6 text-center sm:text-left flex-1"
+                    >
+                        <h1 class="text-2xl font-bold text-gray-900">
+                            {{ profile?.name }}
+                        </h1>
                         <p class="text-gray-600">{{ profile?.email }}</p>
                         <div class="mt-2">
-                            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium"
-                                :class="profile?.role === 'admin' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800'">
-                                {{ profile?.role === 'admin' ? 'Administrator' : 'User' }}
+                            <span
+                                class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium"
+                                :class="
+                                    profile?.role === 'admin'
+                                        ? 'bg-purple-100 text-purple-800'
+                                        : 'bg-blue-100 text-blue-800'
+                                "
+                            >
+                                {{
+                                    profile?.role === "admin"
+                                        ? "Administrator"
+                                        : "User"
+                                }}
                             </span>
                         </div>
                     </div>
                     <div class="mt-4 sm:mt-0 flex gap-2">
-                        <button @click="openEditModal" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                        <button
+                            @click="openEditModal"
+                            class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                        >
                             Edit Profile
                         </button>
                     </div>
@@ -246,59 +271,115 @@ onMounted(async () => {
             </div>
         </div>
 
-        <div class="mt-6 bg-white rounded-xl shadow-sm border border-gray-100 p-6">
-            <h2 class="text-lg font-semibold text-gray-900 mb-6">Informasi Personal</h2>
+        <div
+            class="mt-6 bg-white rounded-xl shadow-sm border border-gray-100 p-6"
+        >
+            <h2 class="text-lg font-semibold text-gray-900 mb-6">
+                Informasi Personal
+            </h2>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label class="block text-sm font-medium text-gray-500 mb-1">Nama Lengkap</label>
+                    <label class="block text-sm font-medium text-gray-500 mb-1"
+                        >Nama Lengkap</label
+                    >
                     <p class="text-gray-900 font-medium">{{ profile?.name }}</p>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-500 mb-1">Email</label>
-                    <p class="text-gray-900 font-medium">{{ profile?.email }}</p>
+                    <label class="block text-sm font-medium text-gray-500 mb-1"
+                        >Email</label
+                    >
+                    <p class="text-gray-900 font-medium">
+                        {{ profile?.email }}
+                    </p>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-500 mb-1">Nomor Telepon</label>
-                    <p class="text-gray-900 font-medium">{{ profile?.phone_number }}</p>
+                    <label class="block text-sm font-medium text-gray-500 mb-1"
+                        >Nomor Telepon</label
+                    >
+                    <p class="text-gray-900 font-medium">
+                        {{ profile?.phone_number }}
+                    </p>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-500 mb-1">Password Asli</label>
+                    <label class="block text-sm font-medium text-gray-500 mb-1"
+                        >Password Asli</label
+                    >
                     <div class="flex items-center space-x-2">
                         <p class="text-gray-900 font-medium">
-                            {{ showRealPassword ? (profile?.password_asli || 'Data Kosong') : '••••••••' }}
+                            {{
+                                showRealPassword
+                                    ? profile?.password_asli || "Data Kosong"
+                                    : "••••••••"
+                            }}
                         </p>
-                        <button @click="showRealPassword = !showRealPassword; setTimeout(() => feather.replace(), 0)" class="text-gray-400 hover:text-blue-600">
-                            <i :data-feather="!showRealPassword ? 'eye' : 'eye-off'" class="w-4 h-4"></i>
+                        <button
+                            @click="
+                                showRealPassword = !showRealPassword;
+                                setTimeout(() => feather.replace(), 0);
+                            "
+                            class="text-gray-400 hover:text-blue-600"
+                        >
+                            <i
+                                :data-feather="
+                                    !showRealPassword ? 'eye' : 'eye-off'
+                                "
+                                class="w-4 h-4"
+                            ></i>
                         </button>
                     </div>
                 </div>
             </div>
 
             <div class="mt-6 pt-6 border-t border-gray-100">
-                <button @click="openChangePasswordModal" class="text-blue-600 hover:text-blue-700 font-medium flex items-center">
+                <button
+                    @click="openChangePasswordModal"
+                    class="text-blue-600 hover:text-blue-700 font-medium flex items-center"
+                >
                     <i data-feather="lock" class="w-4 h-4 mr-2"></i>
                     Ubah Password
                 </button>
             </div>
         </div>
 
-        <div v-if="showEditModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div
+            v-if="showEditModal"
+            class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+        >
             <div class="bg-white rounded-xl p-6 max-w-md w-full shadow-xl">
-                 <div class="flex items-center justify-between mb-6">
-                    <h3 class="text-lg font-bold text-gray-900">Edit Profile</h3>
-                    <button @click="closeEditModal" class="text-gray-400 hover:text-gray-600">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg font-bold text-gray-900">
+                        Edit Profile
+                    </h3>
+                    <button
+                        @click="closeEditModal"
+                        class="text-gray-400 hover:text-gray-600"
+                    >
                         <i data-feather="x" class="w-5 h-5"></i>
                     </button>
                 </div>
                 <form @submit.prevent="handleUpdateProfile" class="space-y-4">
                     <div class="flex flex-col items-center mb-4">
                         <div class="relative group">
-                            <img :src="currentAvatar" class="w-24 h-24 rounded-full border-2 border-gray-200 object-cover">
-                            <label for="modal-avatar" class="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                                <i data-feather="camera" class="w-6 h-6 text-white"></i>
+                            <img
+                                :src="currentAvatar"
+                                class="w-24 h-24 rounded-full border-2 border-gray-200 object-cover"
+                            />
+                            <label
+                                for="modal-avatar"
+                                class="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                            >
+                                <i
+                                    data-feather="camera"
+                                    class="w-6 h-6 text-white"
+                                ></i>
                             </label>
-                            <button 
-                                v-if="(avatarPreview || (profile?.avatar_url && profile.avatar_url !== '')) && !removeAvatar"
+                            <button
+                                v-if="
+                                    (avatarPreview ||
+                                        (profile?.avatar_url &&
+                                            profile.avatar_url !== '')) &&
+                                    !removeAvatar
+                                "
                                 type="button"
                                 @click="handleRemoveAvatar"
                                 class="absolute -top-1 -right-1 w-6 h-6 bg-gray-700 hover:bg-gray-800 text-white rounded-full flex items-center justify-center shadow-lg transition-all hover:scale-110"
@@ -306,65 +387,165 @@ onMounted(async () => {
                                 <i data-feather="x" class="w-3.5 h-3.5"></i>
                             </button>
                         </div>
-                        <input type="file" id="modal-avatar" class="hidden" accept="image/*" @change="handleAvatarChange">
-                        <p class="text-xs text-gray-500 mt-2">Klik gambar untuk ubah avatar</p>
+                        <input
+                            type="file"
+                            id="modal-avatar"
+                            class="hidden"
+                            accept="image/*"
+                            @change="handleAvatarChange"
+                        />
+                        <p class="text-xs text-gray-500 mt-2">
+                            Klik gambar untuk ubah avatar
+                        </p>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap</label>
-                        <input v-model="editForm.name" type="text" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                        <label
+                            class="block text-sm font-medium text-gray-700 mb-1"
+                            >Nama Lengkap</label
+                        >
+                        <input
+                            v-model="editForm.name"
+                            type="text"
+                            required
+                            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                        />
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                        <input v-model="editForm.email" type="email" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                        <label
+                            class="block text-sm font-medium text-gray-700 mb-1"
+                            >Email</label
+                        >
+                        <input
+                            v-model="editForm.email"
+                            type="email"
+                            required
+                            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                        />
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Nomor Telepon</label>
-                        <input v-model="editForm.phone_number" type="tel" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                        <label
+                            class="block text-sm font-medium text-gray-700 mb-1"
+                            >Nomor Telepon</label
+                        >
+                        <input
+                            v-model="editForm.phone_number"
+                            type="tel"
+                            required
+                            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                        />
                     </div>
                     <div class="flex gap-3 mt-8">
-                        <button type="submit" :disabled="loading" class="flex-1 bg-blue-600 text-white py-2 rounded-lg font-medium">
-                            {{ loading ? 'Menyimpan...' : 'Simpan Perubahan' }}
+                        <button
+                            type="submit"
+                            :disabled="loading"
+                            class="flex-1 bg-blue-600 text-white py-2 rounded-lg font-medium"
+                        >
+                            {{ loading ? "Menyimpan..." : "Simpan Perubahan" }}
                         </button>
-                        <button type="button" @click="closeEditModal" class="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg font-medium">Batal</button>
+                        <button
+                            type="button"
+                            @click="closeEditModal"
+                            class="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg font-medium"
+                        >
+                            Batal
+                        </button>
                     </div>
                 </form>
             </div>
         </div>
 
-        <div v-if="showChangePasswordModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div
+            v-if="showChangePasswordModal"
+            class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+        >
             <div class="bg-white rounded-xl p-6 max-w-md w-full shadow-xl">
                 <div class="flex items-center justify-between mb-6">
-                    <h3 class="text-lg font-bold text-gray-900">Ubah Password</h3>
-                    <button @click="closeChangePasswordModal" class="text-gray-400 hover:text-gray-600">
+                    <h3 class="text-lg font-bold text-gray-900">
+                        Ubah Password
+                    </h3>
+                    <button
+                        @click="closeChangePasswordModal"
+                        class="text-gray-400 hover:text-gray-600"
+                    >
                         <i data-feather="x" class="w-5 h-5"></i>
                     </button>
                 </div>
                 <form @submit.prevent="handleChangePassword" class="space-y-4">
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Password Baru</label>
+                        <label
+                            class="block text-sm font-medium text-gray-700 mb-1"
+                            >Password Baru</label
+                        >
                         <div class="relative">
-                            <input :type="showPassword ? 'text' : 'password'" v-model="passwordForm.password" required minlength="6"
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                            <button type="button" @click="showPassword = !showPassword; setTimeout(() => feather.replace(), 0)" class="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600">
-                                <i :data-feather="!showPassword ? 'eye' : 'eye-off'" class="w-5 h-5"></i>
+                            <input
+                                :type="showPassword ? 'text' : 'password'"
+                                v-model="passwordForm.password"
+                                required
+                                minlength="6"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                            />
+                            <button
+                                type="button"
+                                @click="
+                                    showPassword = !showPassword;
+                                    setTimeout(() => feather.replace(), 0);
+                                "
+                                class="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600"
+                            >
+                                <i
+                                    :data-feather="
+                                        !showPassword ? 'eye' : 'eye-off'
+                                    "
+                                    class="w-5 h-5"
+                                ></i>
                             </button>
                         </div>
                     </div>
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Konfirmasi Password</label>
+                        <label
+                            class="block text-sm font-medium text-gray-700 mb-1"
+                            >Konfirmasi Password</label
+                        >
                         <div class="relative">
-                            <input :type="showPasswordConfirm ? 'text' : 'password'" v-model="passwordForm.password_confirmation" required minlength="6"
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
-                            <button type="button" @click="showPasswordConfirm = !showPasswordConfirm; setTimeout(() => feather.replace(), 0)" class="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600">
-                                <i :data-feather="!showPasswordConfirm ? 'eye' : 'eye-off'" class="w-5 h-5"></i>
+                            <input
+                                :type="
+                                    showPasswordConfirm ? 'text' : 'password'
+                                "
+                                v-model="passwordForm.password_confirmation"
+                                required
+                                minlength="6"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                            />
+                            <button
+                                type="button"
+                                @click="
+                                    showPasswordConfirm = !showPasswordConfirm;
+                                    setTimeout(() => feather.replace(), 0);
+                                "
+                                class="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600"
+                            >
+                                <i
+                                    :data-feather="
+                                        !showPasswordConfirm ? 'eye' : 'eye-off'
+                                    "
+                                    class="w-5 h-5"
+                                ></i>
                             </button>
                         </div>
                     </div>
                     <div class="flex gap-3 mt-8">
-                        <button type="submit" :disabled="loading" class="flex-1 bg-blue-600 text-white py-2 rounded-lg font-medium">
+                        <button
+                            type="submit"
+                            :disabled="loading"
+                            class="flex-1 bg-blue-600 text-white py-2 rounded-lg font-medium"
+                        >
                             Update Password
                         </button>
-                        <button type="button" @click="closeChangePasswordModal" class="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg font-medium">
+                        <button
+                            type="button"
+                            @click="closeChangePasswordModal"
+                            class="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg font-medium"
+                        >
                             Batal
                         </button>
                     </div>

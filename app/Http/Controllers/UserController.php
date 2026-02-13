@@ -14,12 +14,12 @@ class UserController extends Controller
     public function index(Request $request)
     {
         try {
-            // Filter hanya user dengan role 'user' DAN status 'approved'
+            // Filter hanya user dengan role 'user' dan status 'approved'
             $query = User::with('creator')
                 ->where('role', 'user')
-                ->where('status', 'approved'); // TAMBAHKAN INI
+                ->where('status', 'approved');
 
-            // Search functionality
+            // Search
             if ($request->has('search') && $request->search != '') {
                 $search = $request->search;
                 $query->where(function ($q) use ($search) {
@@ -34,24 +34,24 @@ class UserController extends Controller
             return response()->json([
                 'message' => 'Data users berhasil diambil',
                 'data' => $users->map(function ($user) {
-                return [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'phone_number' => $user->phone_number,
-                    'password_asli' => $user->password_asli,
-                    'role' => $user->role,
-                    'status' => $user->status,
-                    'created_at' => $user->created_at,
-                    'updated_at' => $user->updated_at,
-                    'created_by' => $user->creator
-                        ? [
-                            'id' => $user->creator->id,
-                            'name' => $user->creator->name,
-                        ]
-                        : null,
-                ];
-            })
+                    return [
+                        'id' => $user->id,
+                        'name' => $user->name,
+                        'email' => $user->email,
+                        'phone_number' => $user->phone_number,
+                        'password_asli' => $user->password_asli,
+                        'role' => $user->role,
+                        'status' => $user->status,
+                        'created_at' => $user->created_at,
+                        'updated_at' => $user->updated_at,
+                        'created_by' => $user->creator
+                            ? [
+                                'id' => $user->creator->id,
+                                'name' => $user->creator->name,
+                            ]
+                            : null,
+                    ];
+                })
             ], 200);
         } catch (Exception $e) {
             return response()->json([
@@ -83,10 +83,10 @@ class UserController extends Controller
             $user->email = $request->email;
             $user->phone_number = $request->phone_number;
             $user->password = Hash::make($request->password);
-            $user->password_asli = $request->password; 
+            $user->password_asli = $request->password;
             $user->role = 'user';
-            $user->status = 'approved'; // User dibuat admin langsung approved
-            $user->created_by = Auth::id(); 
+            $user->status = 'approved';
+            $user->created_by = Auth::id();
             $user->save();
 
             return response()->json([
@@ -138,12 +138,12 @@ class UserController extends Controller
             $user->name = $request->name;
             $user->email = $request->email;
             $user->phone_number = $request->phone_number;
-            
+
             if ($request->filled('password')) {
                 $user->password = Hash::make($request->password);
                 $user->password_asli = $request->password;
             }
-            
+
             $user->save();
 
             return response()->json([

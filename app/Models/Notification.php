@@ -21,7 +21,7 @@ class Notification extends Model
     protected $casts = [
         'read_at' => 'datetime',
         'created_at' => 'datetime',
-        'attachments' => 'array', // TAMBAHKAN INI
+        'attachments' => 'array', 
     ];
 
     public function user()

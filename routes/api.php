@@ -21,7 +21,7 @@ Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 
 Route::get('/staff', [StaffController::class, 'index']);
 Route::post('/staff', [StaffController::class, 'store']);
-Route::post('/staff/{id}', [StaffController::class, 'update']);
+Route::post('/staff/{id}', [StaffController::class, 'update']); 
 Route::delete('/staff/{id}', [StaffController::class, 'destroy']);
 
 Route::get('/playlists', [PlaylistController::class, 'index']);

@@ -17,31 +17,31 @@ class TicketReplyController extends Controller
     {
         $request->validate(['content' => 'required|string']);
 
-        // 1. Ambil Tiket
+        // Ambil Tiket
         $ticket = Ticket::where('code', $ticketId)->firstOrFail();
 
-        // 2. Simpan Balasan
+        // Simpan Balasan
         $reply = TicketReply::create([
             'ticket_id' => $ticket->id,
             'user_id' => Auth::id(),
             'content' => $request->content,
         ]);
 
-        // 3. DEBUG: Cek siapa yang lagi login & siapa pemilik tiket
+        // Cek siapa yang lagi login & siapa pemilik tiket
         $adminName = Auth::user()->name;
         $userTarget = User::find($ticket->user_id);
 
         Log::info("DEBUG: Pengirim balasan adalah " . Auth::user()->role);
 
-        // KIRIM EMAIL TANPA CEK ROLE (Untuk Tes)
+        // Kirim email tanpa cek role (Untuk Tes)
         if ($userTarget && $userTarget->email) {
             try {
                 Log::info("Mencoba kirim email ke: " . $userTarget->email);
-                
+
                 Mail::to($userTarget->email)->send(
                     new TicketReplyNotification($ticket, $reply, $adminName)
                 );
-                
+
                 Log::info("STATUS: Berhasil dipicu ke Laravel Mailer.");
             } catch (\Exception $e) {
                 Log::error("STATUS: GAGAL TOTAL! Pesan: " . $e->getMessage());

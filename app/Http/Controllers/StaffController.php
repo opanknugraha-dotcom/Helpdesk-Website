@@ -19,9 +19,9 @@ class StaffController extends Controller
 
         if ($request->filled('search')) {
             $search = '%' . $request->search . '%';
-            $query->where(function($q) use ($search) {
+            $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', $search)
-                  ->orWhere('email', 'like', $search);
+                    ->orWhere('email', 'like', $search);
             });
         }
 
@@ -39,8 +39,8 @@ class StaffController extends Controller
                 'avatar' => 'nullable|image|mimes:jpg,jpeg,png|max:10240'
             ]);
 
-            $path = $request->hasFile('avatar') 
-                ? $request->file('avatar')->store('avatars', 'public') 
+            $path = $request->hasFile('avatar')
+                ? $request->file('avatar')->store('avatars', 'public')
                 : null;
 
             $staff = User::create([
@@ -50,12 +50,11 @@ class StaffController extends Controller
                 'phone_number' => $request->phone_number,
                 'avatar'       => $path,
                 'role'         => 'admin',
-                'status'       => 'approved',    
-                'created_by'   => Auth::id() ?? 1, 
+                'status'       => 'approved',
+                'created_by'   => Auth::id() ?? 1,
             ]);
 
             return response()->json($staff, 201);
-
         } catch (\Illuminate\Validation\ValidationException $e) {
             return response()->json([
                 'message' => 'Data tidak valid',
@@ -64,7 +63,7 @@ class StaffController extends Controller
         } catch (Exception $e) {
             return response()->json([
                 'message' => 'Gagal menyimpan ke database',
-                'error'   => $e->getMessage() 
+                'error'   => $e->getMessage()
             ], 500);
         }
     }
@@ -99,7 +98,6 @@ class StaffController extends Controller
             $staff->save();
 
             return response()->json($staff);
-
         } catch (Exception $e) {
             return response()->json([
                 'message' => 'Gagal memperbarui data',

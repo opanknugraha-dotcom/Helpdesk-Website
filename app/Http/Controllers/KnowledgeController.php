@@ -122,7 +122,6 @@ class KnowledgeController extends Controller
         }
     }
 
- 
     // Hapus data dan bersihkan file jika ada.
     public function destroy($id)
     {
