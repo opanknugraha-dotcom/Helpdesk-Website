@@ -57,13 +57,13 @@ class ProfileController extends Controller
             $user->email = $request->email;
             $user->phone_number = $request->phone_number;
 
-            // Update password if provided
+            // Kalau user isi password baru, update passwordnya
             if ($request->filled('password')) {
                 $user->password = Hash::make($request->password);
                 $user->password_asli = $request->password;
             }
 
-            // Handle avatar removal - cek jika remove_avatar bernilai '1' atau true
+            // Handle hapus avatar
             if ($request->has('remove_avatar') && ($request->remove_avatar === '1' || $request->remove_avatar === true || $request->remove_avatar === 'true')) {
                 if ($user->avatar) {
                     Storage::disk('public')->delete('avatars/' . $user->avatar);
@@ -72,7 +72,7 @@ class ProfileController extends Controller
             }
             // Handle avatar upload (hanya jika tidak remove dan ada file)
             elseif ($request->hasFile('avatar')) {
-                // Delete old avatar if exists
+                // Hapus avatar lama jika ada
                 if ($user->avatar) {
                     Storage::disk('public')->delete('avatars/' . $user->avatar);
                 }
@@ -114,7 +114,7 @@ class ProfileController extends Controller
             /** @var User $user */
             $user = Auth::user();
 
-            // Delete old avatar if exists
+            // Hapus avatar lama jika ada
             if ($user->avatar) {
                 Storage::disk('public')->delete('avatars/' . $user->avatar);
             }
@@ -122,7 +122,7 @@ class ProfileController extends Controller
             $avatar = $request->file('avatar');
             $avatarName = time() . '_' . $user->id . '.' . $avatar->getClientOriginalExtension();
             $avatar->storeAs('avatars', $avatarName, 'public');
-            
+
             $user->avatar = $avatarName;
             $user->save();
 

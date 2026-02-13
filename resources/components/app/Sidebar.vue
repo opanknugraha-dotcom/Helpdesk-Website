@@ -1,13 +1,12 @@
 <script setup>
-import { useAuthStore } from '@/stores/auth';
+import { useAuthStore } from "@/stores/auth";
 
-
-const authStore = useAuthStore()
-const { logout } = authStore
+const authStore = useAuthStore();
+const { logout } = authStore;
 
 const handleLogout = async () => {
-    await logout()
-}
+    await logout();
+};
 </script>
 
 <template>
@@ -20,46 +19,66 @@ const handleLogout = async () => {
         </div>
 
         <nav class="mt-6">
-
             <!-- Dashboard -->
-            <RouterLink :to="{ name: 'app.dashboard' }"
+            <RouterLink
+                :to="{ name: 'app.dashboard' }"
                 class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
-                :class="{ 'bg-blue-50 border-l-4 border-blue-600': $route.name === 'app.dashboard' }">
+                :class="{
+                    'bg-blue-50 border-l-4 border-blue-600':
+                        $route.name === 'app.dashboard',
+                }"
+            >
                 <i data-feather="home" class="w-5 h-5 mr-3"></i>
                 Dashboard
             </RouterLink>
 
             <!-- Tiket -->
-            <RouterLink :to="{ name: 'app.ticket.create' }"
+            <RouterLink
+                :to="{ name: 'app.ticket.create' }"
                 class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
-                :class="{ 'bg-blue-50 border-l-4 border-blue-600': $route.name === 'app.ticket.create' }">
+                :class="{
+                    'bg-blue-50 border-l-4 border-blue-600':
+                        $route.name === 'app.ticket.create',
+                }"
+            >
                 <i data-feather="plus" class="w-5 h-5 mr-3"></i>
                 Buat Tiket
             </RouterLink>
-            
+
             <!-- Notifications -->
-            <RouterLink :to="{ name: 'app.notifications' }"
+            <RouterLink
+                :to="{ name: 'app.notifications' }"
                 class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
-                :class="{ 'bg-blue-50 border-l-4 border-blue-600': $route.name === 'app.notifications' }">
+                :class="{
+                    'bg-blue-50 border-l-4 border-blue-600':
+                        $route.name === 'app.notifications',
+                }"
+            >
                 <i data-feather="bell" class="w-5 h-5 mr-3"></i>
                 Notifikasi
             </RouterLink>
 
             <!-- Knowledge Base -->
-            <RouterLink :to="{ name: 'app.knowledge.list' }"
+            <RouterLink
+                :to="{ name: 'app.knowledge.list' }"
                 class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
-                :class="{ 'bg-blue-50 border-l-4 border-blue-600': $route.name === 'app.knowledge.list' }">
+                :class="{
+                    'bg-blue-50 border-l-4 border-blue-600':
+                        $route.name === 'app.knowledge.list',
+                }"
+            >
                 <i data-feather="book-open" class="w-5 h-5 mr-3"></i>
                 Knowledge Base
             </RouterLink>
 
             <!-- Logout -->
-            <a @click="handleLogout"
-                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200 mt-6 cursor-pointer">
+            <a
+                @click="handleLogout"
+                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200 mt-6 cursor-pointer"
+            >
                 <i data-feather="log-out" class="w-5 h-5 mr-3"></i>
                 Logout
             </a>
-
         </nav>
     </aside>
 </template>

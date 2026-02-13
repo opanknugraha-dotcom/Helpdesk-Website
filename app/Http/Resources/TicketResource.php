@@ -25,7 +25,7 @@ class TicketResource extends JsonResource
                 'name' => $this->completedBy->name,
             ] : null,
             
-            // FIX: Cek null sebelum collection
+            // Cek null sebelum collection
             'ticket_replies' => $this->whenLoaded('ticketReplies', function() {
                 return $this->ticketReplies ? TicketReplyResource::collection($this->ticketReplies) : [];
             }),

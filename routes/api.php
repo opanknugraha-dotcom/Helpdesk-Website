@@ -24,13 +24,9 @@ Route::post('/register', [AuthController::class, 'register']);
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
 Route::post('/reset-password', [AuthController::class, 'resetPassword']);
 
-/** * TESTING: Route Staff dipindah ke luar middleware agar bisa diakses langsung 
- * untuk memastikan data muncul di tabel Vue.
- */
-// Ganti bagian route staff menjadi seperti ini:
 Route::get('/staff', [StaffController::class, 'index']);
 Route::post('/staff', [StaffController::class, 'store']);
-Route::post('/staff/{id}', [StaffController::class, 'update']); // Gunakan POST di sini
+Route::post('/staff/{id}', [StaffController::class, 'update']); 
 Route::delete('/staff/{id}', [StaffController::class, 'destroy']);
 
 Route::get('/playlists', [PlaylistController::class, 'index']);

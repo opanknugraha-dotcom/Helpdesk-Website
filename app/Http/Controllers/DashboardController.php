@@ -30,7 +30,6 @@ class DashboardController extends Controller
                 'on_progress' => Ticket::where('status', 'on_progress')->count(),
                 'resolved'    => Ticket::where('status', 'resolved')->count(),
                 'rejected'    => Ticket::where('status', 'rejected')->count(),
-                // Pastikan value role di database 'user' dan 'admin' (lowercase)
                 'total_user'  => User::where('role', 'user')->count(),
                 'total_admin' => User::where('role', 'admin')->count(),
             ];

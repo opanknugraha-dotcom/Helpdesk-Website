@@ -12,9 +12,7 @@ use App\Mail\UserVerificationStatus;
 
 class VerificationController extends Controller
 {
-    /**
-     * Menampilkan daftar user yang menunggu verifikasi.
-     */
+    // Menampilkan daftar user yang menunggu verifikasi.
     public function index()
     {
         $pendingUsers = User::where('status', 'pending')
@@ -28,9 +26,7 @@ class VerificationController extends Controller
         ], 200);
     }
 
-    /**
-     * Memproses verifikasi setuju atau tolak.
-     */
+    // Memproses verifikasi setuju atau tolak.
     public function verify(Request $request, $id)
     {
         $request->validate([
@@ -39,16 +35,16 @@ class VerificationController extends Controller
 
         try {
             $user = User::findOrFail($id);
-            
+
             // Simpan status baru
             $user->status = $request->status;
             $user->save();
 
-            // 1. BUAT NOTIFIKASI UNTUK USER
-            $title = $request->status === 'approved' 
-                ? 'Akun Anda Telah Diverifikasi' 
+            // Buat notifikasi untuk user
+            $title = $request->status === 'approved'
+                ? 'Akun Anda Telah Diverifikasi'
                 : 'Registrasi Anda Ditolak';
-                
+
             $message = $request->status === 'approved'
                 ? 'Selamat! Akun Anda telah diverifikasi dan dapat digunakan untuk login.'
                 : 'Mohon maaf, registrasi Anda tidak dapat disetujui saat ini.';
@@ -63,7 +59,7 @@ class VerificationController extends Controller
                 'related_id' => $user->id,
             ]);
 
-            // 2. KIRIM EMAIL KE USER
+            // Kirim email ke user
             try {
                 Mail::to($user->email)->send(new UserVerificationStatus($user, $request->status));
                 Log::info("✓ Email verifikasi berhasil dikirim ke: " . $user->email);
@@ -71,7 +67,7 @@ class VerificationController extends Controller
                 Log::error("✗ Gagal mengirim email verifikasi ke: " . $user->email . " Error: " . $mailError->getMessage());
             }
 
-            // 3. NOTIFIKASI UNTUK ADMIN (HANYA JIKADA STATUS APPROVED)
+            // Notif ke admin lain jika status disetujui
             if ($request->status === 'approved') {
                 $this->notifyAdminsVerificationApproved($user);
             }
@@ -80,10 +76,9 @@ class VerificationController extends Controller
                 'message' => 'User berhasil di' . ($request->status === 'approved' ? 'setujui' : 'tolak'),
                 'data' => $user
             ], 200);
-
         } catch (\Exception $e) {
             Log::error("Error pada proses verifikasi user ID {$id}: " . $e->getMessage());
-            
+
             return response()->json([
                 'message' => 'Terjadi kesalahan pada server',
                 'error' => $e->getMessage()
@@ -91,13 +86,11 @@ class VerificationController extends Controller
         }
     }
 
-    /**
-     * Notifikasi ke admin saat user berhasil diverifikasi
-     */
+    // Notifikasi ke admin saat user berhasil diverifikasi
     private function notifyAdminsVerificationApproved($user)
     {
-        $admin = Auth::user(); // Admin yang melakukan verifikasi
-        
+        $admin = Auth::user();
+
         // Notifikasi untuk admin lain (selain admin yang melakukan verifikasi)
         $otherAdmins = User::where('role', 'admin')
             ->where('id', '!=', $admin->id)
@@ -115,17 +108,17 @@ class VerificationController extends Controller
             ]);
         }
 
-        // Kirim email ke ADMIN EMAIL dari env
+        // Kirim email ke email admin
         try {
             Mail::to(config('mail.admin_notification_email'))
                 ->send(new \App\Mail\AdminNotification(
                     'User Berhasil Diverifikasi',
                     $admin->name . ' telah memverifikasi akun ' . $user->name,
                     'verification_done',
-                    $user->email,        // TAMBAHKAN
-                    $user->name          // TAMBAHKAN
+                    $user->email,
+                    $user->name
                 ));
-                
+
             Log::info("✓ Email notifikasi verifikasi ke admin berhasil dikirim");
         } catch (\Exception $e) {
             Log::error("✗ Email notifikasi verifikasi ke admin gagal: " . $e->getMessage());
