@@ -9,8 +9,6 @@ export default {
             search: "",
             showModal: false,
             isEdit: false,
-            selectedFile: null,
-            imagePreview: null,
             loading: false,
             form: {
                 id: null,
@@ -18,7 +16,6 @@ export default {
                 email: "",
                 phone_number: "",
                 password: "",
-                avatar: null,
                 role: "admin",
             },
             currentPage: 1,
@@ -71,17 +68,8 @@ export default {
                 this.staffList = [];
             }
         },
-        handleFileUpload(event) {
-            const file = event.target.files[0];
-            if (file) {
-                this.selectedFile = file;
-                this.imagePreview = URL.createObjectURL(file);
-            }
-        },
         openModal(staff = null) {
             this.showModal = true;
-            this.selectedFile = null;
-            this.imagePreview = null;
 
             if (staff) {
                 this.isEdit = true;
@@ -90,7 +78,6 @@ export default {
                     name: staff.name,
                     email: staff.email,
                     phone_number: staff.phone_number || "",
-                    avatar: staff.avatar,
                     password: "",
                     role: "admin",
                 };
@@ -102,7 +89,6 @@ export default {
                     email: "",
                     phone_number: "",
                     password: "",
-                    avatar: null,
                     role: "admin",
                 };
             }
@@ -122,8 +108,6 @@ export default {
                 if (!this.isEdit) {
                     data.append("password", this.form.password);
                 }
-
-                if (this.selectedFile) data.append("avatar", this.selectedFile);
 
                 const config = {
                     headers: { "Content-Type": "multipart/form-data" },
@@ -160,6 +144,7 @@ export default {
                 icon: "warning",
                 showCancelButton: true,
                 confirmButtonColor: "#e74c3c",
+                cancelButtonText: "Batal",
                 confirmButtonText: "Ya, Hapus!",
             }).then(async (result) => {
                 if (result.isConfirmed) {
@@ -291,27 +276,6 @@ export default {
                             <input v-model="form.phone_number" type="text" placeholder="08xx-xxxx-xxxx" class="field-input"/>
                         </div>
 
-                        <div class="field-group">
-                            <label class="field-label">Avatar (Foto)</label>
-                            <div class="avatar-upload-wrap">
-                                <img
-                                    :src="imagePreview || (form.avatar ? `http://127.0.0.1:8000/storage/${form.avatar}` : `https://ui-avatars.com/api/?name=No+Image`)"
-                                    class="avatar-preview"
-                                    alt="Preview"
-                                />
-                                <div class="avatar-upload-right">
-                                    <input type="file" @change="handleFileUpload" accept="image/*" class="file-input"/>
-                                    <small v-if="isEdit" class="field-hint-warn">
-                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none">
-                                            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
-                                            <path d="M12 8v4M12 16h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                                        </svg>
-                                        Biarkan kosong jika tidak ingin ganti foto
-                                    </small>
-                                </div>
-                            </div>
-                        </div>
-
                         <div v-if="!isEdit" class="field-group">
                             <label class="field-label">Password <span class="required">*</span></label>
                             <input v-model="form.password" type="password" required placeholder="Min. 6 karakter" class="field-input"/>
@@ -352,11 +316,9 @@ export default {
                             <td class="cell-no">{{ (currentPage - 1) * perPage + index + 1 }}</td>
                             <td>
                                 <div class="staff-cell">
-                                    <img
-                                        :src="staff.avatar ? `http://127.0.0.1:8000/storage/${staff.avatar}` : `https://ui-avatars.com/api/?name=${staff.name}&background=random`"
-                                        class="staff-avatar"
-                                        alt="Avatar"
-                                    />
+                                    <div class="staff-avatar-initial">
+                                        {{ staff.name?.charAt(0).toUpperCase() }}
+                                    </div>
                                     <span class="staff-name">{{ staff.name }}</span>
                                 </div>
                             </td>
@@ -454,131 +416,67 @@ export default {
     justify-content: space-between;
     margin-bottom: 24px;
 }
-.page-header-left {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-}
+.page-header-left { display: flex; align-items: center; gap: 14px; }
 .page-icon {
-    width: 46px;
-    height: 46px;
-    background: #1d4ed8;
-    color: white;
+    width: 46px; height: 46px;
+    background: #1d4ed8; color: white;
     border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: flex; align-items: center; justify-content: center;
     flex-shrink: 0;
     box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
 }
-.page-title {
-    font-size: 22px;
-    font-weight: 700;
-    color: #0f172a;
-    margin: 0;
-    line-height: 1.2;
-}
-.page-subtitle {
-    font-size: 13px;
-    color: #64748b;
-    margin: 3px 0 0;
-}
+.page-title { font-size: 22px; font-weight: 700; color: #0f172a; margin: 0; line-height: 1.2; }
+.page-subtitle { font-size: 13px; color: #64748b; margin: 3px 0 0; }
 
 /* ===== Toolbar ===== */
-.toolbar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 14px;
-}
-.search-wrap {
-    position: relative;
-    flex: 1;
-    max-width: 380px;
-}
+.toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.search-wrap { position: relative; flex: 1; max-width: 380px; }
 .search-icon-svg {
-    position: absolute;
-    left: 12px;
-    top: 50%;
+    position: absolute; left: 12px; top: 50%;
     transform: translateY(-50%);
-    color: #94a3b8;
-    pointer-events: none;
+    color: #94a3b8; pointer-events: none;
 }
 .search-input {
-    width: 100%;
-    padding: 10px 14px 10px 36px;
-    border: 1px solid #e2e8f0;
-    border-radius: 9px;
-    font-size: 13.5px;
-    color: #1e293b;
-    background: white;
-    outline: none;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%; padding: 10px 14px 10px 36px;
+    border: 1px solid #e2e8f0; border-radius: 9px;
+    font-size: 13.5px; color: #1e293b; background: white;
+    outline: none; transition: border-color 0.2s, box-shadow 0.2s;
     box-sizing: border-box;
 }
-.search-input:focus {
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-}
+.search-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
 .btn-add {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding: 10px 18px;
-    background: #1d4ed8;
-    color: white;
-    border: none;
-    border-radius: 9px;
-    font-size: 13.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.2s, box-shadow 0.2s;
-    white-space: nowrap;
+    display: flex; align-items: center; gap: 7px;
+    padding: 10px 18px; background: #1d4ed8; color: white;
+    border: none; border-radius: 9px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer;
+    transition: background 0.2s, box-shadow 0.2s; white-space: nowrap;
     box-shadow: 0 2px 8px rgba(29, 78, 216, 0.2);
 }
 .btn-add:hover { background: #1e40af; box-shadow: 0 4px 14px rgba(29, 78, 216, 0.3); }
 
 /* ===== Count Badge ===== */
 .count-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    color: #475569;
-    background: #f1f5f9;
-    border: 1px solid #e2e8f0;
-    padding: 5px 12px;
-    border-radius: 20px;
-    margin-bottom: 16px;
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; color: #475569;
+    background: #f1f5f9; border: 1px solid #e2e8f0;
+    padding: 5px 12px; border-radius: 20px; margin-bottom: 16px;
 }
 
 /* ===== Table Card ===== */
 .table-card {
-    background: white;
-    border-radius: 14px;
+    background: white; border-radius: 14px;
     border: 1px solid #e8edf3;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
     overflow: hidden;
 }
 .table-wrap { overflow-x: auto; }
-.data-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13.5px;
-}
-.data-table thead tr {
-    background: #f8fafc;
-    border-bottom: 1px solid #e8edf3;
-}
+.data-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.data-table thead tr { background: #f8fafc; border-bottom: 1px solid #e8edf3; }
 .data-table th {
-    padding: 13px 18px;
-    text-align: left;
-    font-size: 11.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: #64748b;
-    white-space: nowrap;
+    padding: 13px 18px; text-align: left;
+    font-size: 11.5px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    color: #64748b; white-space: nowrap;
 }
 .table-row { border-bottom: 1px solid #f1f5f9; transition: background 0.15s; }
 .table-row:last-child { border-bottom: none; }
@@ -588,39 +486,33 @@ export default {
 .cell-no { color: #94a3b8; font-weight: 600; font-size: 13px; }
 .cell-text { color: #475569; }
 
+/* Staff cell — avatar diganti inisial */
 .staff-cell { display: flex; align-items: center; gap: 11px; }
-.staff-avatar {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid #e8edf3;
+.staff-avatar-initial {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    color: white; font-weight: 700; font-size: 14px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
     flex-shrink: 0;
 }
 .staff-name { font-weight: 600; color: #0f172a; font-size: 13.5px; }
-
 .password-dots { font-family: monospace; font-size: 15px; color: #94a3b8; letter-spacing: 2px; }
 
 .action-cell { display: flex; flex-direction: column; gap: 8px; }
 .action-buttons { display: flex; gap: 6px; }
 .btn-edit {
     display: flex; align-items: center; gap: 5px;
-    padding: 5px 10px;
-    background: #fef9c3; color: #854d0e;
-    border: 1px solid #fde68a;
-    border-radius: 6px;
-    font-size: 12px; font-weight: 600;
-    cursor: pointer; transition: all 0.15s;
+    padding: 5px 10px; background: #fef9c3; color: #854d0e;
+    border: 1px solid #fde68a; border-radius: 6px;
+    font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s;
 }
 .btn-edit:hover { background: #fde047; border-color: #facc15; }
 .btn-delete {
     display: flex; align-items: center; gap: 5px;
-    padding: 5px 10px;
-    background: #fef2f2; color: #991b1b;
-    border: 1px solid #fecaca;
-    border-radius: 6px;
-    font-size: 12px; font-weight: 600;
-    cursor: pointer; transition: all 0.15s;
+    padding: 5px 10px; background: #fef2f2; color: #991b1b;
+    border: 1px solid #fecaca; border-radius: 6px;
+    font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s;
 }
 .btn-delete:hover { background: #fee2e2; border-color: #fca5a5; }
 .meta-text { font-size: 11px; color: #94a3b8; line-height: 1.5; }
@@ -631,23 +523,14 @@ export default {
 
 /* ===== Pagination ===== */
 .pagination-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 20px;
-    border-top: 1px solid #f1f5f9;
-    flex-wrap: wrap;
-    gap: 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px; border-top: 1px solid #f1f5f9;
+    flex-wrap: wrap; gap: 12px;
 }
 .per-page-wrap { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
 .per-page-select {
-    padding: 5px 8px;
-    border: 1px solid #e2e8f0;
-    border-radius: 7px;
-    font-size: 13px;
-    outline: none;
-    color: #1e293b;
-    background: white;
+    padding: 5px 8px; border: 1px solid #e2e8f0; border-radius: 7px;
+    font-size: 13px; outline: none; color: #1e293b; background: white;
 }
 .page-nav { display: flex; align-items: center; gap: 10px; }
 .page-info { font-size: 13px; color: #64748b; }
@@ -655,35 +538,24 @@ export default {
 .page-btn {
     width: 32px; height: 32px;
     display: flex; align-items: center; justify-content: center;
-    border: 1px solid #e2e8f0;
-    border-radius: 7px;
-    background: white;
-    cursor: pointer;
-    color: #475569;
-    transition: all 0.15s;
+    border: 1px solid #e2e8f0; border-radius: 7px;
+    background: white; cursor: pointer; color: #475569; transition: all 0.15s;
 }
 .page-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; }
 .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* ===== Modal ===== */
 .modal-overlay {
-    position: fixed;
-    inset: 0;
+    position: fixed; inset: 0;
     background: rgba(15, 23, 42, 0.55);
     backdrop-filter: blur(3px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 9999;
-    padding: 20px;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 9999; padding: 20px;
 }
 .modal-box {
-    background: white;
-    border-radius: 16px;
-    width: 100%;
-    max-width: 480px;
-    max-height: 90vh;
-    overflow-y: auto;
+    background: white; border-radius: 16px;
+    width: 100%; max-width: 460px;
+    max-height: 90vh; overflow-y: auto;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
     animation: modalIn 0.2s ease;
 }
@@ -693,18 +565,14 @@ export default {
 }
 
 .modal-header {
-    display: flex;
-    align-items: flex-start;
+    display: flex; align-items: flex-start;
     justify-content: space-between;
-    padding: 22px 22px 0;
-    gap: 12px;
+    padding: 22px 22px 0; gap: 12px;
 }
 .modal-header-left { display: flex; align-items: center; gap: 12px; }
 .modal-icon {
-    width: 42px; height: 42px;
-    border-radius: 11px;
-    display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0;
+    width: 42px; height: 42px; border-radius: 11px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
 }
 .modal-icon--blue { background: #dbeafe; color: #1d4ed8; }
 .modal-icon--yellow { background: #fef9c3; color: #92400e; }
@@ -725,75 +593,29 @@ export default {
 .field-label { font-size: 13px; font-weight: 600; color: #374151; }
 .required { color: #ef4444; }
 .field-input {
-    width: 100%;
-    padding: 10px 13px;
-    border: 1px solid #e2e8f0;
-    border-radius: 9px;
-    font-size: 13.5px;
-    color: #1e293b;
-    outline: none;
-    background: white;
+    width: 100%; padding: 10px 13px;
+    border: 1px solid #e2e8f0; border-radius: 9px;
+    font-size: 13.5px; color: #1e293b; outline: none; background: white;
     transition: border-color 0.2s, box-shadow 0.2s;
     box-sizing: border-box;
 }
 .field-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
 
-.avatar-upload-wrap {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    background: #f8fafc;
-    padding: 14px;
-    border-radius: 10px;
-    border: 1px dashed #cbd5e1;
-}
-.avatar-preview {
-    width: 72px;
-    height: 72px;
-    border-radius: 10px;
-    object-fit: cover;
-    border: 1px solid #e2e8f0;
-    flex-shrink: 0;
-}
-.avatar-upload-right { flex: 1; display: flex; flex-direction: column; gap: 6px; }
-.file-input { font-size: 12.5px; color: #475569; }
-.field-hint-warn {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 11.5px;
-    color: #b45309;
-}
-
 .modal-footer {
-    display: flex;
-    gap: 10px;
-    padding: 18px 22px 22px;
-    justify-content: flex-end;
+    display: flex; gap: 10px;
+    padding: 18px 22px 22px; justify-content: flex-end;
 }
 .btn-cancel {
-    padding: 10px 18px;
-    border: 1px solid #e2e8f0;
-    border-radius: 9px;
-    background: white;
-    color: #475569;
-    font-size: 13.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s;
+    padding: 10px 18px; border: 1px solid #e2e8f0; border-radius: 9px;
+    background: white; color: #475569;
+    font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all 0.15s;
 }
 .btn-cancel:hover { background: #f8fafc; border-color: #cbd5e1; }
 .btn-submit {
-    padding: 10px 20px;
-    background: #1d4ed8;
-    color: white;
-    border: none;
-    border-radius: 9px;
-    font-size: 13.5px;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex; align-items: center; gap: 7px;
-    transition: background 0.2s;
+    padding: 10px 20px; background: #1d4ed8; color: white;
+    border: none; border-radius: 9px;
+    font-size: 13.5px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; gap: 7px; transition: background 0.2s;
 }
 .btn-submit:hover:not(:disabled) { background: #1e40af; }
 .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
