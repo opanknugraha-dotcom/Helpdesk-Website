@@ -52,7 +52,6 @@ const viewNotification = async (notification) => {
         const response = await axios.get(`/notifications/${notification.id}`);
         selectedNotification.value = response.data.data;
         showDetailModal.value = true;
-
         await fetchNotifications(currentPage.value);
     } catch (error) {
         console.error("Failed to view notification:", error);
@@ -65,10 +64,7 @@ const goToTicket = () => {
         selectedNotification.value.related_type === "App\\Models\\Ticket"
     ) {
         const ticket = selectedNotification.value.related;
-        router.push({
-            name: "admin.ticket.detail",
-            params: { code: ticket.code },
-        });
+        router.push({ name: "admin.ticket.detail", params: { code: ticket.code } });
         showDetailModal.value = false;
     }
 };
@@ -88,15 +84,38 @@ const getTypeLabel = (type) => {
     return labels[type] || type;
 };
 
-const getTypeColor = (type) => {
-    const colors = {
-        new_ticket: "blue",
-        ticket_reply: "purple",
-        ticket_status: "yellow",
-        verification: "green",
-        new_user: "indigo",
+const getTypeIcon = (type) => {
+    const icons = {
+        new_user: "user-plus",
+        new_ticket: "file-text",
+        ticket_reply: "message-square",
+        ticket_status: "refresh-cw",
+        verification: "check-circle",
     };
-    return colors[type] || "gray";
+    return icons[type] || "bell";
+};
+
+const getTypeBadgeClass = (type) => {
+    const map = {
+        new_ticket:    "badge--blue",
+        ticket_reply:  "badge--purple",
+        ticket_status: "badge--yellow",
+        verification:  "badge--green",
+        new_user:      "badge--indigo",
+    };
+    return map[type] || "badge--gray";
+};
+
+const getNotifIconClass = (type, unread) => {
+    if (!unread) return "notif-icon notif-icon--read";
+    const map = {
+        new_ticket:    "notif-icon notif-icon--blue",
+        ticket_reply:  "notif-icon notif-icon--purple",
+        ticket_status: "notif-icon notif-icon--yellow",
+        verification:  "notif-icon notif-icon--green",
+        new_user:      "notif-icon notif-icon--indigo",
+    };
+    return map[type] || "notif-icon notif-icon--blue";
 };
 
 const openAttachment = (attachment) => {
@@ -104,7 +123,6 @@ const openAttachment = (attachment) => {
     window.open(url, "_blank");
 };
 
-// Watchers
 watch([searchQuery, typeFilter, dateFilter, perPage], () => {
     currentPage.value = 1;
     fetchNotifications();
@@ -122,41 +140,50 @@ watch(showDetailModal, async () => {
 </script>
 
 <template>
-    <div class="p-6">
-        <div class="mb-6">
-            <h2 class="text-2xl font-bold text-gray-800">Notifikasi Admin</h2>
-            <p class="text-sm text-gray-600 mt-1">
-                Kelola semua notifikasi sistem dari user
-            </p>
+    <div class="page-wrap">
+
+        <!-- Page Header -->
+        <div class="page-header">
+            <div class="page-header-left">
+                <div class="page-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="page-title">Notifikasi Admin</h1>
+                    <p class="page-subtitle">Kelola semua notifikasi sistem dari user</p>
+                </div>
+            </div>
+            <div v-if="pagination.total > 0" class="total-badge">
+                {{ pagination.total }} notifikasi
+            </div>
         </div>
 
-        <!-- Filters -->
-        <div
-            class="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-6"
-        >
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Filter Card -->
+        <div class="filter-card">
+            <div class="filter-grid">
                 <!-- Search -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2"
-                        >Pencarian</label
-                    >
+                <div class="search-wrap">
+                    <svg class="search-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none">
+                        <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/>
+                        <path d="m21 21-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
                     <input
                         v-model="searchQuery"
                         type="text"
                         placeholder="Cari judul, pesan, atau user..."
-                        class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
+                        class="filter-input filter-input--search"
                     />
                 </div>
 
                 <!-- Type Filter -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2"
-                        >Tipe Notifikasi</label
-                    >
-                    <select
-                        v-model="typeFilter"
-                        class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
-                    >
+                <div class="select-wrap">
+                    <svg class="select-icon" width="14" height="14" viewBox="0 0 24 24" fill="none">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <select v-model="typeFilter" class="filter-select">
                         <option value="">Semua Tipe</option>
                         <option value="new_user">User Baru</option>
                         <option value="new_ticket">Tiket Baru</option>
@@ -167,14 +194,14 @@ watch(showDetailModal, async () => {
                 </div>
 
                 <!-- Date Filter -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2"
-                        >Filter Tanggal</label
-                    >
-                    <select
-                        v-model="dateFilter"
-                        class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
-                    >
+                <div class="select-wrap">
+                    <svg class="select-icon" width="14" height="14" viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" stroke-width="2"/>
+                        <line x1="16" y1="2" x2="16" y2="6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="8" y1="2" x2="8" y2="6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="3" y1="10" x2="21" y2="10" stroke="currentColor" stroke-width="2"/>
+                    </svg>
+                    <select v-model="dateFilter" class="filter-select">
                         <option value="">Semua Tanggal</option>
                         <option value="today">Hari Ini</option>
                         <option value="week">Minggu Ini</option>
@@ -185,331 +212,550 @@ watch(showDetailModal, async () => {
             </div>
         </div>
 
-        <!-- Notifications List -->
-        <div
-            class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden"
-        >
-            <div v-if="loading" class="p-12 text-center">
-                <div
-                    class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"
-                ></div>
-                <p class="mt-4 text-gray-600">Memuat notifikasi...</p>
+        <!-- Notification List Card -->
+        <div class="table-card">
+
+            <!-- Loading -->
+            <div v-if="loading" class="loading-cell">
+                <div class="loading-inner">
+                    <div class="spinner"></div>
+                    <span>Memuat notifikasi...</span>
+                </div>
             </div>
 
-            <div
-                v-else-if="notifications.length === 0"
-                class="p-12 text-center text-gray-500"
-            >
-                <i
-                    data-feather="inbox"
-                    class="w-12 h-12 mx-auto mb-4 text-gray-300"
-                ></i>
+            <!-- Empty -->
+            <div v-else-if="notifications.length === 0" class="empty-state">
+                <svg width="38" height="38" viewBox="0 0 24 24" fill="none" class="empty-icon">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
                 <p>Tidak ada notifikasi</p>
             </div>
 
-            <div v-else class="divide-y divide-gray-100">
+            <!-- List -->
+            <div v-else class="notif-list">
                 <div
                     v-for="notification in notifications"
                     :key="notification.id"
                     @click="viewNotification(notification)"
-                    :class="[
-                        'p-4 hover:bg-gray-50 cursor-pointer transition-colors',
-                        !notification.read_at ? 'bg-blue-50' : '',
-                    ]"
+                    :class="['notif-item', !notification.read_at ? 'notif-item--unread' : '']"
                 >
-                    <div class="flex items-start gap-4">
-                        <div
-                            :class="[
-                                'flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center',
-                                !notification.read_at
-                                    ? 'bg-blue-100'
-                                    : 'bg-gray-100',
-                            ]"
-                        >
-                            <i
-                                :data-feather="
-                                    notification.type === 'new_user'
-                                        ? 'user-plus'
-                                        : notification.type === 'new_ticket'
-                                          ? 'file-text'
-                                          : notification.type === 'ticket_reply'
-                                            ? 'message-square'
-                                            : notification.type ===
-                                                'verification'
-                                              ? 'check-circle'
-                                              : 'bell'
-                                "
-                                :class="[
-                                    'w-6 h-6',
-                                    !notification.read_at
-                                        ? 'text-blue-600'
-                                        : 'text-gray-600',
-                                ]"
-                            ></i>
+                    <!-- Icon -->
+                    <div :class="getNotifIconClass(notification.type, !notification.read_at)">
+                        <i :data-feather="getTypeIcon(notification.type)" class="w-5 h-5"></i>
+                    </div>
+
+                    <!-- Content -->
+                    <div class="notif-content">
+                        <div class="notif-top">
+                            <span :class="['notif-title', !notification.read_at ? 'notif-title--unread' : '']">
+                                {{ notification.title }}
+                            </span>
+                            <span class="notif-date">{{ formatDate(notification.created_at) }}</span>
                         </div>
 
-                        <div class="flex-1 min-w-0">
-                            <div
-                                class="flex items-start justify-between gap-2 mb-1"
-                            >
-                                <h4
-                                    :class="[
-                                        'text-sm',
-                                        !notification.read_at
-                                            ? 'font-semibold text-gray-900'
-                                            : 'font-medium text-gray-700',
-                                    ]"
-                                >
-                                    {{ notification.title }}
-                                </h4>
-                                <span
-                                    class="text-xs text-gray-400 flex-shrink-0"
-                                >
-                                    {{ formatDate(notification.created_at) }}
-                                </span>
-                            </div>
+                        <p class="notif-message">{{ notification.message }}</p>
 
-                            <p class="text-sm text-gray-600 line-clamp-2 mb-2">
-                                {{ notification.message }}
-                            </p>
-
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span
-                                    :class="[
-                                        'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium',
-                                        `bg-${getTypeColor(notification.type)}-100 text-${getTypeColor(notification.type)}-700`,
-                                    ]"
-                                >
-                                    {{ getTypeLabel(notification.type) }}
-                                </span>
-
-                                <span
-                                    v-if="notification.sender"
-                                    class="text-xs text-gray-500"
-                                >
-                                    dari {{ notification.sender.name }}
-                                </span>
-
-                                <span
-                                    v-if="
-                                        notification.user &&
-                                        notification.user.id !==
-                                            notification.sender?.id
-                                    "
-                                    class="text-xs text-gray-500"
-                                >
-                                    untuk {{ notification.user.name }}
-                                </span>
-
-                                <span
-                                    v-if="!notification.read_at"
-                                    class="w-2 h-2 bg-blue-600 rounded-full"
-                                ></span>
-                            </div>
+                        <div class="notif-meta">
+                            <span :class="['badge', getTypeBadgeClass(notification.type)]">
+                                {{ getTypeLabel(notification.type) }}
+                            </span>
+                            <span v-if="notification.sender" class="meta-text">
+                                dari <strong>{{ notification.sender.name }}</strong>
+                            </span>
+                            <span v-if="notification.user && notification.user.id !== notification.sender?.id" class="meta-text">
+                                untuk <strong>{{ notification.user.name }}</strong>
+                            </span>
+                            <span v-if="!notification.read_at" class="unread-dot"></span>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Pagination & Per Page -->
-            <div
-                v-if="pagination.last_page > 1"
-                class="p-4 border-t border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-4"
-            >
-                <div class="flex items-center gap-2 text-sm text-gray-600">
+            <!-- ✅ Pagination: selalu tampil (tidak pakai last_page > 1) -->
+            <div class="pagination-bar">
+                <div class="per-page-wrap">
                     <span>Tampilkan</span>
-                    <select
-                        v-model="perPage"
-                        class="px-2 py-1 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500"
-                    >
+                    <select v-model="perPage" class="per-page-select">
                         <option value="10">10</option>
                         <option value="20">20</option>
                         <option value="50">50</option>
                     </select>
-                    <span>data</span>
+                    <span>data per halaman</span>
                 </div>
-
-                <div class="flex items-center gap-2">
+                <div class="page-nav">
                     <button
                         @click="fetchNotifications(currentPage - 1)"
-                        :disabled="currentPage === 1"
-                        class="px-3 py-1 rounded border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                        :disabled="currentPage === 1 || !pagination.last_page"
+                        class="page-btn"
                     >
-                        <i data-feather="chevron-left" class="w-4 h-4"></i>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                            <polyline points="15 18 9 12 15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
                     </button>
-
-                    <span class="text-sm text-gray-600">
-                        Halaman {{ pagination.current_page }} dari
-                        {{ pagination.last_page }}
+                    <span class="page-info">
+                        Halaman <strong>{{ pagination.current_page || 1 }}</strong> dari <strong>{{ pagination.last_page || 1 }}</strong>
                     </span>
-
                     <button
                         @click="fetchNotifications(currentPage + 1)"
-                        :disabled="currentPage === pagination.last_page"
-                        class="px-3 py-1 rounded border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                        :disabled="currentPage === pagination.last_page || !pagination.last_page"
+                        class="page-btn"
                     >
-                        <i data-feather="chevron-right" class="w-4 h-4"></i>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                            <polyline points="9 18 15 12 9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
                     </button>
                 </div>
             </div>
         </div>
 
         <!-- Detail Modal -->
-        <div
-            v-if="showDetailModal && selectedNotification"
-            class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
-            @click.self="showDetailModal = false"
-        >
-            <div
-                class="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-hidden"
-            >
-                <!-- Modal Header -->
-                <div
-                    class="flex items-center justify-between p-6 border-b border-gray-100"
-                >
-                    <h3 class="text-lg font-semibold text-gray-800">
-                        {{ selectedNotification.title }}
-                    </h3>
-                    <button
-                        @click="showDetailModal = false"
-                        class="text-gray-400 hover:text-gray-600"
-                    >
-                        <i data-feather="x" class="w-6 h-6"></i>
-                    </button>
-                </div>
+        <teleport to="body">
+            <div v-if="showDetailModal && selectedNotification" class="modal-overlay" @click.self="showDetailModal = false">
+                <div class="modal-box">
 
-                <!-- Modal Content -->
-                <div class="p-6 overflow-y-auto max-h-[calc(90vh-200px)]">
-                    <!-- Sender/User Info -->
-                    <div class="mb-4 p-4 bg-gray-50 rounded-lg space-y-2">
-                        <div v-if="selectedNotification.sender">
-                            <p class="text-sm text-gray-600">
-                                Dari:
-                                <span class="font-semibold text-gray-900">{{
-                                    selectedNotification.sender.name
-                                }}</span>
-                            </p>
-                            <p class="text-xs text-gray-500">
-                                {{ selectedNotification.sender.email }}
-                            </p>
+                    <!-- Modal Header -->
+                    <div class="modal-header">
+                        <div class="modal-header-left">
+                            <div :class="['modal-icon', getTypeBadgeClass(selectedNotification.type).replace('badge--', 'modal-icon--')]">
+                                <i :data-feather="getTypeIcon(selectedNotification.type)" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="modal-title">{{ selectedNotification.title }}</h3>
+                                <p class="modal-subtitle">{{ getTypeLabel(selectedNotification.type) }}</p>
+                            </div>
                         </div>
-
-                        <div
-                            v-if="
-                                selectedNotification.user &&
-                                selectedNotification.user.id !==
-                                    selectedNotification.sender?.id
-                            "
-                        >
-                            <p class="text-sm text-gray-600">
-                                Untuk:
-                                <span class="font-semibold text-gray-900">{{
-                                    selectedNotification.user.name
-                                }}</span>
-                            </p>
-                            <p class="text-xs text-gray-500">
-                                {{ selectedNotification.user.email }}
-                            </p>
-                        </div>
+                        <button @click="showDetailModal = false" class="modal-close">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+                                <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                            </svg>
+                        </button>
                     </div>
 
-                    <!-- Message -->
-                    <div class="mb-4">
-                        <p class="text-sm text-gray-600 whitespace-pre-line">
-                            {{ selectedNotification.message }}
-                        </p>
-                    </div>
+                    <div class="modal-divider"></div>
 
-                    <!-- Attachments -->
-                    <div
-                        v-if="
-                            selectedNotification.attachments &&
-                            selectedNotification.attachments.length
-                        "
-                        class="mb-4"
-                    >
-                        <h5 class="text-sm font-semibold text-gray-700 mb-3">
-                            Lampiran
-                        </h5>
-                        <div class="grid grid-cols-2 gap-3">
-                            <div
-                                v-for="attachment in selectedNotification.attachments"
-                                :key="attachment.id"
-                                @click="openAttachment(attachment)"
-                                class="flex items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer transition-colors"
-                            >
+                    <!-- Modal Body -->
+                    <div class="modal-body">
+
+                        <!-- Sender / User Info -->
+                        <div class="info-block">
+                            <div v-if="selectedNotification.sender" class="info-row">
+                                <div class="info-avatar">{{ selectedNotification.sender.name?.charAt(0).toUpperCase() }}</div>
+                                <div>
+                                    <p class="info-label">Dari</p>
+                                    <p class="info-name">{{ selectedNotification.sender.name }}</p>
+                                    <p class="info-email">{{ selectedNotification.sender.email }}</p>
+                                </div>
+                            </div>
+                            <div v-if="selectedNotification.user && selectedNotification.user.id !== selectedNotification.sender?.id" class="info-row">
+                                <div class="info-avatar info-avatar--gray">{{ selectedNotification.user.name?.charAt(0).toUpperCase() }}</div>
+                                <div>
+                                    <p class="info-label">Untuk</p>
+                                    <p class="info-name">{{ selectedNotification.user.name }}</p>
+                                    <p class="info-email">{{ selectedNotification.user.email }}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Message -->
+                        <div class="message-block">
+                            <p class="message-label">Pesan</p>
+                            <p class="message-text">{{ selectedNotification.message }}</p>
+                        </div>
+
+                        <!-- Attachments -->
+                        <div v-if="selectedNotification.attachments?.length" class="attachment-block">
+                            <p class="message-label">Lampiran</p>
+                            <div class="attachment-grid">
                                 <div
-                                    class="flex-shrink-0 w-10 h-10 flex items-center justify-center bg-gray-200 rounded"
+                                    v-for="attachment in selectedNotification.attachments"
+                                    :key="attachment.id"
+                                    @click="openAttachment(attachment)"
+                                    class="attachment-item"
                                 >
-                                    <i
-                                        data-feather="file"
-                                        class="w-5 h-5 text-gray-600"
-                                    ></i>
+                                    <div class="attachment-icon">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            <polyline points="14 2 14 8 20 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </svg>
+                                    </div>
+                                    <div class="attachment-info">
+                                        <p class="attachment-name">{{ attachment.file_name }}</p>
+                                        <p class="attachment-size">{{ (attachment.file_size / 1024).toFixed(1) }} KB</p>
+                                    </div>
                                 </div>
-                                <div class="ml-3 flex-1 min-w-0">
-                                    <p
-                                        class="text-sm font-medium text-gray-700 truncate"
-                                    >
-                                        {{ attachment.file_name }}
-                                    </p>
-                                    <p class="text-xs text-gray-500">
-                                        {{
-                                            (
-                                                attachment.file_size / 1024
-                                            ).toFixed(1)
-                                        }}
-                                        KB
-                                    </p>
-                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Metadata -->
+                        <div class="meta-block">
+                            <div class="meta-row">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                                    <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" stroke-width="2"/>
+                                    <line x1="16" y1="2" x2="16" y2="6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                    <line x1="8" y1="2" x2="8" y2="6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                    <line x1="3" y1="10" x2="21" y2="10" stroke="currentColor" stroke-width="2"/>
+                                </svg>
+                                {{ formatDate(selectedNotification.created_at) }}
                             </div>
                         </div>
                     </div>
 
-                    <!-- Metadata -->
-                    <div class="text-xs text-gray-500 space-y-1">
-                        <p>
-                            Tanggal:
-                            {{ formatDate(selectedNotification.created_at) }}
-                        </p>
-                        <p>
-                            Tipe: {{ getTypeLabel(selectedNotification.type) }}
-                        </p>
+                    <div class="modal-divider"></div>
+
+                    <!-- Modal Footer -->
+                    <div class="modal-footer">
+                        <button @click="showDetailModal = false" class="btn-cancel">Tutup</button>
+                        <button
+                            v-if="selectedNotification.related_type === 'App\\Models\\Ticket'"
+                            @click="goToTicket"
+                            class="btn-submit"
+                        >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Buka Detail Tiket
+                        </button>
+                        <button
+                            v-else-if="selectedNotification.type === 'new_user'"
+                            @click="router.push({ name: 'admin.verification' }); showDetailModal = false;"
+                            class="btn-submit"
+                        >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <polyline points="22 4 12 14.01 9 11.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Lihat Verifikasi User
+                        </button>
                     </div>
                 </div>
-
-                <!-- Modal Footer -->
-                <div class="p-6 border-t border-gray-100">
-                    <button
-                        v-if="
-                            selectedNotification.related_type ===
-                            'App\\Models\\Ticket'
-                        "
-                        @click="goToTicket"
-                        class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                    >
-                        Buka Detail Tiket
-                    </button>
-                    <button
-                        v-else-if="selectedNotification.type === 'new_user'"
-                        @click="
-                            router.push({ name: 'admin.verification' });
-                            showDetailModal = false;
-                        "
-                        class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                    >
-                        Lihat Verifikasi User
-                    </button>
-                </div>
             </div>
-        </div>
+        </teleport>
+
     </div>
 </template>
 
 <style scoped>
-.line-clamp-2 {
+/* ===== Base ===== */
+.page-wrap {
+    padding: 32px;
+    font-family: "Inter", "Segoe UI", sans-serif;
+    color: #1e293b;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+/* ===== Page Header ===== */
+.page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.page-header-left { display: flex; align-items: center; gap: 14px; }
+.page-icon {
+    width: 46px; height: 46px;
+    background: #1d4ed8; color: white;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+}
+.page-title { font-size: 22px; font-weight: 700; color: #0f172a; margin: 0; line-height: 1.2; }
+.page-subtitle { font-size: 13px; color: #64748b; margin: 3px 0 0; }
+.total-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #f1f5f9; color: #475569;
+    font-size: 12.5px; font-weight: 600;
+    padding: 6px 14px; border-radius: 20px;
+    border: 1px solid #e2e8f0;
+}
+
+/* ===== Filter Card ===== */
+.filter-card {
+    background: white;
+    border: 1px solid #e8edf3;
+    border-radius: 14px;
+    padding: 16px 18px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.filter-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    gap: 12px;
+}
+@media (max-width: 700px) { .filter-grid { grid-template-columns: 1fr; } }
+
+.search-wrap { position: relative; }
+.search-icon-svg {
+    position: absolute; left: 11px; top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8; pointer-events: none;
+}
+.filter-input {
+    width: 100%; padding: 9px 13px;
+    border: 1px solid #e2e8f0; border-radius: 9px;
+    font-size: 13.5px; color: #1e293b; background: white;
+    outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    box-sizing: border-box;
+}
+.filter-input--search { padding-left: 34px; }
+.filter-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+
+.select-wrap { position: relative; }
+.select-icon {
+    position: absolute; left: 11px; top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8; pointer-events: none; z-index: 1;
+}
+.filter-select {
+    width: 100%; padding: 9px 34px 9px 32px;
+    border: 1px solid #e2e8f0; border-radius: 9px;
+    font-size: 13.5px; color: #1e293b; background: white;
+    outline: none; appearance: none; cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-sizing: border-box;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 13px;
+}
+.filter-select:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+
+/* ===== Table Card ===== */
+.table-card {
+    background: white;
+    border-radius: 14px;
+    border: 1px solid #e8edf3;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    overflow: hidden;
+}
+
+/* ===== Loading / Empty ===== */
+.loading-cell { padding: 56px 20px; text-align: center; }
+.loading-inner { display: inline-flex; align-items: center; gap: 10px; color: #64748b; font-size: 13.5px; }
+.spinner {
+    width: 20px; height: 20px;
+    border: 2px solid #e2e8f0; border-top-color: #1d4ed8;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite; flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.empty-state { padding: 60px 20px; text-align: center; color: #94a3b8; font-size: 14px; }
+.empty-icon { margin: 0 auto 12px; display: block; opacity: 0.3; }
+
+/* ===== Notif List ===== */
+.notif-list { }
+.notif-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 20px;
+    cursor: pointer;
+    border-bottom: 1px solid #f1f5f9;
+    transition: background 0.15s;
+}
+.notif-item:last-child { border-bottom: none; }
+.notif-item:hover { background: #f8fafc; }
+.notif-item--unread { background: #f0f7ff; }
+.notif-item--unread:hover { background: #e8f0fe; }
+
+/* Notif Icon */
+.notif-icon {
+    width: 42px; height: 42px; border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
+.notif-icon--read    { background: #f1f5f9; color: #64748b; }
+.notif-icon--blue    { background: #dbeafe; color: #1d4ed8; }
+.notif-icon--purple  { background: #ede9fe; color: #6d28d9; }
+.notif-icon--yellow  { background: #fef9c3; color: #92400e; }
+.notif-icon--green   { background: #dcfce7; color: #166534; }
+.notif-icon--indigo  { background: #e0e7ff; color: #3730a3; }
+
+/* Notif Content */
+.notif-content { flex: 1; min-width: 0; }
+.notif-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 5px; }
+.notif-title { font-size: 13.5px; font-weight: 500; color: #374151; line-height: 1.4; }
+.notif-title--unread { font-weight: 700; color: #0f172a; }
+.notif-date { font-size: 11.5px; color: #94a3b8; white-space: nowrap; flex-shrink: 0; margin-top: 1px; }
+.notif-message {
+    font-size: 13px; color: #64748b;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    margin: 0 0 8px;
+    line-height: 1.5;
 }
+.notif-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.meta-text { font-size: 12px; color: #64748b; }
+.meta-text strong { color: #374151; }
+.unread-dot { width: 7px; height: 7px; background: #1d4ed8; border-radius: 50%; flex-shrink: 0; }
+
+/* ===== Badges ===== */
+.badge {
+    display: inline-flex; align-items: center;
+    padding: 2px 9px; border-radius: 20px;
+    font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.badge--blue   { background: #dbeafe; color: #1d4ed8; }
+.badge--purple { background: #ede9fe; color: #6d28d9; }
+.badge--yellow { background: #fef9c3; color: #92400e; }
+.badge--green  { background: #dcfce7; color: #166534; }
+.badge--indigo { background: #e0e7ff; color: #3730a3; }
+.badge--gray   { background: #f1f5f9; color: #475569; }
+
+/* ===== Pagination — selalu tampil ===== */
+.pagination-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px;
+    border-top: 1px solid #f1f5f9;
+    flex-wrap: wrap; gap: 12px;
+    background: white;
+}
+.per-page-wrap { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+.per-page-select {
+    padding: 5px 8px; border: 1px solid #e2e8f0; border-radius: 7px;
+    font-size: 13px; outline: none; color: #1e293b; background: white;
+    cursor: pointer;
+}
+.page-nav { display: flex; align-items: center; gap: 10px; }
+.page-info { font-size: 13px; color: #64748b; }
+.page-info strong { color: #1e293b; }
+.page-btn {
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid #e2e8f0; border-radius: 7px;
+    background: white; cursor: pointer; color: #475569; transition: all 0.15s;
+}
+.page-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; }
+.page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* ===== Modal ===== */
+.modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(3px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 9999; padding: 20px;
+}
+.modal-box {
+    background: white; border-radius: 16px;
+    width: 100%; max-width: 560px;
+    max-height: 90vh; overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+    display: flex; flex-direction: column;
+    animation: modalIn 0.2s ease;
+}
+@keyframes modalIn {
+    from { opacity: 0; transform: translateY(-10px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal-header {
+    display: flex; align-items: center;
+    justify-content: space-between;
+    padding: 20px 22px 0; gap: 12px; flex-shrink: 0;
+}
+.modal-header-left { display: flex; align-items: center; gap: 12px; }
+.modal-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.modal-icon--blue   { background: #dbeafe; color: #1d4ed8; }
+.modal-icon--purple { background: #ede9fe; color: #6d28d9; }
+.modal-icon--yellow { background: #fef9c3; color: #92400e; }
+.modal-icon--green  { background: #dcfce7; color: #166534; }
+.modal-icon--indigo { background: #e0e7ff; color: #3730a3; }
+.modal-icon--gray   { background: #f1f5f9; color: #475569; }
+.modal-title { font-size: 15.5px; font-weight: 700; color: #0f172a; margin: 0; }
+.modal-subtitle { font-size: 12px; color: #64748b; margin: 2px 0 0; }
+.modal-close {
+    background: none; border: none; cursor: pointer;
+    color: #94a3b8; padding: 4px; border-radius: 6px;
+    display: flex; align-items: center; transition: color 0.15s, background 0.15s;
+}
+.modal-close:hover { color: #475569; background: #f1f5f9; }
+.modal-divider { height: 1px; background: #f1f5f9; margin: 18px 0 0; flex-shrink: 0; }
+
+.modal-body {
+    padding: 18px 22px;
+    overflow-y: auto;
+    display: flex; flex-direction: column; gap: 16px;
+    flex: 1;
+}
+
+/* Info block */
+.info-block {
+    background: #f8fafc; border: 1px solid #e8edf3;
+    border-radius: 10px; padding: 14px 16px;
+    display: flex; flex-direction: column; gap: 12px;
+}
+.info-row { display: flex; align-items: center; gap: 11px; }
+.info-avatar {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    color: white; font-weight: 700; font-size: 13px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.info-avatar--gray { background: linear-gradient(135deg, #94a3b8, #64748b); }
+.info-label { font-size: 11px; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin: 0; }
+.info-name { font-size: 13.5px; font-weight: 600; color: #0f172a; margin: 1px 0 0; }
+.info-email { font-size: 12px; color: #64748b; margin: 1px 0 0; }
+
+/* Message block */
+.message-block { }
+.message-label { font-size: 12px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 8px; }
+.message-text { font-size: 13.5px; color: #374151; line-height: 1.7; white-space: pre-line; margin: 0; }
+
+/* Attachment */
+.attachment-block { }
+.attachment-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.attachment-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; background: #f8fafc;
+    border: 1px solid #e8edf3; border-radius: 9px;
+    cursor: pointer; transition: all 0.15s;
+}
+.attachment-item:hover { background: #eff6ff; border-color: #bfdbfe; }
+.attachment-icon {
+    width: 34px; height: 34px; background: #dbeafe;
+    color: #1d4ed8; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.attachment-name { font-size: 12.5px; font-weight: 600; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attachment-size { font-size: 11px; color: #94a3b8; margin-top: 1px; }
+
+/* Meta block */
+.meta-block {
+    padding: 10px 14px; background: #f8fafc;
+    border: 1px solid #e8edf3; border-radius: 9px;
+}
+.meta-row { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #64748b; }
+
+/* Modal Footer */
+.modal-footer {
+    display: flex; gap: 10px;
+    padding: 16px 22px 20px;
+    justify-content: flex-end;
+    flex-shrink: 0;
+}
+.btn-cancel {
+    padding: 10px 18px; border: 1px solid #e2e8f0; border-radius: 9px;
+    background: white; color: #475569; font-size: 13.5px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+}
+.btn-cancel:hover { background: #f8fafc; border-color: #cbd5e1; }
+.btn-submit {
+    padding: 10px 18px; background: #1d4ed8; color: white;
+    border: none; border-radius: 9px; font-size: 13.5px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; gap: 7px;
+    transition: background 0.2s;
+}
+.btn-submit:hover { background: #1e40af; }
 </style>

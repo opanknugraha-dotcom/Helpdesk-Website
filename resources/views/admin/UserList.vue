@@ -3,6 +3,7 @@ import { ref, onMounted, onUpdated, computed, nextTick, watch } from "vue";
 import { useUserStore } from "@/stores/users";
 import { storeToRefs } from "pinia";
 import feather from "feather-icons";
+import Swal from "sweetalert2";
 
 const userStore = useUserStore();
 const { users, loading, error, success } = storeToRefs(userStore);
@@ -46,17 +47,14 @@ onUpdated(() => {
     feather.replace();
 });
 
-// Computed untuk filter dan pagination
 const filteredUsers = computed(() => {
     if (!searchQuery.value) return users.value;
-
     const search = searchQuery.value.toLowerCase();
     return users.value.filter(
         (user) =>
             user.name.toLowerCase().includes(search) ||
             user.email.toLowerCase().includes(search) ||
-            (user.phone_number &&
-                user.phone_number.toLowerCase().includes(search)),
+            (user.phone_number && user.phone_number.toLowerCase().includes(search)),
     );
 });
 
@@ -76,24 +74,13 @@ const handleSearch = async () => {
 };
 
 const openAddModal = () => {
-    newUser.value = {
-        name: "",
-        email: "",
-        phone_number: "",
-        password: "",
-    };
+    newUser.value = { name: "", email: "", phone_number: "", password: "" };
     showNewPassword.value = false;
     showAddModal.value = true;
 };
 
 const openEditModal = (user) => {
-    editUser.value = {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        phone_number: user.phone_number,
-        password: "",
-    };
+    editUser.value = { id: user.id, name: user.name, email: user.email, phone_number: user.phone_number, password: "" };
     showEditPassword.value = false;
     showEditModal.value = true;
 };
@@ -116,7 +103,8 @@ const handleAddUser = async () => {
             showConfirmButton: false,
         });
     } catch (err) {
-        // Error handled by store
+        const errorMsg = err.response?.data?.message || "Terjadi kesalahan sistem.";
+        Swal.fire({ icon: "error", title: "Gagal Menyimpan", text: errorMsg });
     }
 };
 
@@ -133,7 +121,8 @@ const handleEditUser = async () => {
             showConfirmButton: false,
         });
     } catch (err) {
-        // Error handled by store
+        const errorMsg = err.response?.data?.message || "Terjadi kesalahan sistem.";
+        Swal.fire({ icon: "error", title: "Gagal Menyimpan", text: errorMsg });
     }
 };
 
@@ -144,18 +133,42 @@ const handleDeleteUser = async () => {
         await fetchUsers();
         Swal.fire({
             icon: "success",
-            title: "Berhasil!",
-            text: "User berhasil dihapus",
+            title: "Terhapus!",
+            text: "User berhasil dihapus.",
             timer: 1500,
             showConfirmButton: false,
         });
     } catch (err) {
-        Swal.fire({
-            icon: "error",
-            title: "Gagal!",
-            text: "Gagal menghapus user",
-        });
+        Swal.fire({ icon: "error", title: "Gagal!", text: "Gagal menghapus data." });
     }
+};
+
+const confirmDelete = (user) => {
+    Swal.fire({
+        title: "Hapus data?",
+        text: `User "${user.name}" tidak bisa dikembalikan!`,
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonColor: "#e74c3c",
+        cancelButtonText: "Batal",
+        confirmButtonText: "Ya, Hapus!",
+    }).then(async (result) => {
+        if (result.isConfirmed) {
+            try {
+                await deleteUser(user.id);
+                await fetchUsers();
+                Swal.fire({
+                    icon: "success",
+                    title: "Terhapus!",
+                    text: "User berhasil dihapus.",
+                    timer: 1500,
+                    showConfirmButton: false,
+                });
+            } catch (err) {
+                Swal.fire({ icon: "error", title: "Gagal!", text: "Gagal menghapus data." });
+            }
+        }
+    });
 };
 
 const togglePasswordVisibility = (userId) => {
@@ -173,566 +186,700 @@ const formatDate = (date) => {
     return `${day}-${month}-${year}, ${hours}:${minutes}`;
 };
 
-// Watchers
-watch(searchQuery, () => {
-    currentPage.value = 1;
-    handleSearch();
-});
-
-watch(perPage, () => {
-    currentPage.value = 1;
-});
+watch(searchQuery, () => { currentPage.value = 1; handleSearch(); });
+watch(perPage, () => { currentPage.value = 1; });
 </script>
 
 <template>
-    <div class="p-8">
-        <!-- Header -->
-        <div class="mb-8">
-            <h2 class="text-3xl font-bold text-gray-800">Manajemen Users</h2>
-            <p class="text-gray-600 mt-2">Kelola data pengguna sistem</p>
+    <div class="page-wrap">
+
+        <!-- Page Header -->
+        <div class="page-header">
+            <div class="page-header-left">
+                <div class="page-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="page-title">Manajemen Users</h1>
+                    <p class="page-subtitle">Kelola data pengguna sistem</p>
+                </div>
+            </div>
         </div>
 
-        <!-- Search and Add Button -->
-        <div class="mb-6 flex justify-between items-center gap-4">
-            <div class="relative flex-1 max-w-md">
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <div class="search-wrap">
+                <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                    <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/>
+                    <path d="m21 21-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
                 <input
                     v-model="searchQuery"
                     type="text"
                     placeholder="Cari nama, email, atau no telepon..."
-                    class="w-full px-4 py-2 pl-10 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    class="search-input"
                 />
-                <div
-                    class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"
-                >
-                    <i data-feather="search" class="w-4 h-4 text-gray-400"></i>
-                </div>
             </div>
-
-            <button
-                @click="openAddModal"
-                class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 flex items-center gap-2"
-            >
-                <i data-feather="plus" class="w-4 h-4"></i>
+            <button @click="openAddModal" class="btn-add">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
                 Tambah User
             </button>
         </div>
 
-        <!-- Loading State -->
-        <div v-if="loading" class="text-center py-12">
-            <div
-                class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"
-            ></div>
-            <p class="mt-4 text-gray-600">Memuat data...</p>
+        <!-- Loading -->
+        <div v-if="loading" class="loading-state">
+            <div class="spinner"></div>
+            <p>Memuat data...</p>
         </div>
 
-        <!-- Data Table -->
-        <div v-else class="bg-white rounded-lg shadow overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200">
-                    <thead class="bg-gray-50">
+        <!-- Table Card -->
+        <div v-else class="table-card">
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
                         <tr>
-                            <th
-                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                            >
-                                No
-                            </th>
-                            <th
-                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                            >
-                                Username
-                            </th>
-                            <th
-                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                            >
-                                Email
-                            </th>
-                            <th
-                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                            >
-                                No Telepon
-                            </th>
-                            <th
-                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                            >
-                                Password
-                            </th>
-                            <th
-                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
-                            >
-                                Action
-                            </th>
+                            <th style="width: 52px;">No</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>No Telepon</th>
+                            <th>Password</th>
+                            <th style="width: 160px;">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="bg-white divide-y divide-gray-200">
-                        <tr
-                            v-for="(user, index) in paginatedUsers"
-                            :key="user.id"
-                            class="hover:bg-gray-50"
-                        >
-                            <td
-                                class="px-6 py-4 whitespace-nowrap text-sm text-gray-900"
-                            >
-                                {{ (currentPage - 1) * perPage + index + 1 }}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center">
-                                    <div
-                                        class="flex-shrink-0 h-10 w-10 bg-blue-100 rounded-full flex items-center justify-center"
-                                    >
-                                        <span
-                                            class="text-blue-600 font-semibold"
-                                            >{{
-                                                user.name
-                                                    .charAt(0)
-                                                    .toUpperCase()
-                                            }}</span
-                                        >
-                                    </div>
-                                    <div class="ml-4">
-                                        <div
-                                            class="text-sm font-medium text-gray-900"
-                                        >
-                                            {{ user.name }}
-                                        </div>
-                                        <div class="text-xs text-gray-500">
-                                            {{ user.role }}
-                                        </div>
+                    <tbody>
+                        <tr v-for="(user, index) in paginatedUsers" :key="user.id" class="table-row">
+                            <td class="cell-no">{{ (currentPage - 1) * perPage + index + 1 }}</td>
+                            <td>
+                                <div class="user-cell">
+                                    <div class="avatar">{{ user.name.charAt(0).toUpperCase() }}</div>
+                                    <div class="user-info">
+                                        <span class="user-name">{{ user.name }}</span>
+                                        <span class="user-role">{{ user.role }}</span>
                                     </div>
                                 </div>
                             </td>
-                            <td
-                                class="px-6 py-4 whitespace-nowrap text-sm text-gray-600"
-                            >
-                                {{ user.email }}
-                            </td>
-                            <td
-                                class="px-6 py-4 whitespace-nowrap text-sm text-gray-600"
-                            >
-                                {{ user.phone_number }}
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center gap-2">
-                                    <span
-                                        class="text-sm text-gray-600 font-mono"
-                                    >
-                                        {{
-                                            visiblePasswords[user.id]
-                                                ? user.password_asli ||
-                                                  "••••••••"
-                                                : "••••••••"
-                                        }}
+                            <td class="cell-text">{{ user.email }}</td>
+                            <td class="cell-text">{{ user.phone_number }}</td>
+                            <td>
+                                <div class="password-cell">
+                                    <span class="password-text">
+                                        {{ visiblePasswords[user.id] ? (user.password_asli || "••••••••") : "••••••••" }}
                                     </span>
-                                    <button
-                                        @click="
-                                            togglePasswordVisibility(user.id)
-                                        "
-                                        class="text-gray-400 hover:text-gray-600 focus:outline-none"
-                                        :title="
-                                            visiblePasswords[user.id]
-                                                ? 'Sembunyikan password'
-                                                : 'Tampilkan password'
-                                        "
-                                    >
-                                        <i
-                                            :data-feather="
-                                                visiblePasswords[user.id]
-                                                    ? 'eye-off'
-                                                    : 'eye'
-                                            "
-                                            class="w-4 h-4"
-                                        ></i>
+                                    <button @click="togglePasswordVisibility(user.id)" class="eye-btn" :title="visiblePasswords[user.id] ? 'Sembunyikan' : 'Tampilkan'">
+                                        <svg v-if="!visiblePasswords[user.id]" width="15" height="15" viewBox="0 0 24 24" fill="none">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
+                                        </svg>
+                                        <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none">
+                                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                        </svg>
                                     </button>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm">
-                                <div class="flex flex-col gap-2">
-                                    <div class="flex gap-2">
-                                        <button
-                                            @click="openEditModal(user)"
-                                            class="px-3 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600 focus:outline-none text-xs flex items-center gap-1"
-                                        >
-                                            <i
-                                                data-feather="edit-2"
-                                                class="w-3 h-3"
-                                            ></i>
+                            <td>
+                                <div class="action-cell">
+                                    <div class="action-buttons">
+                                        <button @click="openEditModal(user)" class="btn-edit">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            </svg>
                                             Edit
                                         </button>
-                                        <button
-                                            @click="openDeleteModal(user)"
-                                            class="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 focus:outline-none text-xs flex items-center gap-1"
-                                        >
-                                            <i
-                                                data-feather="trash-2"
-                                                class="w-3 h-3"
-                                            ></i>
+                                        <button @click="confirmDelete(user)" class="btn-delete">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                                                <polyline points="3 6 5 6 21 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            </svg>
                                             Hapus
                                         </button>
                                     </div>
-                                    <div
-                                        class="text-xs text-gray-500 text-center"
-                                    >
-                                        Created by
-                                        <span class="font-medium">
-                                            {{
-                                                user.created_by?.name ||
-                                                "System"
-                                            }}
-                                        </span>
-                                        <br />
-                                        at {{ formatDate(user.created_at) }}
+                                    <div class="meta-text">
+                                        Created by <strong>{{ user.created_by?.name || "System" }}</strong><br/>
+                                        {{ formatDate(user.created_at) }}
                                     </div>
                                 </div>
                             </td>
                         </tr>
 
                         <tr v-if="paginatedUsers.length === 0">
-                            <td
-                                colspan="6"
-                                class="px-6 py-12 text-center text-gray-500"
-                            >
-                                <i
-                                    data-feather="inbox"
-                                    class="w-12 h-12 mx-auto mb-4 text-gray-300"
-                                ></i>
-                                <p>Tidak ada data user</p>
+                            <td colspan="6" class="empty-state">
+                                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" class="empty-icon">
+                                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2" stroke="currentColor" stroke-width="1.5"/>
+                                    <line x1="8" y1="21" x2="16" y2="21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                                    <line x1="12" y1="17" x2="12" y2="21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                                </svg>
+                                <p>Tidak ada data user yang ditemukan</p>
                             </td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
-            <!-- Pagination & Per Page -->
-            <div
-                v-if="filteredUsers.length > 0"
-                class="p-4 border-t border-gray-200 flex flex-col sm:flex-row justify-between items-center gap-4"
-            >
-                <div class="flex items-center gap-2 text-sm text-gray-600">
+            <!-- Pagination -->
+            <div v-if="filteredUsers.length > 0" class="pagination-bar">
+                <div class="per-page-wrap">
                     <span>Tampilkan</span>
-                    <select
-                        v-model="perPage"
-                        class="px-2 py-1 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500"
-                    >
+                    <select v-model="perPage" class="per-page-select">
                         <option value="10">10</option>
                         <option value="20">20</option>
                         <option value="50">50</option>
                     </select>
-                    <span>data</span>
+                    <span>data per halaman</span>
                 </div>
-
-                <div class="flex items-center gap-2">
-                    <button
-                        @click="currentPage--"
-                        :disabled="currentPage === 1"
-                        class="px-3 py-1 rounded border border-gray-300 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        <i data-feather="chevron-left" class="w-4 h-4"></i>
+                <div class="page-nav">
+                    <button @click="currentPage--" :disabled="currentPage === 1" class="page-btn">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                            <polyline points="15 18 9 12 15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
                     </button>
-
-                    <span class="text-sm text-gray-600">
-                        Halaman {{ currentPage }} dari {{ totalPages || 1 }}
-                    </span>
-
-                    <button
-                        @click="currentPage++"
-                        :disabled="
-                            currentPage === totalPages || totalPages === 0
-                        "
-                        class="px-3 py-1 rounded border border-gray-300 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        <i data-feather="chevron-right" class="w-4 h-4"></i>
+                    <span class="page-info">Halaman <strong>{{ currentPage }}</strong> dari <strong>{{ totalPages || 1 }}</strong></span>
+                    <button @click="currentPage++" :disabled="currentPage === totalPages || totalPages === 0" class="page-btn">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                            <polyline points="9 18 15 12 9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
                     </button>
                 </div>
             </div>
         </div>
 
-        <!-- Add User Modal -->
-        <div
-            v-if="showAddModal"
-            class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
-        >
-            <div class="bg-white rounded-lg p-8 max-w-md w-full mx-4">
-                <div class="flex justify-between items-center mb-6">
-                    <h3 class="text-xl font-bold text-gray-800">
-                        Tambah User Baru
-                    </h3>
-                    <button
-                        @click="showAddModal = false"
-                        class="text-gray-400 hover:text-gray-600"
-                    >
-                        <i data-feather="x" class="w-6 h-6"></i>
-                    </button>
-                </div>
-
-                <form
-                    @submit.prevent="handleAddUser"
-                    class="space-y-4"
-                    autocomplete="off"
-                >
-                    <div>
-                        <label
-                            class="block text-sm font-medium text-gray-700 mb-1"
-                            >Username</label
-                        >
-                        <input
-                            v-model="newUser.name"
-                            type="text"
-                            required
-                            autocomplete="off"
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                            placeholder="Masukkan nama user"
-                        />
+        <!-- ===================== MODAL: Tambah User ===================== -->
+        <Teleport to="body">
+            <div v-if="showAddModal" class="modal-overlay" @click.self="showAddModal = false">
+                <div class="modal-box">
+                    <div class="modal-header">
+                        <div class="modal-header-left">
+                            <div class="modal-icon modal-icon--blue">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <line x1="19" y1="8" x2="19" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                    <line x1="22" y1="11" x2="16" y2="11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="modal-title">Tambah User Baru</h3>
+                                <p class="modal-subtitle">Isi form berikut untuk menambahkan pengguna baru</p>
+                            </div>
+                        </div>
+                        <button @click="showAddModal = false" class="modal-close">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                                <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                            </svg>
+                        </button>
                     </div>
 
-                    <div>
-                        <label
-                            class="block text-sm font-medium text-gray-700 mb-1"
-                            >Email</label
-                        >
-                        <input
-                            v-model="newUser.email"
-                            type="email"
-                            required
-                            autocomplete="off"
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                            placeholder="Masukkan email"
-                        />
-                    </div>
+                    <div class="modal-divider"></div>
 
-                    <div>
-                        <label
-                            class="block text-sm font-medium text-gray-700 mb-1"
-                            >No Telepon</label
-                        >
-                        <input
-                            v-model="newUser.phone_number"
-                            type="tel"
-                            required
-                            autocomplete="off"
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                            placeholder="Masukkan nomor telepon"
-                        />
-                    </div>
+                    <form @submit.prevent="handleAddUser" class="modal-body" autocomplete="off">
+                        <div class="field-group">
+                            <label class="field-label">Username <span class="required">*</span></label>
+                            <input v-model="newUser.name" type="text" required autocomplete="off" class="field-input" placeholder="Masukkan nama user"/>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label">Email <span class="required">*</span></label>
+                            <input v-model="newUser.email" type="email" required autocomplete="off" class="field-input" placeholder="contoh@email.com"/>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label">No Telepon <span class="required">*</span></label>
+                            <input v-model="newUser.phone_number" type="tel" required autocomplete="off" class="field-input" placeholder="08xxxxxxxxxx"/>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label">Password <span class="required">*</span></label>
+                            <div class="input-password-wrap">
+                                <input v-model="newUser.password" :type="showNewPassword ? 'text' : 'password'" required autocomplete="new-password" class="field-input field-input--pass" placeholder="Masukkan password"/>
+                                <button type="button" @click="showNewPassword = !showNewPassword" class="toggle-pass">
+                                    <svg v-if="!showNewPassword" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
+                                    </svg>
+                                    <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
 
-                    <div>
-                        <label
-                            class="block text-sm font-medium text-gray-700 mb-1"
-                            >Password</label
-                        >
-                        <div class="relative">
-                            <input
-                                v-model="newUser.password"
-                                :type="showNewPassword ? 'text' : 'password'"
-                                required
-                                autocomplete="new-password"
-                                class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                                placeholder="Masukkan password"
-                            />
-                            <button
-                                type="button"
-                                @click="showNewPassword = !showNewPassword"
-                                class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
-                            >
-                                <i
-                                    :data-feather="
-                                        showNewPassword ? 'eye-off' : 'eye'
-                                    "
-                                    class="w-4 h-4"
-                                ></i>
+                        <div class="modal-divider"></div>
+
+                        <div class="modal-footer">
+                            <button type="button" @click="showAddModal = false" class="btn-cancel">Batal</button>
+                            <button type="submit" :disabled="loading" class="btn-submit">
+                                <svg v-if="loading" class="btn-spinner" width="15" height="15" viewBox="0 0 24 24" fill="none">
+                                    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                                {{ loading ? "Menyimpan..." : "Simpan User" }}
                             </button>
                         </div>
-                    </div>
-
-                    <div class="flex gap-3 pt-4">
-                        <button
-                            type="button"
-                            @click="showAddModal = false"
-                            class="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 focus:outline-none"
-                        >
-                            Batal
-                        </button>
-                        <button
-                            type="submit"
-                            :disabled="loading"
-                            class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none disabled:opacity-50"
-                        >
-                            {{ loading ? "Menyimpan..." : "Simpan" }}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- Edit User Modal -->
-        <div
-            v-if="showEditModal"
-            class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
-        >
-            <div class="bg-white rounded-lg p-8 max-w-md w-full mx-4">
-                <div class="flex justify-between items-center mb-6">
-                    <h3 class="text-xl font-bold text-gray-800">Edit User</h3>
-                    <button
-                        @click="showEditModal = false"
-                        class="text-gray-400 hover:text-gray-600"
-                    >
-                        <i data-feather="x" class="w-6 h-6"></i>
-                    </button>
+                    </form>
                 </div>
+            </div>
+        </Teleport>
 
-                <form
-                    @submit.prevent="handleEditUser"
-                    class="space-y-4"
-                    autocomplete="off"
-                >
-                    <div>
-                        <label
-                            class="block text-sm font-medium text-gray-700 mb-1"
-                            >Username</label
-                        >
-                        <input
-                            v-model="editUser.name"
-                            type="text"
-                            required
-                            autocomplete="off"
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                        />
+        <!-- ===================== MODAL: Edit User ===================== -->
+        <Teleport to="body">
+            <div v-if="showEditModal" class="modal-overlay" @click.self="showEditModal = false">
+                <div class="modal-box">
+                    <div class="modal-header">
+                        <div class="modal-header-left">
+                            <div class="modal-icon modal-icon--yellow">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="modal-title">Edit User</h3>
+                                <p class="modal-subtitle">Perbarui informasi pengguna</p>
+                            </div>
+                        </div>
+                        <button @click="showEditModal = false" class="modal-close">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                                <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                            </svg>
+                        </button>
                     </div>
 
-                    <div>
-                        <label
-                            class="block text-sm font-medium text-gray-700 mb-1"
-                            >Email</label
-                        >
-                        <input
-                            v-model="editUser.email"
-                            type="email"
-                            required
-                            autocomplete="off"
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                        />
-                    </div>
+                    <div class="modal-divider"></div>
 
-                    <div>
-                        <label
-                            class="block text-sm font-medium text-gray-700 mb-1"
-                            >No Telepon</label
-                        >
-                        <input
-                            v-model="editUser.phone_number"
-                            type="tel"
-                            required
-                            autocomplete="off"
-                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                        />
-                    </div>
+                    <form @submit.prevent="handleEditUser" class="modal-body" autocomplete="off">
+                        <div class="field-group">
+                            <label class="field-label">Username <span class="required">*</span></label>
+                            <input v-model="editUser.name" type="text" required autocomplete="off" class="field-input"/>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label">Email <span class="required">*</span></label>
+                            <input v-model="editUser.email" type="email" required autocomplete="off" class="field-input"/>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label">No Telepon <span class="required">*</span></label>
+                            <input v-model="editUser.phone_number" type="tel" required autocomplete="off" class="field-input"/>
+                        </div>
+                        <div class="field-group">
+                            <label class="field-label">Password Baru <span class="optional">(Opsional)</span></label>
+                            <div class="input-password-wrap">
+                                <input v-model="editUser.password" :type="showEditPassword ? 'text' : 'password'" autocomplete="new-password" class="field-input field-input--pass" placeholder="Kosongkan jika tidak ingin mengubah"/>
+                                <button type="button" @click="showEditPassword = !showEditPassword" class="toggle-pass">
+                                    <svg v-if="!showEditPassword" width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
+                                    </svg>
+                                    <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none">
+                                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            <p class="field-hint">Kosongkan jika tidak ingin mengubah password</p>
+                        </div>
 
-                    <div>
-                        <label
-                            class="block text-sm font-medium text-gray-700 mb-1"
-                            >Password Baru (Opsional)</label
-                        >
-                        <div class="relative">
-                            <input
-                                v-model="editUser.password"
-                                :type="showEditPassword ? 'text' : 'password'"
-                                autocomplete="new-password"
-                                class="w-full px-4 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                                placeholder="Kosongkan jika tidak ingin mengubah"
-                            />
-                            <button
-                                type="button"
-                                @click="showEditPassword = !showEditPassword"
-                                class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
-                            >
-                                <i
-                                    :data-feather="
-                                        showEditPassword ? 'eye-off' : 'eye'
-                                    "
-                                    class="w-4 h-4"
-                                ></i>
+                        <div class="modal-divider"></div>
+
+                        <div class="modal-footer">
+                            <button type="button" @click="showEditModal = false" class="btn-cancel">Batal</button>
+                            <button type="submit" :disabled="loading" class="btn-submit btn-submit--yellow">
+                                <svg v-if="loading" class="btn-spinner" width="15" height="15" viewBox="0 0 24 24" fill="none">
+                                    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                                {{ loading ? "Menyimpan..." : "Simpan Perubahan" }}
                             </button>
                         </div>
-                        <p class="mt-1 text-xs text-gray-500">
-                            Kosongkan jika tidak ingin mengubah password
-                        </p>
-                    </div>
-
-                    <div class="flex gap-3 pt-4">
-                        <button
-                            type="button"
-                            @click="showEditModal = false"
-                            class="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 focus:outline-none"
-                        >
-                            Batal
-                        </button>
-                        <button
-                            type="submit"
-                            :disabled="loading"
-                            class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none disabled:opacity-50"
-                        >
-                            {{ loading ? "Menyimpan..." : "Update" }}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-
-        <!-- Delete Confirmation Modal -->
-        <div
-            v-if="showDeleteModal"
-            class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
-        >
-            <div class="bg-white rounded-lg p-8 max-w-md w-full mx-4">
-                <div class="flex items-center justify-center mb-4">
-                    <div
-                        class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center"
-                    >
-                        <i
-                            data-feather="alert-triangle"
-                            class="w-8 h-8 text-red-600"
-                        ></i>
-                    </div>
-                </div>
-                <h3 class="text-xl font-bold text-gray-800 text-center mb-2">
-                    Hapus User
-                </h3>
-                <p class="text-gray-600 text-center mb-6">
-                    Apakah Anda yakin ingin menghapus user
-                    <strong>{{ selectedUser?.name }}</strong
-                    >? <br />Tindakan ini tidak dapat dibatalkan.
-                </p>
-
-                <div class="flex gap-3">
-                    <button
-                        type="button"
-                        @click="showDeleteModal = false"
-                        class="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 focus:outline-none"
-                    >
-                        Batal
-                    </button>
-                    <button
-                        @click="handleDeleteUser"
-                        :disabled="loading"
-                        class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 focus:outline-none disabled:opacity-50"
-                    >
-                        {{ loading ? "Menghapus..." : "Hapus" }}
-                    </button>
+                    </form>
                 </div>
             </div>
-        </div>
+        </Teleport>
+
     </div>
 </template>
 
 <style scoped>
-.animate-spin {
-    animation: spin 1s linear infinite;
+/* ===== Base ===== */
+.page-wrap {
+    padding: 32px;
+    font-family: "Inter", "Segoe UI", sans-serif;
+    color: #1e293b;
 }
 
-@keyframes spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
+/* ===== Page Header ===== */
+.page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+}
+.page-header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.page-icon {
+    width: 46px;
+    height: 46px;
+    background: #1d4ed8;
+    color: white;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+}
+.page-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    line-height: 1.2;
+}
+.page-subtitle {
+    font-size: 13px;
+    color: #64748b;
+    margin: 3px 0 0;
+}
+
+/* ===== Toolbar ===== */
+.toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+.search-wrap {
+    position: relative;
+    flex: 1;
+    max-width: 420px;
+}
+.search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    pointer-events: none;
+}
+.search-input {
+    width: 100%;
+    padding: 10px 14px 10px 38px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    font-size: 13.5px;
+    color: #1e293b;
+    background: white;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-sizing: border-box;
+}
+.search-input:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+.btn-add {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 18px;
+    background: #1d4ed8;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, box-shadow 0.2s;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(29, 78, 216, 0.2);
+}
+.btn-add:hover { background: #1e40af; box-shadow: 0 4px 14px rgba(29, 78, 216, 0.3); }
+
+/* ===== Loading ===== */
+.loading-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 0;
+    color: #64748b;
+    gap: 14px;
+}
+.spinner {
+    width: 38px;
+    height: 38px;
+    border: 3px solid #e2e8f0;
+    border-top-color: #1d4ed8;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ===== Table Card ===== */
+.table-card {
+    background: white;
+    border-radius: 14px;
+    border: 1px solid #e8edf3;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    overflow: hidden;
+}
+.table-wrap { overflow-x: auto; }
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+}
+.data-table thead tr {
+    background: #f8fafc;
+    border-bottom: 1px solid #e8edf3;
+}
+.data-table th {
+    padding: 13px 18px;
+    text-align: left;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #64748b;
+    white-space: nowrap;
+}
+.table-row { border-bottom: 1px solid #f1f5f9; transition: background 0.15s; }
+.table-row:last-child { border-bottom: none; }
+.table-row:hover { background: #f8fafc; }
+.data-table td { padding: 14px 18px; vertical-align: middle; }
+
+.cell-no { color: #94a3b8; font-weight: 600; font-size: 13px; }
+.cell-text { color: #475569; }
+
+.user-cell { display: flex; align-items: center; gap: 11px; }
+.avatar {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    color: white;
+    font-weight: 700;
+    font-size: 14px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.user-info { display: flex; flex-direction: column; gap: 1px; }
+.user-name { font-weight: 600; color: #0f172a; font-size: 13.5px; }
+.user-role { font-size: 11.5px; color: #94a3b8; }
+
+.password-cell { display: flex; align-items: center; gap: 8px; }
+.password-text { font-family: monospace; font-size: 14px; color: #475569; letter-spacing: 0.05em; }
+.eye-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #94a3b8;
+    display: flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 4px;
+    transition: color 0.15s;
+}
+.eye-btn:hover { color: #475569; }
+
+.action-cell { display: flex; flex-direction: column; gap: 8px; }
+.action-buttons { display: flex; gap: 6px; }
+.btn-edit {
+    display: flex; align-items: center; gap: 5px;
+    padding: 5px 10px;
+    background: #fef9c3; color: #854d0e;
+    border: 1px solid #fde68a;
+    border-radius: 6px;
+    font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+}
+.btn-edit:hover { background: #fde047; border-color: #facc15; }
+.btn-delete {
+    display: flex; align-items: center; gap: 5px;
+    padding: 5px 10px;
+    background: #fef2f2; color: #991b1b;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+}
+.btn-delete:hover { background: #fee2e2; border-color: #fca5a5; }
+.meta-text { font-size: 11px; color: #94a3b8; line-height: 1.5; }
+.meta-text strong { color: #64748b; }
+
+.empty-state {
+    padding: 60px 20px;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 14px;
+}
+.empty-icon { margin: 0 auto 12px; display: block; opacity: 0.35; }
+
+/* ===== Pagination ===== */
+.pagination-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-top: 1px solid #f1f5f9;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.per-page-wrap { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
+.per-page-select {
+    padding: 5px 8px;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    font-size: 13px;
+    outline: none;
+    color: #1e293b;
+    background: white;
+}
+.page-nav { display: flex; align-items: center; gap: 10px; }
+.page-info { font-size: 13px; color: #64748b; }
+.page-info strong { color: #1e293b; }
+.page-btn {
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    background: white;
+    cursor: pointer;
+    color: #475569;
+    transition: all 0.15s;
+}
+.page-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; }
+.page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ===== MODAL BASE ===== */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 20px;
+}
+.modal-box {
+    background: white;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+    overflow: hidden;
+    animation: modalIn 0.2s ease;
+}
+@keyframes modalIn {
+    from { opacity: 0; transform: translateY(-12px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 24px 24px 0;
+    gap: 12px;
+}
+.modal-header-left { display: flex; align-items: center; gap: 13px; }
+.modal-icon {
+    width: 42px; height: 42px;
+    border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
+.modal-icon--blue { background: #dbeafe; color: #1d4ed8; }
+.modal-icon--yellow { background: #fef9c3; color: #92400e; }
+.modal-title { font-size: 17px; font-weight: 700; color: #0f172a; margin: 0; }
+.modal-subtitle { font-size: 12.5px; color: #64748b; margin: 2px 0 0; }
+.modal-close {
+    background: none; border: none; cursor: pointer;
+    color: #94a3b8; padding: 4px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    transition: color 0.15s, background 0.15s;
+    flex-shrink: 0; margin-top: 2px;
+}
+.modal-close:hover { color: #475569; background: #f1f5f9; }
+
+.modal-divider { height: 1px; background: #f1f5f9; margin: 20px 0 0; }
+
+.modal-body { padding: 20px 24px 0; display: flex; flex-direction: column; gap: 16px; }
+
+.field-group { display: flex; flex-direction: column; gap: 5px; }
+.field-label { font-size: 13px; font-weight: 600; color: #374151; }
+.required { color: #ef4444; }
+.optional { font-weight: 400; color: #94a3b8; font-size: 12px; }
+.field-input {
+    width: 100%;
+    padding: 10px 13px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    font-size: 13.5px;
+    color: #1e293b;
+    outline: none;
+    background: white;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-sizing: border-box;
+}
+.field-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+.field-input--pass { padding-right: 42px; }
+.input-password-wrap { position: relative; }
+.toggle-pass {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer;
+    color: #94a3b8; display: flex; align-items: center;
+    transition: color 0.15s; padding: 2px;
+}
+.toggle-pass:hover { color: #475569; }
+.field-hint { font-size: 11.5px; color: #94a3b8; margin: 3px 0 0; }
+
+.modal-footer {
+    display: flex;
+    gap: 10px;
+    padding: 20px 24px 24px;
+    justify-content: flex-end;
+}
+.btn-cancel {
+    padding: 10px 20px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: white;
+    color: #475569;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.btn-cancel:hover { background: #f8fafc; border-color: #cbd5e1; }
+.btn-submit {
+    padding: 10px 22px;
+    background: #1d4ed8;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 7px;
+    transition: background 0.2s;
+}
+.btn-submit:hover:not(:disabled) { background: #1e40af; }
+.btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-submit--yellow { background: #d97706; }
+.btn-submit--yellow:hover:not(:disabled) { background: #b45309; }
+.btn-spinner {
+    animation: spin 0.8s linear infinite;
 }
 </style>

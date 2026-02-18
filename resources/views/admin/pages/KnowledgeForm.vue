@@ -57,7 +57,11 @@
                         ]"
                         @click="attachmentType = 'file'"
                     >
-                        📁 File / Video Device
+                        <!-- Folder Icon -->
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M3 7C3 5.89543 3.89543 5 5 5H10.5858C10.851 5 11.1054 5.10536 11.2929 5.29289L12.7071 6.70711C12.8946 6.89464 13.149 7 13.4142 7H19C20.1046 7 21 7.89543 21 9V18C21 19.1046 20.1046 20 19 20H5C3.89543 20 3 19.1046 3 18V7Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        File / Video Device
                     </button>
                     <button
                         type="button"
@@ -67,7 +71,12 @@
                         ]"
                         @click="attachmentType = 'youtube'"
                     >
-                        🎬 Link YouTube
+                        <!-- Link Icon -->
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M10 13C10.4295 13.5741 10.9774 14.0492 11.6066 14.3929C12.2357 14.7367 12.9315 14.9411 13.6467 14.9923C14.3618 15.0435 15.0796 14.9403 15.7513 14.6897C16.4231 14.4392 17.0331 14.047 17.54 13.54L20.54 10.54C21.4508 9.59699 21.9548 8.33397 21.9434 7.02299C21.932 5.71201 21.4061 4.45794 20.4791 3.5309C19.5521 2.60386 18.298 2.07802 16.987 2.06663C15.676 2.05523 14.413 2.55921 13.47 3.46997L11.75 5.17997" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M14 11C13.5705 10.4259 13.0226 9.95083 12.3934 9.60706C11.7643 9.26329 11.0685 9.05889 10.3533 9.00768C9.63816 8.95646 8.92037 9.05969 8.24864 9.31025C7.5769 9.5608 6.96689 9.953 6.46001 10.46L3.46001 13.46C2.54917 14.403 2.04519 15.666 2.05659 16.977C2.06798 18.288 2.59383 19.5421 3.52087 20.4691C4.4479 21.3961 5.70198 21.922 7.01296 21.9334C8.32394 21.9448 9.58696 21.4408 10.53 20.53L12.24 18.82" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Link YouTube
                     </button>
                 </div>
 
@@ -182,7 +191,16 @@
                                     class="file-link-wrapper"
                                 >
                                     <div class="file-info-card">
-                                        <span class="file-icon">📄</span>
+                                        <!-- File Doc SVG Icon (menggantikan emoji 📄) -->
+                                        <span class="file-icon">
+                                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="#2d6cdf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                                <path d="M14 2V8H20" stroke="#2d6cdf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                                <path d="M16 13H8" stroke="#2d6cdf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                                <path d="M16 17H8" stroke="#2d6cdf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                                <path d="M10 9H9H8" stroke="#2d6cdf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            </svg>
+                                        </span>
                                         <div class="file-text-wrapper">
                                             <span class="filename-text">{{
                                                 fileName
@@ -497,20 +515,35 @@ input:focus,
 }
 .tab-btn {
     flex: 1;
-    padding: 10px;
+    padding: 10px 14px;
     border: 1px solid #ddd;
     background: #f8fafc;
     border-radius: 8px;
     cursor: pointer;
     font-size: 13px;
     font-weight: 500;
-    transition: 0.2s;
+    color: #64748b;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+}
+.tab-btn:hover:not(.active) {
+    border-color: #93c5fd;
+    color: #2d6cdf;
+    background: #eff6ff;
 }
 .tab-btn.active {
     background: #2d6cdf;
     color: white;
     border-color: #2d6cdf;
 }
+.tab-btn svg {
+    flex-shrink: 0;
+    display: block;
+}
+
 .input-section {
     margin-top: 5px;
 }
@@ -651,9 +684,25 @@ input:focus,
     border: 1px solid #e2e8f0;
     border-radius: 8px;
 }
+.file-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
 .file-link-wrapper {
     text-decoration: none;
     color: inherit;
+}
+.filename-text {
+    font-weight: 600;
+    font-size: 14px;
+    color: #1e293b;
+    display: block;
+}
+.file-type-hint {
+    font-size: 12px;
+    color: #64748b;
 }
 
 .btn-row {

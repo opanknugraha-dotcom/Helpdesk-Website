@@ -146,7 +146,7 @@ onMounted(() => {
                                     class="h-4 w-4 text-[#213b6d] focus:ring-[#213b6d] border-gray-300 rounded-lg cursor-pointer"
                                 />
                                 <label for="remember" class="ml-3 text-sm text-gray-600 cursor-pointer font-medium select-none">
-                                    Biarkan saya tetap masuk
+                                    Ingatkan saya
                                 </label>
                             </div>
 
