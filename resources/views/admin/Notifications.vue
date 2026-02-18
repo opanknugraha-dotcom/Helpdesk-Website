@@ -272,8 +272,8 @@ watch(showDetailModal, async () => {
                 </div>
             </div>
 
-            <!-- ✅ Pagination: selalu tampil (tidak pakai last_page > 1) -->
-            <div class="pagination-bar">
+            <!-- Pagination -->
+            <div v-if="pagination.last_page > 1" class="pagination-bar">
                 <div class="per-page-wrap">
                     <span>Tampilkan</span>
                     <select v-model="perPage" class="per-page-select">
@@ -284,23 +284,13 @@ watch(showDetailModal, async () => {
                     <span>data per halaman</span>
                 </div>
                 <div class="page-nav">
-                    <button
-                        @click="fetchNotifications(currentPage - 1)"
-                        :disabled="currentPage === 1 || !pagination.last_page"
-                        class="page-btn"
-                    >
+                    <button @click="fetchNotifications(currentPage - 1)" :disabled="currentPage === 1" class="page-btn">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                             <polyline points="15 18 9 12 15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </button>
-                    <span class="page-info">
-                        Halaman <strong>{{ pagination.current_page || 1 }}</strong> dari <strong>{{ pagination.last_page || 1 }}</strong>
-                    </span>
-                    <button
-                        @click="fetchNotifications(currentPage + 1)"
-                        :disabled="currentPage === pagination.last_page || !pagination.last_page"
-                        class="page-btn"
-                    >
+                    <span class="page-info">Halaman <strong>{{ pagination.current_page }}</strong> dari <strong>{{ pagination.last_page }}</strong></span>
+                    <button @click="fetchNotifications(currentPage + 1)" :disabled="currentPage === pagination.last_page" class="page-btn">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                             <polyline points="9 18 15 12 9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
@@ -610,31 +600,25 @@ watch(showDetailModal, async () => {
 .badge--indigo { background: #e0e7ff; color: #3730a3; }
 .badge--gray   { background: #f1f5f9; color: #475569; }
 
-/* ===== Pagination — selalu tampil ===== */
+/* ===== Pagination ===== */
 .pagination-bar {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 14px 20px;
-    border-top: 1px solid #f1f5f9;
+    padding: 14px 20px; border-top: 1px solid #f1f5f9;
     flex-wrap: wrap; gap: 12px;
-    background: white;
 }
 .per-page-wrap { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
-.per-page-select {
-    padding: 5px 8px; border: 1px solid #e2e8f0; border-radius: 7px;
-    font-size: 13px; outline: none; color: #1e293b; background: white;
-    cursor: pointer;
-}
+.per-page-select { padding: 5px 8px; border: 1px solid #e2e8f0; border-radius: 7px; font-size: 13px; outline: none; color: #1e293b; background: white; }
 .page-nav { display: flex; align-items: center; gap: 10px; }
 .page-info { font-size: 13px; color: #64748b; }
 .page-info strong { color: #1e293b; }
 .page-btn {
-    width: 28px; height: 28px;
+    width: 32px; height: 32px;
     display: flex; align-items: center; justify-content: center;
     border: 1px solid #e2e8f0; border-radius: 7px;
     background: white; cursor: pointer; color: #475569; transition: all 0.15s;
 }
 .page-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; }
-.page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* ===== Modal ===== */
 .modal-overlay {
