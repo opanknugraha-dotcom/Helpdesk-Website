@@ -10,11 +10,11 @@
 </script>
 
 <template>
-    <aside class="w-64 bg-white shadow-lg">
-        <div class="p-6 border-b border-gray-100">
-            <h1 class="text-2xl font-bold text-blue-600 flex items-center">
+    <aside class="sidebar-wrap">
+        <div class="p-6 border-b border-white/10">
+            <h1 class="text-2xl font-bold text-white flex items-center">
                 <i data-feather="activity" class="w-8 h-8 mr-2"></i>
-                TickTrack
+                Svara Helpdesk
             </h1>
         </div>
 
@@ -22,22 +22,22 @@
             <!-- Dashboard -->
             <RouterLink
                 :to="{ name: 'admin.dashboard' }"
-                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
+                class="flex items-center px-6 py-3 text-blue-100 hover:bg-white/10 hover:border-l-4 hover:border-white/40"
                 :class="{
-                    'bg-blue-50 border-l-4 border-blue-600':
+                    'bg-white/20 border-l-4 border-white':
                         $route.name === 'admin.dashboard',
                 }"
             >
                 <i data-feather="home" class="w-5 h-5 mr-3"></i>
-                Dashboard
+                Beranda
             </RouterLink>
 
             <!-- Tiket -->
             <RouterLink
                 :to="{ name: 'admin.ticket' }"
-                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
+                class="flex items-center px-6 py-3 text-blue-100 hover:bg-white/10 hover:border-l-4 hover:border-white/40"
                 :class="{
-                    'bg-blue-50 border-l-4 border-blue-600':
+                    'bg-white/20 border-l-4 border-white':
                         $route.name === 'admin.ticket',
                 }"
             >
@@ -48,35 +48,35 @@
             <!-- Staff -->
             <RouterLink
                 :to="{ name: 'admin.staff' }"
-                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
+                class="flex items-center px-6 py-3 text-blue-100 hover:bg-white/10 hover:border-l-4 hover:border-white/40"
                 :class="{
-                    'bg-blue-50 border-l-4 border-blue-600':
+                    'bg-white/20 border-l-4 border-white':
                         $route.name === 'admin.staff',
                 }"
             >
                 <i data-feather="users" class="w-5 h-5 mr-3"></i>
-                Staff
+                Staf
             </RouterLink>
 
             <!-- Users -->
             <RouterLink
                 :to="{ name: 'admin.users' }"
-                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
+                class="flex items-center px-6 py-3 text-blue-100 hover:bg-white/10 hover:border-l-4 hover:border-white/40"
                 :class="{
-                    'bg-blue-50 border-l-4 border-blue-600':
+                    'bg-white/20 border-l-4 border-white':
                         $route.name === 'admin.users',
                 }"
             >
                 <i data-feather="users" class="w-5 h-5 mr-3"></i>
-                Users
+                Pengguna
             </RouterLink>
 
             <!-- Verval -->
             <RouterLink
                 :to="{ name: 'admin.verification' }"
-                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
+                class="flex items-center px-6 py-3 text-blue-100 hover:bg-white/10 hover:border-l-4 hover:border-white/40"
                 :class="{
-                    'bg-blue-50 border-l-4 border-blue-600':
+                    'bg-white/20 border-l-4 border-white':
                         $route.name === 'admin.verification',
                 }"
             >
@@ -87,9 +87,9 @@
             <!-- Notifications -->
             <RouterLink
                 :to="{ name: 'admin.notifications' }"
-                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
+                class="flex items-center px-6 py-3 text-blue-100 hover:bg-white/10 hover:border-l-4 hover:border-white/40"
                 :class="{
-                    'bg-blue-50 border-l-4 border-blue-600':
+                    'bg-white/20 border-l-4 border-white':
                         $route.name === 'admin.notifications',
                 }"
             >
@@ -100,24 +100,33 @@
             <!-- Knowledge Base -->
             <RouterLink
                 :to="{ name: 'admin.knowledge.list' }"
-                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
+                class="flex items-center px-6 py-3 text-blue-100 hover:bg-white/10 hover:border-l-4 hover:border-white/40"
                 :class="{
-                    'bg-blue-50 border-l-4 border-blue-600':
+                    'bg-white/20 border-l-4 border-white':
                         $route.name === 'admin.knowledge.list',
                 }"
             >
                 <i data-feather="book-open" class="w-5 h-5 mr-3"></i>
-                Knowledge Base
+                Bantuan & Panduan
             </RouterLink>
 
             <!-- Logout -->
             <a
                 @click="handleLogout"
-                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200 mt-6 cursor-pointer"
+                class="flex items-center px-6 py-3 text-blue-100 hover:bg-white/10 hover:border-l-4 hover:border-white/40 mt-6 cursor-pointer"
             >
                 <i data-feather="log-out" class="w-5 h-5 mr-3"></i>
-                Logout
+                Keluar
             </a>
         </nav>
     </aside>
 </template>
+
+<style scoped>
+.sidebar-wrap {
+    width: 16rem;
+    min-height: 100vh;
+    background: linear-gradient(180deg, #1e3a5f 0%, #1a4f8c 50%, #2475d0 100%);
+    box-shadow: 2px 0 12px rgba(0, 0, 0, 0.2);
+}
+</style>

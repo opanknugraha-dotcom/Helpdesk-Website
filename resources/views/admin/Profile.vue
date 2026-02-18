@@ -42,11 +42,9 @@ const hasRealAvatar = computed(() => {
 })
 
 const currentAvatar = computed(() => {
-    // Jika avatar dihapus, tampilkan inisial
     if (removeAvatar.value) {
         return 'https://ui-avatars.com/api/?name=' + encodeURIComponent(profile.value?.name || 'User') + '&background=3B82F6&color=fff'
     }
-    // Jika ada preview dari file yang baru dipilih, tampilkan itu dulu
     if (avatarPreview.value) return avatarPreview.value
     return profile.value?.avatar_url || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(profile.value?.name || 'User') + '&background=3B82F6&color=fff'
 })
@@ -128,7 +126,6 @@ const handleUpdateProfile = async () => {
                 avatar: editForm.value.avatar
             }
 
-            // Hanya tambahkan remove_avatar jika benar-benar ingin hapus
             if (removeAvatar.value) {
                 payload.remove_avatar = '1'
             }
@@ -143,7 +140,7 @@ const handleUpdateProfile = async () => {
             })
 
             closeEditModal()
-            await fetchProfile() // Refresh data terbaru agar muncul di biodata
+            await fetchProfile()
             feather.replace()
         } catch (err) {
             Swal.fire({
@@ -187,7 +184,7 @@ const handleChangePassword = async () => {
             })
 
             showChangePasswordModal.value = false
-            await fetchProfile() // Refresh untuk mendapatkan password_asli terbaru
+            await fetchProfile()
         } catch (e) {
             Swal.fire({
                 title: 'Kesalahan!',
@@ -211,346 +208,869 @@ onMounted(async () => {
 </script>
 
 <template>
-    <div class="max-w-4xl mx-auto p-4">
-        <button
-            @click="goBack"
-            class="mb-6 flex items-center text-gray-600 hover:text-blue-600 transition-colors font-medium"
-        >
-            <i data-feather="arrow-left" class="w-4 h-4 mr-2"></i>
+    <div class="pf-page">
+
+        <!-- Back Button -->
+        <button @click="goBack" class="pf-back-btn">
+            <i data-feather="arrow-left" class="pf-back-btn__icon"></i>
             Kembali ke Dashboard
         </button>
 
-        <div
-            class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden"
-        >
-            <div class="h-32 bg-gradient-to-r from-blue-500 to-blue-600"></div>
-            <div class="px-8 pb-8">
-                <div
-                    class="flex flex-col sm:flex-row items-center sm:items-end -mt-16 sm:-mt-12"
-                >
-                    <div class="relative">
-                        <img
-                            :src="currentAvatar"
-                            :alt="profile?.name"
-                            class="w-32 h-32 rounded-full border-4 border-white shadow-lg object-cover"
-                        />
+        <!-- HERO CARD -->
+       <div class="pf-hero-card">
+    <div class="pf-hero-banner">
+        <div class="pf-hero-circle pf-hero-circle--1"></div>
+        <div class="pf-hero-circle pf-hero-circle--2"></div>
+        <div class="pf-hero-circle pf-hero-circle--3"></div>
+    </div>
+
+    <div class="pf-hero-body">
+        <div class="pf-hero-identity">
+            <div class="pf-avatar-wrap">
+                <img :src="currentAvatar" :alt="profile?.name" class="pf-avatar" />
+                <div class="pf-avatar-ring"></div>
+            </div>
+            <div class="pf-hero-info">
+                <h1 class="pf-hero-name">{{ profile?.name }}</h1>
+                <p class="pf-hero-email">{{ profile?.email }}</p>
+                <span class="pf-role-badge" :class="profile?.role === 'admin' ? 'pf-role-badge--admin' : 'pf-role-badge--user'">
+                    <i :data-feather="profile?.role === 'admin' ? 'shield' : 'user'" style="width:12px;height:12px;margin-right:4px;"></i>
+                    {{ profile?.role === 'admin' ? 'Administrator' : 'Pengguna' }}
+                </span>
+            </div>
+        </div>
+
+        <button @click="openEditModal" class="pf-edit-btn">
+            <i data-feather="edit-2" style="width:15px;height:15px;margin-right:6px;"></i>
+            Edit Profil
+        </button>
+    </div>
+</div>
+
+        <!-- INFO GRID -->
+        <div class="pf-info-grid">
+
+            <!-- Personal Info Card -->
+            <div class="pf-card">
+                <div class="pf-card__header">
+                    <div class="pf-card__header-icon">
+                        <i data-feather="user"></i>
                     </div>
-                    <div
-                        class="mt-4 sm:mt-0 sm:ml-6 text-center sm:text-left flex-1"
-                    >
-                        <h1 class="text-2xl font-bold text-gray-900">
-                            {{ profile?.name }}
-                        </h1>
-                        <p class="text-gray-600">{{ profile?.email }}</p>
-                        <div class="mt-2">
-                            <span
-                                class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium"
-                                :class="
-                                    profile?.role === 'admin'
-                                        ? 'bg-purple-100 text-purple-800'
-                                        : 'bg-blue-100 text-blue-800'
-                                "
-                            >
-                                {{
-                                    profile?.role === "admin"
-                                        ? "Administrator"
-                                        : "User"
-                                }}
-                            </span>
+                    <h2 class="pf-card__title">Informasi Personal</h2>
+                </div>
+
+                <div class="pf-info-list">
+                    <div class="pf-info-item">
+                        <div class="pf-info-item__icon"><i data-feather="user"></i></div>
+                        <div class="pf-info-item__content">
+                            <span class="pf-info-item__label">Nama Lengkap</span>
+                            <span class="pf-info-item__value">{{ profile?.name }}</span>
                         </div>
                     </div>
-                    <div class="mt-4 sm:mt-0 flex gap-2">
-                        <button
-                            @click="openEditModal"
-                            class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                        >
-                            Edit Profile
-                        </button>
+                    <div class="pf-info-item">
+                        <div class="pf-info-item__icon"><i data-feather="mail"></i></div>
+                        <div class="pf-info-item__content">
+                            <span class="pf-info-item__label">Email</span>
+                            <span class="pf-info-item__value">{{ profile?.email }}</span>
+                        </div>
+                    </div>
+                    <div class="pf-info-item">
+                        <div class="pf-info-item__icon"><i data-feather="phone"></i></div>
+                        <div class="pf-info-item__content">
+                            <span class="pf-info-item__label">Nomor Telepon</span>
+                            <span class="pf-info-item__value">{{ profile?.phone_number || '-' }}</span>
+                        </div>
+                    </div>
+                    <div class="pf-info-item">
+                        <div class="pf-info-item__icon"><i data-feather="lock"></i></div>
+                        <div class="pf-info-item__content">
+                            <span class="pf-info-item__label">Password Asli</span>
+                            <div class="pf-password-row">
+                                <span class="pf-info-item__value">
+                                    {{ showRealPassword ? (profile?.password_asli || 'Data Kosong') : '••••••••' }}
+                                </span>
+                                <button
+                                    @click="showRealPassword = !showRealPassword; setTimeout(() => feather.replace(), 0)"
+                                    class="pf-eye-btn"
+                                >
+                                    <i :data-feather="!showRealPassword ? 'eye' : 'eye-off'" style="width:14px;height:14px;"></i>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
-        </div>
 
-        <div
-            class="mt-6 bg-white rounded-xl shadow-sm border border-gray-100 p-6"
-        >
-            <h2 class="text-lg font-semibold text-gray-900 mb-6">
-                Informasi Personal
-            </h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                    <label class="block text-sm font-medium text-gray-500 mb-1"
-                        >Nama Lengkap</label
-                    >
-                    <p class="text-gray-900 font-medium">{{ profile?.name }}</p>
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-500 mb-1"
-                        >Email</label
-                    >
-                    <p class="text-gray-900 font-medium">
-                        {{ profile?.email }}
-                    </p>
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-500 mb-1"
-                        >Nomor Telepon</label
-                    >
-                    <p class="text-gray-900 font-medium">
-                        {{ profile?.phone_number }}
-                    </p>
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-500 mb-1"
-                        >Password Asli</label
-                    >
-                    <div class="flex items-center space-x-2">
-                        <p class="text-gray-900 font-medium">
-                            {{
-                                showRealPassword
-                                    ? profile?.password_asli || "Data Kosong"
-                                    : "••••••••"
-                            }}
-                        </p>
-                        <button
-                            @click="
-                                showRealPassword = !showRealPassword;
-                                setTimeout(() => feather.replace(), 0);
-                            "
-                            class="text-gray-400 hover:text-blue-600"
-                        >
-                            <i
-                                :data-feather="
-                                    !showRealPassword ? 'eye' : 'eye-off'
-                                "
-                                class="w-4 h-4"
-                            ></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="mt-6 pt-6 border-t border-gray-100">
-                <button
-                    @click="openChangePasswordModal"
-                    class="text-blue-600 hover:text-blue-700 font-medium flex items-center"
-                >
-                    <i data-feather="lock" class="w-4 h-4 mr-2"></i>
-                    Ubah Password
-                </button>
-            </div>
-        </div>
-
-        <div
-            v-if="showEditModal"
-            class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
-        >
-            <div class="bg-white rounded-xl p-6 max-w-md w-full shadow-xl">
-                <div class="flex items-center justify-between mb-6">
-                    <h3 class="text-lg font-bold text-gray-900">
-                        Edit Profile
-                    </h3>
-                    <button
-                        @click="closeEditModal"
-                        class="text-gray-400 hover:text-gray-600"
-                    >
-                        <i data-feather="x" class="w-5 h-5"></i>
+                <div class="pf-card__footer">
+                    <button @click="openChangePasswordModal" class="pf-change-pass-btn">
+                        <i data-feather="key" style="width:14px;height:14px;margin-right:6px;"></i>
+                        Ubah Password
                     </button>
                 </div>
-                <form @submit.prevent="handleUpdateProfile" class="space-y-4">
-                    <div class="flex flex-col items-center mb-4">
-                        <div class="relative group">
-                            <img
-                                :src="currentAvatar"
-                                class="w-24 h-24 rounded-full border-2 border-gray-200 object-cover"
-                            />
-                            <label
-                                for="modal-avatar"
-                                class="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                            >
-                                <i
-                                    data-feather="camera"
-                                    class="w-6 h-6 text-white"
-                                ></i>
+            </div>
+
+            <!-- Stats / Account Info Card -->
+            <div class="pf-card pf-card--accent">
+                <div class="pf-card__header">
+                    <div class="pf-card__header-icon">
+                        <i data-feather="activity"></i>
+                    </div>
+                    <h2 class="pf-card__title">Informasi Akun</h2>
+                </div>
+                <div class="pf-account-stats">
+                    <div class="pf-stat-item">
+                        <div class="pf-stat-item__icon pf-stat-item__icon--blue">
+                            <i data-feather="shield"></i>
+                        </div>
+                        <div>
+                            <div class="pf-stat-item__label">Peran</div>
+                            <div class="pf-stat-item__value">{{ profile?.role === 'admin' ? 'Administrator' : 'Pengguna' }}</div>
+                        </div>
+                    </div>
+                    <div class="pf-stat-item">
+                        <div class="pf-stat-item__icon pf-stat-item__icon--green">
+                            <i data-feather="check-circle"></i>
+                        </div>
+                        <div>
+                            <div class="pf-stat-item__label">Status Akun</div>
+                            <div class="pf-stat-item__value">Aktif</div>
+                        </div>
+                    </div>
+                    <div class="pf-stat-item">
+                        <div class="pf-stat-item__icon pf-stat-item__icon--orange">
+                            <i data-feather="image"></i>
+                        </div>
+                        <div>
+                            <div class="pf-stat-item__label">Avatar</div>
+                            <div class="pf-stat-item__value">{{ hasRealAvatar ? 'Foto Pribadi' : 'Default' }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ===== MODAL EDIT PROFIL ===== -->
+        <div v-if="showEditModal" class="pf-modal-overlay">
+            <div class="pf-modal">
+                <div class="pf-modal__header">
+                    <div class="pf-modal__header-title">
+                        <div class="pf-modal__header-icon"><i data-feather="edit-2"></i></div>
+                        <h3>Edit Profil</h3>
+                    </div>
+                    <button @click="closeEditModal" class="pf-modal__close">
+                        <i data-feather="x"></i>
+                    </button>
+                </div>
+
+                <form @submit.prevent="handleUpdateProfile" class="pf-modal__body">
+                    <!-- Avatar upload -->
+                    <div class="pf-modal__avatar-section">
+                        <div class="pf-modal__avatar-wrap group">
+                            <img :src="currentAvatar" class="pf-modal__avatar" />
+                            <label for="modal-avatar" class="pf-modal__avatar-overlay">
+                                <i data-feather="camera" style="width:20px;height:20px;color:white;"></i>
                             </label>
                             <button
-                                v-if="
-                                    (avatarPreview ||
-                                        (profile?.avatar_url &&
-                                            profile.avatar_url !== '')) &&
-                                    !removeAvatar
-                                "
+                                v-if="(avatarPreview || (profile?.avatar_url && profile.avatar_url !== '')) && !removeAvatar"
                                 type="button"
                                 @click="handleRemoveAvatar"
-                                class="absolute -top-1 -right-1 w-6 h-6 bg-gray-700 hover:bg-gray-800 text-white rounded-full flex items-center justify-center shadow-lg transition-all hover:scale-110"
+                                class="pf-modal__avatar-remove"
                             >
-                                <i data-feather="x" class="w-3.5 h-3.5"></i>
+                                <i data-feather="x" style="width:10px;height:10px;"></i>
                             </button>
                         </div>
-                        <input
-                            type="file"
-                            id="modal-avatar"
-                            class="hidden"
-                            accept="image/*"
-                            @change="handleAvatarChange"
-                        />
-                        <p class="text-xs text-gray-500 mt-2">
-                            Klik gambar untuk ubah avatar
-                        </p>
+                        <input type="file" id="modal-avatar" class="hidden" accept="image/*" @change="handleAvatarChange" />
+                        <p class="pf-modal__avatar-hint">Klik gambar untuk ubah foto</p>
                     </div>
-                    <div>
-                        <label
-                            class="block text-sm font-medium text-gray-700 mb-1"
-                            >Nama Lengkap</label
-                        >
-                        <input
-                            v-model="editForm.name"
-                            type="text"
-                            required
-                            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                        />
+
+                    <div class="pf-form-group">
+                        <label class="pf-form-label">Nama Lengkap</label>
+                        <div class="pf-input-wrap">
+                            <i data-feather="user" class="pf-input-icon"></i>
+                            <input v-model="editForm.name" type="text" required class="pf-input" placeholder="Nama lengkap" />
+                        </div>
                     </div>
-                    <div>
-                        <label
-                            class="block text-sm font-medium text-gray-700 mb-1"
-                            >Email</label
-                        >
-                        <input
-                            v-model="editForm.email"
-                            type="email"
-                            required
-                            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                        />
+                    <div class="pf-form-group">
+                        <label class="pf-form-label">Email</label>
+                        <div class="pf-input-wrap">
+                            <i data-feather="mail" class="pf-input-icon"></i>
+                            <input v-model="editForm.email" type="email" required class="pf-input" placeholder="Email" />
+                        </div>
                     </div>
-                    <div>
-                        <label
-                            class="block text-sm font-medium text-gray-700 mb-1"
-                            >Nomor Telepon</label
-                        >
-                        <input
-                            v-model="editForm.phone_number"
-                            type="tel"
-                            required
-                            class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-                        />
+                    <div class="pf-form-group">
+                        <label class="pf-form-label">Nomor Telepon</label>
+                        <div class="pf-input-wrap">
+                            <i data-feather="phone" class="pf-input-icon"></i>
+                            <input v-model="editForm.phone_number" type="tel" required class="pf-input" placeholder="Nomor telepon" />
+                        </div>
                     </div>
-                    <div class="flex gap-3 mt-8">
-                        <button
-                            type="submit"
-                            :disabled="loading"
-                            class="flex-1 bg-blue-600 text-white py-2 rounded-lg font-medium"
-                        >
-                            {{ loading ? "Menyimpan..." : "Simpan Perubahan" }}
+
+                    <div class="pf-modal__actions">
+                        <button type="submit" :disabled="loading" class="pf-btn pf-btn--primary">
+                            <i data-feather="save" style="width:14px;height:14px;margin-right:6px;"></i>
+                            {{ loading ? 'Menyimpan...' : 'Simpan Perubahan' }}
                         </button>
-                        <button
-                            type="button"
-                            @click="closeEditModal"
-                            class="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg font-medium"
-                        >
-                            Batal
-                        </button>
+                        <button type="button" @click="closeEditModal" class="pf-btn pf-btn--ghost">Batal</button>
                     </div>
                 </form>
             </div>
         </div>
 
-        <div
-            v-if="showChangePasswordModal"
-            class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
-        >
-            <div class="bg-white rounded-xl p-6 max-w-md w-full shadow-xl">
-                <div class="flex items-center justify-between mb-6">
-                    <h3 class="text-lg font-bold text-gray-900">
-                        Ubah Password
-                    </h3>
-                    <button
-                        @click="closeChangePasswordModal"
-                        class="text-gray-400 hover:text-gray-600"
-                    >
-                        <i data-feather="x" class="w-5 h-5"></i>
+        <!-- ===== MODAL UBAH PASSWORD ===== -->
+        <div v-if="showChangePasswordModal" class="pf-modal-overlay">
+            <div class="pf-modal">
+                <div class="pf-modal__header">
+                    <div class="pf-modal__header-title">
+                        <div class="pf-modal__header-icon pf-modal__header-icon--orange"><i data-feather="key"></i></div>
+                        <h3>Ubah Password</h3>
+                    </div>
+                    <button @click="closeChangePasswordModal" class="pf-modal__close">
+                        <i data-feather="x"></i>
                     </button>
                 </div>
-                <form @submit.prevent="handleChangePassword" class="space-y-4">
-                    <div>
-                        <label
-                            class="block text-sm font-medium text-gray-700 mb-1"
-                            >Password Baru</label
-                        >
-                        <div class="relative">
+
+                <form @submit.prevent="handleChangePassword" class="pf-modal__body">
+                    <div class="pf-form-group">
+                        <label class="pf-form-label">Password Baru</label>
+                        <div class="pf-input-wrap">
+                            <i data-feather="lock" class="pf-input-icon"></i>
                             <input
                                 :type="showPassword ? 'text' : 'password'"
                                 v-model="passwordForm.password"
-                                required
-                                minlength="6"
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                                required minlength="6"
+                                class="pf-input pf-input--padded-right"
+                                placeholder="Masukkan password baru"
                             />
-                            <button
-                                type="button"
-                                @click="
-                                    showPassword = !showPassword;
-                                    setTimeout(() => feather.replace(), 0);
-                                "
-                                class="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600"
-                            >
-                                <i
-                                    :data-feather="
-                                        !showPassword ? 'eye' : 'eye-off'
-                                    "
-                                    class="w-5 h-5"
-                                ></i>
+                            <button type="button"
+                                @click="showPassword = !showPassword; setTimeout(() => feather.replace(), 0)"
+                                class="pf-input-eye">
+                                <i :data-feather="!showPassword ? 'eye' : 'eye-off'" style="width:15px;height:15px;"></i>
                             </button>
                         </div>
                     </div>
-                    <div>
-                        <label
-                            class="block text-sm font-medium text-gray-700 mb-1"
-                            >Konfirmasi Password</label
-                        >
-                        <div class="relative">
+                    <div class="pf-form-group">
+                        <label class="pf-form-label">Konfirmasi Password</label>
+                        <div class="pf-input-wrap">
+                            <i data-feather="lock" class="pf-input-icon"></i>
                             <input
-                                :type="
-                                    showPasswordConfirm ? 'text' : 'password'
-                                "
+                                :type="showPasswordConfirm ? 'text' : 'password'"
                                 v-model="passwordForm.password_confirmation"
-                                required
-                                minlength="6"
-                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+                                required minlength="6"
+                                class="pf-input pf-input--padded-right"
+                                placeholder="Ulangi password baru"
                             />
-                            <button
-                                type="button"
-                                @click="
-                                    showPasswordConfirm = !showPasswordConfirm;
-                                    setTimeout(() => feather.replace(), 0);
-                                "
-                                class="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600"
-                            >
-                                <i
-                                    :data-feather="
-                                        !showPasswordConfirm ? 'eye' : 'eye-off'
-                                    "
-                                    class="w-5 h-5"
-                                ></i>
+                            <button type="button"
+                                @click="showPasswordConfirm = !showPasswordConfirm; setTimeout(() => feather.replace(), 0)"
+                                class="pf-input-eye">
+                                <i :data-feather="!showPasswordConfirm ? 'eye' : 'eye-off'" style="width:15px;height:15px;"></i>
                             </button>
                         </div>
                     </div>
-                    <div class="flex gap-3 mt-8">
-                        <button
-                            type="submit"
-                            :disabled="loading"
-                            class="flex-1 bg-blue-600 text-white py-2 rounded-lg font-medium"
-                        >
-                            Update Password
+
+                    <div class="pf-modal__actions">
+                        <button type="submit" :disabled="loading" class="pf-btn pf-btn--primary">
+                            <i data-feather="check" style="width:14px;height:14px;margin-right:6px;"></i>
+                            {{ loading ? 'Memperbarui...' : 'Update Password' }}
                         </button>
-                        <button
-                            type="button"
-                            @click="closeChangePasswordModal"
-                            class="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg font-medium"
-                        >
-                            Batal
-                        </button>
+                        <button type="button" @click="closeChangePasswordModal" class="pf-btn pf-btn--ghost">Batal</button>
                     </div>
                 </form>
             </div>
         </div>
+
     </div>
 </template>
+
+<style scoped>
+/* ===== PAGE ===== */
+.pf-page {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+/* ===== BACK BUTTON ===== */
+.pf-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 18px;
+    padding: 7px 14px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.pf-back-btn:hover {
+    background: #f0f4ff;
+    color: #2563eb;
+    border-color: #bfdbfe;
+}
+.pf-back-btn__icon { width: 14px; height: 14px; }
+
+/* ===== HERO CARD ===== */
+/* Update bagian ini */
+.pf-hero-identity {
+    display: flex;
+    align-items: flex-end;
+    gap: 18px;
+    margin-top: -45px; /* Sedikit lebih naik agar pas di tengah garis */
+    position: relative; /* Wajib ada agar z-index berfungsi */
+    z-index: 10;        /* Memastikan konten di depan banner */
+}
+
+.pf-hero-name {
+    font-size: 20px;
+    font-weight: 800;
+    color: #1e293b;
+    margin-bottom: 2px;
+    /* Tambahkan text-shadow tipis jika teks masih sulit terbaca 
+       saat mengenai area biru */
+    text-shadow: 0 1px 2px rgba(255,255,255,0.8); 
+}
+
+/* Pastikan banner memiliki z-index lebih rendah */
+.pf-hero-banner {
+    height: 120px;
+    background: linear-gradient(135deg, #1e3a5f 0%, #1a4f8c 50%, #2475d0 100%);
+    position: relative;
+    overflow: hidden;
+    z-index: 1; 
+}
+/* Decorative circles on banner */
+.pf-hero-circle {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.07);
+}
+.pf-hero-circle--1 { width: 180px; height: 180px; top: -60px; right: -40px; }
+.pf-hero-circle--2 { width: 100px; height: 100px; top: 20px; right: 160px; background: rgba(255,255,255,0.05); }
+.pf-hero-circle--3 { width: 60px; height: 60px; bottom: -20px; left: 200px; }
+
+.pf-hero-body {
+    background: white;
+    padding: 0 28px 24px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.pf-hero-identity {
+    display: flex;
+    align-items: flex-end;
+    gap: 18px;
+    margin-top: -40px;
+}
+
+/* Avatar */
+.pf-avatar-wrap {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.pf-avatar {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    border: 4px solid white;
+    object-fit: cover;
+    box-shadow: 0 4px 14px rgba(30,58,95,0.2);
+}
+
+.pf-avatar-ring {
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 2px solid rgba(36, 117, 208, 0.3);
+}
+
+.pf-hero-info {
+    padding-bottom: 4px;
+}
+
+.pf-hero-name {
+    font-size: 20px;
+    font-weight: 800;
+    color: #1e293b;
+    margin-bottom: 2px;
+}
+
+.pf-hero-email {
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 8px;
+}
+
+.pf-role-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+.pf-role-badge svg { display: inline-block; }
+.pf-role-badge--admin { background: #ede9fe; color: #7c3aed; }
+.pf-role-badge--user  { background: #dbeafe; color: #1d4ed8; }
+
+.pf-edit-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 18px;
+    background: linear-gradient(135deg, #1a4f8c, #2475d0);
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 3px 10px rgba(36,117,208,0.3);
+    margin-bottom: 4px;
+}
+.pf-edit-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 16px rgba(36,117,208,0.4);
+}
+
+/* ===== INFO GRID ===== */
+.pf-info-grid {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 16px;
+}
+
+/* ===== CARD ===== */
+.pf-card {
+    background: white;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+    border: 1px solid #f1f5f9;
+}
+
+.pf-card__header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 20px;
+    border-bottom: 1px solid #f1f5f9;
+    background: linear-gradient(135deg, #1e3a5f 0%, #2475d0 100%);
+}
+
+.pf-card__header-icon {
+    width: 32px;
+    height: 32px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.pf-card__header-icon svg { width: 15px; height: 15px; color: white; }
+
+.pf-card__title {
+    font-size: 13px;
+    font-weight: 700;
+    color: white;
+    margin: 0;
+}
+
+/* Info list */
+.pf-info-list {
+    padding: 8px 0;
+}
+
+.pf-info-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px;
+    transition: background 0.15s;
+    border-bottom: 1px solid #f8fafc;
+}
+.pf-info-item:last-child { border-bottom: none; }
+.pf-info-item:hover { background: #f8fafc; }
+
+.pf-info-item__icon {
+    width: 34px;
+    height: 34px;
+    background: #eff6ff;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.pf-info-item__icon svg { width: 15px; height: 15px; color: #3b82f6; }
+
+.pf-info-item__content {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+}
+
+.pf-info-item__label {
+    font-size: 10px;
+    font-weight: 700;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.pf-info-item__value {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.pf-password-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pf-eye-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #94a3b8;
+    padding: 2px;
+    display: flex;
+    align-items: center;
+    transition: color 0.2s;
+}
+.pf-eye-btn:hover { color: #3b82f6; }
+
+.pf-card__footer {
+    padding: 14px 20px;
+    border-top: 1px solid #f1f5f9;
+    background: #fafbff;
+}
+
+.pf-change-pass-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 14px;
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.pf-change-pass-btn:hover {
+    background: #dbeafe;
+    border-color: #93c5fd;
+}
+
+/* ===== ACCOUNT STATS CARD ===== */
+.pf-account-stats {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.pf-stat-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: #f8fafc;
+    border-radius: 10px;
+    border: 1px solid #f1f5f9;
+}
+
+.pf-stat-item__icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.pf-stat-item__icon svg { width: 16px; height: 16px; }
+
+.pf-stat-item__icon--blue   { background: #dbeafe; color: #2563eb; }
+.pf-stat-item__icon--blue svg { color: #2563eb; }
+.pf-stat-item__icon--green  { background: #dcfce7; }
+.pf-stat-item__icon--green svg { color: #16a34a; }
+.pf-stat-item__icon--orange { background: #fff7ed; }
+.pf-stat-item__icon--orange svg { color: #ea580c; }
+
+.pf-stat-item__label {
+    font-size: 10px;
+    font-weight: 700;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.pf-stat-item__value {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-top: 2px;
+}
+
+/* ===== MODAL ===== */
+.pf-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 16px;
+}
+
+.pf-modal {
+    background: white;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    overflow: hidden;
+}
+
+.pf-modal__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    background: linear-gradient(135deg, #1e3a5f 0%, #2475d0 100%);
+}
+
+.pf-modal__header-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pf-modal__header-title h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: white;
+    margin: 0;
+}
+
+.pf-modal__header-icon {
+    width: 30px;
+    height: 30px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.pf-modal__header-icon svg { width: 14px; height: 14px; color: white; }
+.pf-modal__header-icon--orange { background: rgba(251,146,60,0.3); }
+
+.pf-modal__close {
+    width: 28px;
+    height: 28px;
+    background: rgba(255,255,255,0.15);
+    border: none;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.pf-modal__close:hover { background: rgba(255,255,255,0.25); }
+.pf-modal__close svg { width: 14px; height: 14px; color: white; }
+
+.pf-modal__body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* Avatar section in modal */
+.pf-modal__avatar-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f1f5f9;
+    margin-bottom: 4px;
+}
+
+.pf-modal__avatar-wrap {
+    position: relative;
+    width: 80px;
+    height: 80px;
+}
+
+.pf-modal__avatar {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #e2e8f0;
+}
+
+.pf-modal__avatar-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.2s;
+    cursor: pointer;
+}
+.pf-modal__avatar-wrap:hover .pf-modal__avatar-overlay { opacity: 1; }
+
+.pf-modal__avatar-remove {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 20px;
+    height: 20px;
+    background: #374151;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.pf-modal__avatar-remove:hover { background: #1f2937; }
+
+.pf-modal__avatar-hint {
+    font-size: 11px;
+    color: #94a3b8;
+}
+
+/* Form */
+.pf-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.pf-form-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.pf-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.pf-input-icon {
+    position: absolute;
+    left: 12px;
+    width: 15px;
+    height: 15px;
+    color: #94a3b8;
+    pointer-events: none;
+}
+
+.pf-input {
+    width: 100%;
+    padding: 9px 12px 9px 36px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    font-size: 13px;
+    color: #1e293b;
+    background: #f8fafc;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.pf-input:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+    background: white;
+}
+.pf-input--padded-right { padding-right: 40px; }
+
+.pf-input-eye {
+    position: absolute;
+    right: 12px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #94a3b8;
+    display: flex;
+    align-items: center;
+    transition: color 0.2s;
+}
+.pf-input-eye:hover { color: #3b82f6; }
+
+/* Modal actions */
+.pf-modal__actions {
+    display: flex;
+    gap: 10px;
+    padding-top: 4px;
+}
+
+.pf-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 14px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+}
+
+.pf-btn--primary {
+    background: linear-gradient(135deg, #1a4f8c, #2475d0);
+    color: white;
+    box-shadow: 0 3px 10px rgba(36,117,208,0.25);
+}
+.pf-btn--primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 14px rgba(36,117,208,0.35);
+}
+.pf-btn--primary:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
+
+.pf-btn--ghost {
+    background: #f1f5f9;
+    color: #475569;
+}
+.pf-btn--ghost:hover { background: #e2e8f0; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 768px) {
+    .pf-info-grid { grid-template-columns: 1fr; }
+    .pf-hero-identity { flex-direction: column; align-items: center; margin-top: -45px; }
+    .pf-hero-body { flex-direction: column; align-items: center; text-align: center; padding-bottom: 20px; }
+    .pf-hero-info { text-align: center; }
+}
+</style>

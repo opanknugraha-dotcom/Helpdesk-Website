@@ -1,486 +1,392 @@
+Dashboard.vue (app)
 <script setup>
-import { onMounted, ref, watch, computed } from "vue";
-import { useTicketStore } from "@/stores/ticket";
-import { storeToRefs } from "pinia";
-import { debounce } from "lodash";
-import feather from "feather-icons";
-import { DateTime } from "luxon";
-import { capitalize } from "lodash";
-import Swal from "sweetalert2";
-import { useRouter } from "vue-router";
+import { onMounted, ref, watch, computed } from 'vue'
+import { useTicketStore } from '@/stores/ticket'
+import { storeToRefs } from 'pinia'
+import feather from 'feather-icons'
+import { DateTime } from 'luxon'
+import Chart from 'chart.js/auto'
 
-const router = useRouter();
-const ticketStore = useTicketStore();
-const { tickets, loading } = storeToRefs(ticketStore);
-const { fetchTickets } = ticketStore;
+const ticketStore = useTicketStore()
+const { tickets, success } = storeToRefs(ticketStore)
+const { fetchTickets } = ticketStore
 
-// Filters
-const filters = ref({
-    search: "",
-    status: "",
-    priority: "",
-    date: "",
-});
+// Refs untuk charts
+const lineChartRef = ref(null)
+const pieChartRef = ref(null)
+let lineChartInstance = null
+let pieChartInstance = null
 
-// Pagination
-const currentPage = ref(1);
-const perPage = ref(10);
-const perPageOptions = [10, 20, 50, 100];
-const paginatedTickets = computed(() => {
-    const start = (currentPage.value - 1) * perPage.value;
-    const end = start + perPage.value;
-    return tickets.value.slice(start, end);
-});
+// Filter waktu untuk ringkasan status
+const selectedTimeFilter = ref('hari')
+// Filter waktu untuk tiket terakhir
+const selectedTicketTimeFilter = ref('hari')
 
-const totalPages = computed(() => {
-    return Math.ceil(tickets.value.length / perPage.value);
-});
+// Statistik tiket berdasarkan status
+const ticketStats = computed(() => ({
+    menunggu: tickets.value.filter(t => t.status === 'open').length,
+    diproses: tickets.value.filter(t => t.status === 'onprogress').length,
+    dibatalkan: tickets.value.filter(t => t.status === 'rejected').length,
+    diselesaikan: tickets.value.filter(t => t.status === 'resolved').length
+}))
 
-watch(
-    filters,
-    debounce(async () => {
-        currentPage.value = 1;
-        await fetchTickets(filters.value);
-    }, 300),
-    { deep: true },
-);
+// Data pengguna dan karyawan
+const userStats = ref({
+    totalPengguna: 524,
+    totalKaryawan: 505
+})
 
-watch(perPage, () => {
-    currentPage.value = 1;
-});
+// Format angka dengan K suffix
+const formatNumber = (num) => {
+    if (num >= 1000) {
+        return (num / 1000).toFixed(0) + ' K'
+    }
+    return num.toString()
+}
 
-const justCreated = ref(router.currentRoute.value.query.created === "true");
+// Data untuk chart berdasarkan hari dalam seminggu
+const getChartData = () => {
+    const days = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
+    
+    // Data dummy untuk line chart (bisa diganti dengan data real)
+    const menungguData = [5, 8, 7, 5, 17, 6, 8]
+    const diprosesData = [3, 6, 5, 8, 10, 4, 5]
+    const dibatalkanData = [2, 4, 3, 4, 8, 3, 4]
+    const diselesaikanData = [6, 10, 8, 10, 12, 10, 7]
 
-if (justCreated.value) {
-    Swal.fire({
-        icon: "success",
-        title: "Berhasil!",
-        text: "Tiket berhasil dikirim",
-        showConfirmButton: false,
-        timer: 1500,
-        timerProgressBar: true,
-        background: "white",
-        iconColor: "#3b82f6",
-        customClass: {
-            title: "text-lg font-semibold text-gray-900",
-            popup: "rounded-xl shadow-lg p-6",
+    return {
+        labels: days,
+        datasets: [
+            {
+                label: 'Menunggu',
+                data: menungguData,
+                borderColor: 'rgb(59, 130, 246)',
+                backgroundColor: 'rgba(59, 130, 246, 0.5)',
+                borderWidth: 2,
+                tension: 0.4,
+                fill: false,
+                pointRadius: 4,
+                pointBackgroundColor: 'rgb(59, 130, 246)',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2
+            },
+            {
+                label: 'Diproses',
+                data: diprosesData,
+                borderColor: 'rgb(249, 115, 22)',
+                backgroundColor: 'rgba(249, 115, 22, 0.5)',
+                borderWidth: 2,
+                tension: 0.4,
+                fill: false,
+                pointRadius: 4,
+                pointBackgroundColor: 'rgb(249, 115, 22)',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2
+            },
+            {
+                label: 'Dibatalkan',
+                data: dibatalkanData,
+                borderColor: 'rgb(220, 38, 38)',
+                backgroundColor: 'rgba(220, 38, 38, 0.5)',
+                borderWidth: 2,
+                tension: 0.4,
+                fill: false,
+                pointRadius: 4,
+                pointBackgroundColor: 'rgb(220, 38, 38)',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2
+            },
+            {
+                label: 'Diselesaikan',
+                data: diselesaikanData,
+                borderColor: 'rgb(22, 163, 74)',
+                backgroundColor: 'rgba(22, 163, 74, 0.5)',
+                borderWidth: 2,
+                tension: 0.4,
+                fill: false,
+                pointRadius: 4,
+                pointBackgroundColor: 'rgb(22, 163, 74)',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2
+            }
+        ]
+    }
+}
+
+// Inisialisasi Line Chart
+const initLineChart = () => {
+    if (lineChartInstance) {
+        lineChartInstance.destroy()
+    }
+
+    const ctx = lineChartRef.value.getContext('2d')
+    lineChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: getChartData(),
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    padding: 12,
+                    titleColor: '#fff',
+                    bodyColor: '#fff',
+                    borderColor: 'rgba(255, 255, 255, 0.1)',
+                    borderWidth: 1
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 30,
+                    ticks: {
+                        stepSize: 5,
+                        color: '#6b7280',
+                        font: {
+                            size: 11
+                        }
+                    },
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)',
+                        drawBorder: false
+                    }
+                },
+                x: {
+                    ticks: {
+                        color: '#6b7280',
+                        font: {
+                            size: 11
+                        }
+                    },
+                    grid: {
+                        display: false,
+                        drawBorder: false
+                    }
+                }
+            },
+            interaction: {
+                mode: 'nearest',
+                axis: 'x',
+                intersect: false
+            }
+        }
+    })
+}
+
+// Inisialisasi Pie Chart
+const initPieChart = () => {
+    if (pieChartInstance) {
+        pieChartInstance.destroy()
+    }
+
+    const ctx = pieChartRef.value.getContext('2d')
+    pieChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Menunggu', 'Diproses', 'Dibatalkan', 'Diselesaikan'],
+            datasets: [{
+                data: [
+                    ticketStats.value.menunggu || 1,
+                    ticketStats.value.diproses || 1,
+                    ticketStats.value.dibatalkan || 1,
+                    ticketStats.value.diselesaikan || 1
+                ],
+                backgroundColor: [
+                    'rgb(59, 130, 246)',
+                    'rgb(249, 115, 22)',
+                    'rgb(220, 38, 38)',
+                    'rgb(22, 163, 74)'
+                ],
+                borderWidth: 0,
+                hoverOffset: 4
+            }]
         },
-    });
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '65%',
+            plugins: {
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                    padding: 12,
+                    titleColor: '#fff',
+                    bodyColor: '#fff',
+                    borderColor: 'rgba(255, 255, 255, 0.1)',
+                    borderWidth: 1,
+                    callbacks: {
+                        label: function(context) {
+                            const label = context.label || ''
+                            const value = context.parsed || 0
+                            const total = context.dataset.data.reduce((a, b) => a + b, 0)
+                            const percentage = ((value / total) * 100).toFixed(1)
+                            return label + ': ' + value + ' (' + percentage + '%)'
+                        }
+                    }
+                }
+            }
+        }
+    })
+}
 
-    router.replace({ query: {} });
+// Format status untuk ditampilkan
+const getStatusLabel = (status) => {
+    const labels = {
+        'open': 'Menunggu',
+        'onprogress': 'Diproses',
+        'resolved': 'Diselesaikan',
+        'rejected': 'Dibatalkan'
+    }
+    return labels[status] || status
+}
+
+const formatTanggalIndonesia = (dateString) => {
+    const date = DateTime.fromISO(dateString).setLocale('id')
+    
+    const bulanIndonesia = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+        'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+    ]
+
+    const tanggal = date.day
+    const bulan = bulanIndonesia[date.month - 1]
+    const tahun = date.year
+    const jam = date.hour.toString().padStart(2, '0')
+    const menit = date.minute.toString().padStart(2, '0')
+
+    return `${tanggal} ${bulan} ${tahun} ${jam}:${menit}`
+}
+
+// Ambil 5 tiket terakhir untuk ditampilkan
+const recentTickets = computed(() => {
+    return tickets.value.slice(0, 5)
+})
+
+// Set filter waktu untuk ringkasan
+const setTimeFilter = (filter) => {
+    selectedTimeFilter.value = filter
+}
+
+// Set filter waktu untuk tiket terakhir
+const setTicketTimeFilter = (filter) => {
+    selectedTicketTimeFilter.value = filter
 }
 
 onMounted(async () => {
-    await fetchTickets();
-    feather.replace();
-});
+    await fetchTickets()
+    
+    setTimeout(() => {
+        initLineChart()
+        initPieChart()
+        feather.replace()
+    }, 100)
+})
 
-const getPageNumbers = () => {
-    const delta = 2;
-    const range = [];
-    const rangeWithDots = [];
-    let l;
-
-    for (let i = 1; i <= totalPages.value; i++) {
-        if (
-            i === 1 ||
-            i === totalPages.value ||
-            (i >= currentPage.value - delta && i <= currentPage.value + delta)
-        ) {
-            range.push(i);
+watch(tickets, () => {
+    setTimeout(() => {
+        if (pieChartInstance) {
+            pieChartInstance.data.datasets[0].data = [
+                ticketStats.value.menunggu || 1,
+                ticketStats.value.diproses || 1,
+                ticketStats.value.dibatalkan || 1,
+                ticketStats.value.diselesaikan || 1
+            ]
+            pieChartInstance.update()
         }
-    }
-
-    range.forEach((i) => {
-        if (l) {
-            if (i - l === 2) {
-                rangeWithDots.push(l + 1);
-            } else if (i - l !== 1) {
-                rangeWithDots.push("...");
-            }
-        }
-        rangeWithDots.push(i);
-        l = i;
-    });
-
-    return rangeWithDots;
-};
+        feather.replace()
+    }, 100)
+})
 </script>
 
 <template>
-    <!-- Header Section -->
-    <div class="flex items-center justify-between mb-8">
-        <div>
-            <h1 class="text-2xl font-bold text-gray-800">Tiket Saya</h1>
-            <p class="text-sm text-gray-500 mt-1">
-                Kelola dan pantau status tiket Anda
-            </p>
-        </div>
-        <RouterLink
-            :to="{ name: 'app.ticket.create' }"
-            class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition-colors"
-        >
-            <i data-feather="plus" class="w-4 h-4 mr-2"></i>
-            Buat Tiket Baru
-        </RouterLink>
-    </div>
-
-    <!-- Filters Section -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 mb-6">
-        <div class="p-4">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div class="relative">
-                    <input
-                        type="text"
-                        placeholder="Cari tiket..."
-                        v-model="filters.search"
-                        class="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                    />
-                    <i
-                        data-feather="search"
-                        class="w-4 h-4 text-gray-400 absolute left-3 top-2.5"
-                    ></i>
-                </div>
-
-                <!-- Status Filter -->
-                <select
-                    v-model="filters.status"
-                    class="border border-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                >
-                    <option value="">Semua Status</option>
-                    <option value="pending">Pending</option>
-                    <option value="on_progress">In Progress</option>
-                    <option value="resolved">Resolved</option>
-                    <option value="rejected">Rejected</option>
-                </select>
-
-                <!-- Priority Filter -->
-                <select
-                    v-model="filters.priority"
-                    class="border border-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                >
-                    <option value="">Semua Prioritas</option>
-                    <option value="low">Rendah</option>
-                    <option value="medium">Sedang</option>
-                    <option value="high">Tinggi</option>
-                </select>
-
-                <!-- Date Filter -->
-                <select
-                    v-model="filters.date"
-                    class="border border-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                >
-                    <option value="">Semua Tanggal</option>
-                    <option value="today">Hari Ini</option>
-                    <option value="week">Minggu Ini</option>
-                    <option value="month">Bulan Ini</option>
-                    <option value="year">Tahun Ini</option>
-                </select>
-            </div>
-        </div>
-    </div>
-
-    <!-- Per Page Selector & Info -->
-    <div
-        class="flex flex-col sm:flex-row justify-between items-center mb-4 gap-4"
-    >
-        <div
-            class="flex items-center gap-2 text-sm text-gray-600 bg-white px-4 py-2 rounded-lg border border-gray-100 shadow-sm"
-        >
-            <span>Tampilkan</span>
-            <select
-                v-model="perPage"
-                class="px-2 py-1 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-            >
-                <option
-                    v-for="option in perPageOptions"
-                    :key="option"
-                    :value="option"
-                >
-                    {{ option }}
-                </option>
-            </select>
-            <span>data</span>
-        </div>
-
-        <div
-            v-if="tickets.length > 0"
-            class="text-sm text-gray-600 bg-white px-4 py-2 rounded-lg border border-gray-100 shadow-sm"
-        >
-            Total {{ tickets.length }} tiket
-        </div>
-    </div>
-
-    <!-- Loading State -->
-    <div v-if="loading" class="flex justify-center items-center py-12">
-        <div class="text-center">
-            <svg
-                class="animate-spin h-10 w-10 text-blue-600 mx-auto mb-4"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-            >
-                <circle
-                    class="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    stroke-width="4"
-                ></circle>
-                <path
-                    class="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                ></path>
-            </svg>
-            <p class="text-gray-500">Memuat tiket...</p>
-        </div>
-    </div>
-
-    <!-- Empty State -->
-    <div
-        v-else-if="tickets.length === 0"
-        class="bg-white rounded-xl shadow-sm border border-gray-100 p-12 text-center"
-    >
-        <div class="flex justify-center mb-4">
-            <div
-                class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center"
-            >
-                <i data-feather="inbox" class="w-10 h-10 text-gray-400"></i>
-            </div>
-        </div>
-        <h3 class="text-lg font-semibold text-gray-800 mb-2">
-            Belum Ada Tiket
-        </h3>
-        <p class="text-sm text-gray-500 mb-6">
-            Anda belum membuat tiket bantuan
-        </p>
-        <RouterLink
-            :to="{ name: 'app.ticket.create' }"
-            class="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-        >
-            <i data-feather="plus" class="w-4 h-4 mr-2"></i>
-            Buat Tiket Sekarang
-        </RouterLink>
-    </div>
-
-    <!-- Tickets List -->
-    <div v-else class="space-y-4">
-        <div
-            class="bg-white rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow"
-            v-for="ticket in paginatedTickets"
-            :key="ticket.code"
-        >
-            <RouterLink
-                :to="{
-                    name: 'app.ticket.detail',
-                    params: { code: ticket.code },
-                }"
-                class="block p-6"
-            >
-                <div class="flex items-start justify-between">
-                    <div class="flex-1">
-                        <div class="flex items-center space-x-3">
-                            <h3 class="text-lg font-semibold text-gray-800">
-                                {{ ticket.title }}
-                            </h3>
-                            <span
-                                class="px-3 py-1 text-xs font-medium rounded-lg"
-                                :class="{
-                                    'text-blue-700 bg-blue-100':
-                                        ticket.status === 'pending',
-                                    'text-yellow-700 bg-yellow-100':
-                                        ticket.status === 'on_progress',
-                                    'text-green-700 bg-green-100':
-                                        ticket.status === 'resolved',
-                                    'text-red-700 bg-red-100':
-                                        ticket.status === 'rejected',
-                                }"
-                            >
-                                {{
-                                    ticket.status === "on_progress"
-                                        ? "In Progress"
-                                        : capitalize(ticket.status)
-                                }}
-                            </span>
-                            <span
-                                class="px-3 py-1 text-xs font-medium rounded-lg"
-                                :class="{
-                                    'text-red-700 bg-red-100':
-                                        ticket.priority === 'high',
-                                    'text-yellow-700 bg-yellow-100':
-                                        ticket.priority === 'medium',
-                                    'text-green-700 bg-green-100':
-                                        ticket.priority === 'low',
-                                }"
-                            >
-                                {{ capitalize(ticket.priority) }}
-                            </span>
+    <div class="bg-gray-50 min-h-screen">
+        <div class="p-8">
+            <!-- Statistik Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                
+                <!-- Card Menunggu -->
+                <div class="bg-gradient-to-br from-blue-500 to-blue-600 rounded-2xl p-6 text-white shadow-lg hover:shadow-xl transition-all duration-300">
+                    <div class="flex items-start justify-between">
+                        <div class="flex-1">
+                            <p class="text-blue-100 text-sm font-medium mb-3">Menunggu</p>
+                            <h3 class="text-5xl font-bold mb-1">{{ ticketCounts.open }}</h3>
                         </div>
-
-                        <p class="text-sm text-gray-500 mt-1">
-                            #{{ ticket.code }} • Dibuat pada
-                            {{
-                                DateTime.fromISO(ticket.created_at).toFormat(
-                                    "dd MMMM yyyy, HH:mm",
-                                )
-                            }}
-                        </p>
-
-                        <p class="text-sm text-gray-600 mt-2 line-clamp-2">
-                            {{ ticket.description }}
-                        </p>
-
-                        <div class="mt-4 flex items-center space-x-4">
-                            <div
-                                class="flex items-center text-sm text-gray-500"
-                            >
-                                <i
-                                    data-feather="message-square"
-                                    class="w-4 h-4 mr-1"
-                                ></i>
-                                <span
-                                    >{{
-                                        ticket.ticket_replies?.length || 0
-                                    }}
-                                    balasan</span
-                                >
-                            </div>
-                            <div
-                                class="flex items-center text-sm text-gray-500"
-                            >
-                                <i
-                                    data-feather="clock"
-                                    class="w-4 h-4 mr-1"
-                                ></i>
-                                <span
-                                    >Terakhir diupdate
-                                    {{
-                                        DateTime.fromISO(
-                                            ticket.updated_at,
-                                        ).toFormat("dd MMMM yyyy, HH:mm")
-                                    }}</span
-                                >
-                            </div>
+                        <div class="bg-white bg-opacity-20 p-3 rounded-xl backdrop-blur-sm">
+                            <!-- ICON CLOCK - FILLED -->
+                            <svg class="w-10 h-10 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"></path>
+                                <path d="M13 7h-2v5.414l3.293 3.293 1.414-1.414L13 11.586z"></path>
+                            </svg>
                         </div>
                     </div>
+                </div>
 
-                    <div class="ml-4">
-                        <i
-                            data-feather="chevron-right"
-                            class="w-5 h-5 text-gray-400"
-                        ></i>
+                <!-- Card Diproses -->
+                <div class="bg-gradient-to-br from-orange-500 to-orange-600 rounded-2xl p-6 text-white shadow-lg hover:shadow-xl transition-all duration-300">
+                    <div class="flex items-start justify-between">
+                        <div class="flex-1">
+                            <p class="text-orange-100 text-sm font-medium mb-3">Diproses</p>
+                            <h3 class="text-5xl font-bold mb-1">{{ ticketCounts.onprogress }}</h3>
+                        </div>
+                        <div class="bg-white bg-opacity-20 p-3 rounded-xl backdrop-blur-sm">
+                            <!-- ICON SPINNER - DENGAN ANIMASI -->
+                            <svg class="w-10 h-10 text-white animate-spin-slow" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8z"></path>
+                                <path d="M12 6a6 6 0 0 0-6 6h2a4 4 0 0 1 4-4z"></path>
+                            </svg>
+                        </div>
                     </div>
                 </div>
-            </RouterLink>
-        </div>
 
-        <!-- Pagination -->
-        <div
-            v-if="totalPages > 1"
-            class="mt-6 bg-white rounded-xl shadow-sm border border-gray-100 p-4"
-        >
-            <div
-                class="flex flex-col sm:flex-row justify-between items-center gap-4"
-            >
-                <!-- Info Halaman -->
-                <div class="text-sm text-gray-600 order-2 sm:order-1">
-                    Menampilkan {{ (currentPage - 1) * perPage + 1 }} -
-                    {{ Math.min(currentPage * perPage, tickets.length) }}
-                    dari {{ tickets.length }} tiket
-                </div>
-
-                <!-- Pagination Controls -->
-                <div class="flex items-center gap-2 order-1 sm:order-2">
-                    <!-- First Page -->
-                    <button
-                        @click="currentPage = 1"
-                        :disabled="currentPage === 1"
-                        class="px-3 py-1 rounded border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                        title="Halaman Pertama"
-                    >
-                        <i data-feather="chevrons-left" class="w-4 h-4"></i>
-                    </button>
-
-                    <!-- Previous Page -->
-                    <button
-                        @click="currentPage--"
-                        :disabled="currentPage === 1"
-                        class="px-3 py-1 rounded border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    >
-                        <i data-feather="chevron-left" class="w-4 h-4"></i>
-                    </button>
-
-                    <!-- Page Numbers -->
-                    <div class="flex items-center gap-1">
-                        <template v-for="page in getPageNumbers()" :key="page">
-                            <button
-                                v-if="page !== '...'"
-                                @click="currentPage = page"
-                                :class="[
-                                    'px-3 py-1 rounded text-sm transition-colors min-w-[32px]',
-                                    currentPage === page
-                                        ? 'bg-blue-600 text-white font-medium'
-                                        : 'text-gray-600 hover:bg-gray-50',
-                                ]"
-                            >
-                                {{ page }}
-                            </button>
-                            <span v-else class="px-2 text-gray-400">...</span>
-                        </template>
+                <!-- Card Dibatalkan -->
+                <div class="bg-gradient-to-br from-red-600 to-red-700 rounded-2xl p-6 text-white shadow-lg hover:shadow-xl transition-all duration-300">
+                    <div class="flex items-start justify-between">
+                        <div class="flex-1">
+                            <p class="text-red-100 text-sm font-medium mb-3">Dibatalkan</p>
+                            <h3 class="text-5xl font-bold mb-1">{{ ticketCounts.rejected }}</h3>
+                        </div>
+                        <div class="bg-white bg-opacity-20 p-3 rounded-xl backdrop-blur-sm">
+                            <!-- ICON X CIRCLE - FILLED -->
+                            <svg class="w-10 h-10 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"></path>
+                                <path d="M14.707 7.293 12 10.586 9.293 7.879 7.879 9.293 10.586 12l-2.707 2.707 1.414 1.414L12 13.414l2.707 2.707 1.414-1.414L13.414 12l2.707-2.707z"></path>
+                            </svg>
+                        </div>
                     </div>
-
-                    <!-- Next Page -->
-                    <button
-                        @click="currentPage++"
-                        :disabled="currentPage === totalPages"
-                        class="px-3 py-1 rounded border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                    >
-                        <i data-feather="chevron-right" class="w-4 h-4"></i>
-                    </button>
-
-                    <!-- Last Page -->
-                    <button
-                        @click="currentPage = totalPages"
-                        :disabled="currentPage === totalPages"
-                        class="px-3 py-1 rounded border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                        title="Halaman Terakhir"
-                    >
-                        <i data-feather="chevrons-right" class="w-4 h-4"></i>
-                    </button>
                 </div>
 
-                <!-- Per Page Selector (Mobile) -->
-                <div class="sm:hidden order-3">
-                    <select
-                        v-model="perPage"
-                        class="px-2 py-1 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500"
-                    >
-                        <option
-                            v-for="option in perPageOptions"
-                            :key="option"
-                            :value="option"
-                        >
-                            {{ option }} data
-                        </option>
-                    </select>
+                <!-- Card Diselesaikan -->
+                <div class="bg-gradient-to-br from-green-600 to-green-700 rounded-2xl p-6 text-white shadow-lg hover:shadow-xl transition-all duration-300">
+                    <div class="flex items-start justify-between">
+                        <div class="flex-1">
+                            <p class="text-green-100 text-sm font-medium mb-3">Diselesaikan</p>
+                            <h3 class="text-5xl font-bold mb-1">{{ ticketCounts.resolved }}</h3>
+                        </div>
+                        <div class="bg-white bg-opacity-20 p-3 rounded-xl backdrop-blur-sm">
+                            <!-- ICON CHECK CIRCLE - FILLED -->
+                            <svg class="w-10 h-10 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"></path>
+                                <path d="m10.933 13.519-2.226-2.226-1.414 1.414 3.774 3.774 5.702-6.84-1.538-1.282z"></path>
+                            </svg>
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
-
-        <!-- Footer untuk data kurang dari 1 halaman -->
-        <div
-            v-else-if="tickets.length > 0"
-            class="mt-4 text-sm text-gray-500 text-center"
-        >
-            Menampilkan {{ tickets.length }} tiket
         </div>
     </div>
 </template>
 
 <style scoped>
-@keyframes spin {
+/* Tambahkan animasi spinner */
+@keyframes spin-slow {
     from {
         transform: rotate(0deg);
     }
@@ -489,89 +395,112 @@ const getPageNumbers = () => {
     }
 }
 
-.animate-spin {
-    animation: spin 1s linear infinite;
+.animate-spin-slow {
+    animation: spin-slow 2s linear infinite;
 }
 
-.line-clamp-2 {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+/* ... CSS lainnya tetap sama ... */
+</style>
+
+<style scoped>
+/* Custom animations */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
-.transition-colors {
-    transition: all 0.2s ease-in-out;
-}
-
-.transition-shadow {
-    transition: box-shadow 0.2s ease-in-out;
-}
-
-.hover\:shadow-md:hover {
-    box-shadow:
-        0 4px 6px -1px rgba(0, 0, 0, 0.1),
-        0 2px 4px -1px rgba(0, 0, 0, 0.06);
-}
-
-button:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-select {
-    cursor: pointer;
-    background-color: white;
-}
-
-select:focus {
-    outline: none;
-    border-color: #3b82f6;
-    ring: 2px solid #3b82f6;
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
 }
 
 .bg-white {
-    transition: all 0.2s ease;
+    animation: fadeIn 0.4s ease-in-out;
 }
 
-.bg-white:hover {
-    border-color: #bfdbfe;
+/* Gradient card hover effect */
+.bg-gradient-to-br {
+    position: relative;
+    overflow: hidden;
 }
 
-@media (max-width: 640px) {
-    .grid-cols-1 {
-        grid-template-columns: 1fr;
-    }
-
-    .flex-col {
-        flex-direction: column;
-    }
-
-    .gap-4 {
-        gap: 1rem;
-    }
-
-    .p-6 {
-        padding: 1rem;
-    }
+.bg-gradient-to-br::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(135deg, transparent 0%, rgba(255, 255, 255, 0.1) 100%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
 }
 
-.overflow-y-auto::-webkit-scrollbar {
-    width: 6px;
+.bg-gradient-to-br:hover::before {
+    opacity: 1;
+}
+
+/* Custom scrollbar */
+.overflow-x-auto::-webkit-scrollbar {
     height: 6px;
 }
 
-.overflow-y-auto::-webkit-scrollbar-track {
-    background: #f1f1f1;
-    border-radius: 10px;
+.overflow-x-auto::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 3px;
 }
 
-.overflow-y-auto::-webkit-scrollbar-thumb {
+.overflow-x-auto::-webkit-scrollbar-thumb {
     background: #cbd5e1;
-    border-radius: 10px;
+    border-radius: 3px;
 }
 
-.overflow-y-auto::-webkit-scrollbar-thumb:hover {
+.overflow-x-auto::-webkit-scrollbar-thumb:hover {
     background: #94a3b8;
+}
+
+/* Table row hover effect */
+tbody tr {
+    transition: all 0.2s ease;
+}
+
+tbody tr:hover {
+    transform: translateX(2px);
+}
+
+/* Button active state */
+button:active {
+    transform: scale(0.98);
+}
+
+/* Shadow transitions */
+.shadow-sm {
+    transition: box-shadow 0.3s ease;
+}
+
+.hover\:shadow-md:hover {
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+.hover\:shadow-xl:hover {
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+/* Chart container */
+canvas {
+    display: block;
+    max-width: 100%;
 }
 </style>
