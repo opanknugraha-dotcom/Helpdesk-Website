@@ -233,11 +233,13 @@ watch(perPage,     () => { currentPage.value = 1; });
                     class="search-input"
                 />
             </div>
-            <button @click="openAddModal" class="btn-add">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                    <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-                </svg>
-                Tambah User
+
+            <button
+                @click="openAddModal"
+                class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 flex items-center gap-2"
+            >
+                <i data-feather="plus" class="w-4 h-4"></i>
+                Tambah Pengguna
             </button>
         </div>
 
@@ -310,9 +312,13 @@ watch(perPage,     () => { currentPage.value = 1; });
                                             Hapus
                                         </button>
                                     </div>
-                                    <div class="meta-text">
-                                        Created by <strong>{{ user.created_by?.name || "System" }}</strong><br/>
-                                        {{ formatDate(user.created_at) }}
+                                   <div class="text-xs text-gray-500 text-center">
+                                        Dibuat oleh
+                                        <span class="font-medium">
+                                            {{ user.created_by?.name || "Sistem" }}
+                                        </span>
+                                        <br />
+                                        pada {{ formatDate(user.created_at) }}
                                     </div>
                                 </div>
                             </td>
