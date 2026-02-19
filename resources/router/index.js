@@ -41,7 +41,7 @@ const router = createRouter({
       path: '/landing',
       name: 'landing',
       component: LandingPage,
-      meta: { title: 'Welcome to TickTrack' }
+      meta: { title: 'Selamat  Datang di Svara Helpdesk' }
     },
 
     {
@@ -50,10 +50,9 @@ const router = createRouter({
       meta: { requiresAuth: true, role: 'user' },
       children: [
         { 
-          path: '', 
-          name: 'app.dashboard', 
-          component: AppDashboard, 
-          meta: { requiresAuth: true, role: 'user', title: 'Dashboard' } 
+          path: 'dashboard',
+          name: 'app.dashboard',
+          component: AppDashboard
         },
         { 
           path: 'profile', 
@@ -98,19 +97,19 @@ const router = createRouter({
           path: 'dashboard', 
           name: 'admin.dashboard', 
           component: Dashboard, 
-          meta: { requiresAuth: true, role: 'admin', title: 'Dashboard' } 
+          meta: { requiresAuth: true, role: 'admin', title: 'Beranda' } 
         },
         { 
           path: 'profile', 
           name: 'admin.profile', 
           component: AdminProfile, 
-          meta: { requiresAuth: true, role: 'admin', title: 'Profile' } 
+          meta: { requiresAuth: true, role: 'admin', title: 'Profil' } 
         },
         { 
           path: 'ticket', 
           name: 'admin.ticket', 
           component: TicketList, 
-          meta: { requiresAuth: true, role: 'admin', title: 'Ticket' } 
+          meta: { requiresAuth: true, role: 'admin', title: 'Tiket' } 
         },
         { 
           path: 'ticket/:code', 
@@ -124,19 +123,19 @@ const router = createRouter({
           path: 'knowledge', 
           name: 'admin.knowledge.list', 
           component: KnowledgeList, 
-          meta: { requiresAuth: true, role: 'admin', title: 'Knowledge Base' } 
+          meta: { requiresAuth: true, role: 'admin', title: 'Panduan & Bantuan' } 
         },
         { 
           path: 'knowledge/create', 
           name: 'admin.knowledge.create', 
           component: KnowledgeForm, 
-          meta: { requiresAuth: true, role: 'admin', title: 'Upload Tutor' } 
+          meta: { requiresAuth: true, role: 'admin', title: 'Upload Tutorial' } 
         },
         { 
           path: 'knowledge/edit/:id', 
           name: 'admin.knowledge.edit', 
           component: KnowledgeForm, 
-          meta: { requiresAuth: true, role: 'admin', title: 'Edit Tutor' } 
+          meta: { requiresAuth: true, role: 'admin', title: 'Edit Tutorial' } 
         },
         
         { 
@@ -149,19 +148,19 @@ const router = createRouter({
           path: 'user', 
           name: 'admin.user', 
           component: User, 
-          meta: { requiresAuth: true, role: 'admin', title: 'User' } 
+          meta: { requiresAuth: true, role: 'admin', title: 'Pengguna' } 
         },
         { 
           path: 'users', 
           name: 'admin.users', 
           component: UserList, 
-          meta: { requiresAuth: true, role: 'admin', title: 'Manajemen Users' } 
+          meta: { requiresAuth: true, role: 'admin', title: 'Manajemen Pengguna' } 
         },
         { 
           path: 'verification', 
           name: 'admin.verification', 
           component: AdminVerification, 
-          meta: { requiresAuth: true, role: 'admin', title: 'Verifikasi User' } 
+          meta: { requiresAuth: true, role: 'admin', title: 'Verifikasi Pengguna' } 
         },
         { 
           path: 'notifications', 

@@ -17,7 +17,7 @@
                             class="w-8 h-8 text-blue-600"
                         ></i>
                         <span class="ml-2 text-xl font-bold text-blue-600"
-                            >TickTrack</span
+                            >Svara Helpdesk</span
                         >
                     </router-link>
                 </div>

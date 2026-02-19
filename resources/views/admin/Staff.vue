@@ -23,7 +23,8 @@ export default {
             // Modal konfirmasi
             showDeleteModal: false,
             showEditModal: false,
-            showSaveModal: false,      // ← BARU: konfirmasi Simpan (mode tambah)
+            showSaveModal: false,
+            showCancelModal: false,   // ← BARU: konfirmasi Batal
             deleteTargetId: null,
             deleteLoading: false,
         };
@@ -108,14 +109,18 @@ export default {
             this.showModal = false;
         },
 
+        // Dipanggil saat klik tombol Batal di form
+        confirmCancel() {
+            this.showModal = false;
+            this.showCancelModal = true;
+        },
+
         // Dipanggil saat klik tombol Simpan di form
         saveStaff() {
             if (this.isEdit) {
-                // Mode edit → tampilkan modal konfirmasi Edit
                 this.showModal = false;
                 this.showEditModal = true;
             } else {
-                // Mode tambah → tampilkan modal konfirmasi Simpan
                 this.showModal = false;
                 this.showSaveModal = true;
             }
@@ -141,7 +146,7 @@ export default {
             await this.doSaveStaff();
         },
 
-        // Proses simpan ke backend (tidak diubah)
+        // Proses simpan ke backend
         async doSaveStaff() {
             this.loading = true;
             try {
@@ -278,7 +283,7 @@ export default {
              Modal Tambah / Edit
              ============================================= -->
         <teleport to="body">
-            <div v-if="showModal" class="modal-overlay" @click.self="closeModal">
+            <div v-if="showModal" class="modal-overlay">
                 <div class="modal-box">
 
                     <div class="modal-header">
@@ -300,12 +305,7 @@ export default {
                                 <p class="modal-subtitle">{{ isEdit ? "Perbarui informasi staff" : "Isi form untuk menambahkan staff baru" }}</p>
                             </div>
                         </div>
-                        <button @click="closeModal" class="modal-close">
-                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
-                                <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                                <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                            </svg>
-                        </button>
+                        <!-- Tombol X dihapus -->
                     </div>
 
                     <div class="modal-divider"></div>
@@ -329,7 +329,8 @@ export default {
                         </div>
                         <div class="modal-divider"></div>
                         <div class="modal-footer">
-                            <button type="button" @click="closeModal" class="btn-cancel">Batal</button>
+                            <!-- Tombol Batal sekarang memunculkan konfirmasi -->
+                            <button type="button" @click="confirmCancel" class="btn-cancel">Batal</button>
                             <button type="submit" class="btn-submit" :class="{ 'btn-submit--yellow': isEdit }" :disabled="loading">
                                 <svg v-if="loading" class="btn-spinner" width="14" height="14" viewBox="0 0 24 24" fill="none">
                                     <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -341,6 +342,40 @@ export default {
 
                 </div>
             </div>
+        </teleport>
+
+        <!-- =============================================
+             Modal Konfirmasi Batal
+             ============================================= -->
+        <teleport to="body">
+            <transition name="confirm-fade">
+                <div v-if="showCancelModal" class="modal-overlay">
+                    <div class="confirm-modal-box">
+
+                        <div class="confirm-icon-wrap">
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="50" cy="50" r="46" stroke="#64748b" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            </svg>
+                            <div class="confirm-icon-inner">
+                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <line x1="15" y1="9" x2="9" y2="15"/>
+                                    <line x1="9" y1="9" x2="15" y2="15"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <h2 class="confirm-title">Yakin dibatalkan?</h2>
+                        <p class="confirm-text">Data yang sudah diisi akan hilang.</p>
+
+                        <div class="confirm-actions">
+                            <button @click="showCancelModal = false; showModal = true" class="btn-confirm-cancel">Tidak</button>
+                            <button @click="showCancelModal = false; closeModal()" class="btn-confirm-yes btn-confirm-yes--red">Ya</button>
+                        </div>
+
+                    </div>
+                </div>
+            </transition>
         </teleport>
 
         <!-- =============================================
@@ -676,8 +711,6 @@ export default {
 .modal-icon--yellow { background: #fef9c3; color: #92400e; }
 .modal-title { font-size: 16px; font-weight: 700; color: #0f172a; margin: 0; }
 .modal-subtitle { font-size: 12px; color: #64748b; margin: 2px 0 0; }
-.modal-close { background: none; border: none; cursor: pointer; color: #94a3b8; padding: 4px; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: color 0.15s, background 0.15s; flex-shrink: 0; margin-top: 2px; }
-.modal-close:hover { color: #475569; background: #f1f5f9; }
 .modal-divider { height: 1px; background: #f1f5f9; margin: 18px 0 0; }
 .modal-body { padding: 18px 22px 0; display: flex; flex-direction: column; gap: 14px; }
 .field-group { display: flex; flex-direction: column; gap: 5px; }
@@ -696,7 +729,7 @@ export default {
 .btn-spinner { animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ===== Modal Konfirmasi (Simpan / Edit / Hapus) ===== */
+/* ===== Modal Konfirmasi (Simpan / Edit / Hapus / Batal) ===== */
 .confirm-modal-box {
     background: white;
     border-radius: 16px;

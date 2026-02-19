@@ -551,7 +551,28 @@ export default {
                     this.showPlaylistSelect = true;
                     return;
                 }
-                // Logic simpan playlist taruh di sini
+                if (!this.selectedPlaylistId) return;
+                this.confirmLoading = true;
+                try {
+                    await axios.put(`/knowledge/${this.confirmTarget.id}`, {
+                        playlist_id: this.selectedPlaylistId,
+                    });
+                    await this.fetchData();
+                    this.showConfirmModal = false;
+                    this.showPlaylistSelect = false;
+                    this.selectedPlaylistId = null;
+                    Swal.fire({
+                        icon: "success",
+                        title: "Berhasil!",
+                        text: "Konten berhasil ditambahkan ke playlist.",
+                        timer: 1500,
+                        showConfirmButton: false,
+                    });
+                } catch (e) {
+                    Swal.fire("Gagal", "Gagal menyimpan ke playlist.", "error");
+                } finally {
+                    this.confirmLoading = false;
+                }
             }
         },
     },
