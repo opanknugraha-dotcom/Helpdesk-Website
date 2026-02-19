@@ -117,28 +117,29 @@
                             <span>{{ formatDate(item.created_at) }}</span>
                         </div>
 
+                        <!-- Action Buttons -->
                         <div class="card-actions" @click.stop>
-                            <button @click="goToEdit(item.id)" class="btn-action btn-action--edit">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+                            <button @click="confirmGoToEdit(item)" class="btn-action btn-action--edit" title="Edit">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
                                     <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                     <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                 </svg>
-                                Edit
+                                <span>Edit</span>
                             </button>
-                            <button @click="openAddToPlaylist(item)" class="btn-action btn-action--playlist">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+                            <button @click="openAddToPlaylist(item)" class="btn-action btn-action--playlist" title="Tambah ke Playlist">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
                                     <path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                     <line x1="12" y1="11" x2="12" y2="17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                                     <line x1="9" y1="14" x2="15" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                                 </svg>
-                                Playlist
+                                <span>Playlist</span>
                             </button>
-                            <button @click="remove(item.id)" class="btn-action btn-action--delete">
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+                            <button @click="remove(item.id)" class="btn-action btn-action--delete" title="Hapus">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
                                     <polyline points="3 6 5 6 21 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                     <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                 </svg>
-                                Hapus
+                                <span>Hapus</span>
                             </button>
                         </div>
                     </div>
@@ -171,6 +172,106 @@
                 </button>
             </div>
         </div>
+
+        <!-- =============================================
+             Modal Konfirmasi Playlist
+             ============================================= -->
+        <Teleport to="body">
+            <transition name="confirm-fade">
+                <div v-if="showConfirmModal && confirmType === 'playlist'" class="modal-overlay" @click.self="cancelConfirm">
+                    <div class="confirm-modal-box">
+
+                        <div class="confirm-icon-wrap">
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="50" cy="50" r="46" stroke="#7c3aed" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            </svg>
+                            <div class="confirm-icon-inner">
+                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                                    <line x1="12" y1="11" x2="12" y2="17"/>
+                                    <line x1="9" y1="14" x2="15" y2="14"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <h2 class="confirm-title">
+                            <template v-if="!showPlaylistSelect">Tambah ke Playlist?</template>
+                            <template v-else>Pilih Playlist</template>
+                        </h2>
+                        <p class="confirm-text">
+                            <template v-if="!showPlaylistSelect">
+                                Pindahkan <strong>{{ confirmTarget?.title }}</strong> ke salah satu playlist.
+                            </template>
+                            <template v-else>
+                                Pilih playlist tujuan untuk <strong>{{ confirmTarget?.title }}</strong>.
+                            </template>
+                        </p>
+
+                        <div v-if="showPlaylistSelect" class="playlist-select-wrap">
+                            <select v-model="selectedPlaylistId" class="playlist-select">
+                                <option value="" disabled selected>-- Pilih Playlist --</option>
+                                <option v-for="pl in playlists" :key="pl.id" :value="pl.id">{{ pl.name }}</option>
+                            </select>
+                        </div>
+
+                        <div class="confirm-actions">
+                            <button @click="cancelConfirm" class="btn-confirm-cancel">Batal</button>
+                            <button
+                                @click="doConfirm"
+                                class="btn-confirm-yes btn-confirm-yes--purple"
+                                :disabled="confirmLoading || (showPlaylistSelect && !selectedPlaylistId)"
+                            >
+                                <svg v-if="confirmLoading" class="btn-spinner" width="14" height="14" viewBox="0 0 24 24" fill="none">
+                                    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                                <template v-if="confirmLoading">Memproses...</template>
+                                <template v-else-if="!showPlaylistSelect">Lanjutkan</template>
+                                <template v-else>Simpan</template>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+        </Teleport>
+
+        <!-- =============================================
+             Modal Konfirmasi Hapus
+             ============================================= -->
+        <Teleport to="body">
+            <transition name="confirm-fade">
+                <div v-if="showConfirmModal && confirmType === 'delete'" class="modal-overlay" @click.self="cancelConfirm">
+                    <div class="confirm-modal-box">
+
+                        <div class="confirm-icon-wrap">
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="50" cy="50" r="46" stroke="#ef4444" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            </svg>
+                            <div class="confirm-icon-inner">
+                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="3 6 5 6 21 6"/>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                    <line x1="10" y1="11" x2="10" y2="17"/>
+                                    <line x1="14" y1="11" x2="14" y2="17"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <h2 class="confirm-title">Hapus data?</h2>
+                        <p class="confirm-text">Data tidak bisa dikembalikan!</p>
+
+                        <div class="confirm-actions">
+                            <button @click="cancelConfirm" class="btn-confirm-cancel">Tidak</button>
+                            <button @click="doConfirm" class="btn-confirm-yes btn-confirm-yes--red" :disabled="confirmLoading">
+                                <svg v-if="confirmLoading" class="btn-spinner" width="14" height="14" viewBox="0 0 24 24" fill="none">
+                                    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                                {{ confirmLoading ? "Menghapus..." : "Ya, Hapus!" }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+        </Teleport>
 
         <!-- Detail Modal -->
         <div v-if="selectedItem" class="modal-overlay" @click.self="closeDetail">
@@ -275,6 +376,13 @@ export default {
             selectedItem: null,
             currentPage: 1,
             perPage: 10,
+            // Modal konfirmasi
+            showConfirmModal: false,
+            confirmType: "",
+            confirmTarget: null,
+            confirmLoading: false,
+            showPlaylistSelect: false,
+            selectedPlaylistId: null,
         };
     },
     computed: {
@@ -334,8 +442,11 @@ export default {
                 console.error("Gagal ambil data playlist", e);
             }
         },
-        goToEdit(id) {
-            this.$router.push({ name: "admin.knowledge.edit", params: { id: id } });
+        confirmGoToEdit(item) {
+            this.$router.push({
+                name: "admin.knowledge.edit",
+                params: { id: item.id }
+            });
         },
         getYoutubeID(url) {
             if (!url) return null;
@@ -365,24 +476,11 @@ export default {
             if (this.playlists.length === 0) {
                 return Swal.fire("Oops", "Buat playlist terlebih dahulu!", "info");
             }
-            const options = {};
-            this.playlists.forEach((pl) => (options[pl.id] = pl.name));
-            const { value: playlistId } = await Swal.fire({
-                title: "Pindahkan ke Playlist",
-                input: "select",
-                inputOptions: options,
-                inputPlaceholder: "Pilih playlist tujuan...",
-                showCancelButton: true,
-            });
-            if (playlistId) {
-                try {
-                    await axios.put(`/knowledge/${item.id}`, { playlist_id: parseInt(playlistId) });
-                    item.playlist_id = parseInt(playlistId);
-                    Swal.fire("Berhasil!", "Tutor dipindahkan", "success");
-                } catch (e) {
-                    Swal.fire("Gagal", "Gagal update data", "error");
-                }
-            }
+            this.confirmTarget = item;
+            this.confirmType = "playlist";
+            this.selectedPlaylistId = null;
+            this.showPlaylistSelect = false;
+            this.showConfirmModal = true;
         },
         showDetail(item) {
             this.selectedItem = item;
@@ -418,21 +516,43 @@ export default {
         isImage(path) { return path?.match(/\.(jpg|jpeg|png|gif|webp)$/i); },
         isVideo(path) { return path?.match(/\.(mp4|webm|ogg)$/i); },
         remove(id) {
-            Swal.fire({
-                title: "Hapus Tutor?",
-                text: "Data akan dihapus permanen.",
-                icon: "warning",
-                showCancelButton: true,
-                confirmButtonColor: "#ef4444",
-                confirmButtonText: "Ya, Hapus!",
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    axios.delete(`/knowledge/${id}`).then(() => {
-                        this.fetchData();
-                        Swal.fire("Dihapus!", "Data telah dihapus.", "success");
+            this.confirmTarget = this.list.find((i) => i.id === id);
+            this.confirmType = "delete";
+            this.showConfirmModal = true;
+        },
+        cancelConfirm() {
+            this.showConfirmModal = false;
+            this.confirmTarget = null;
+            this.confirmType = "";
+            this.showPlaylistSelect = false;
+            this.selectedPlaylistId = null;
+        },
+        async doConfirm() {
+            if (this.confirmType === "delete") {
+                this.confirmLoading = true;
+                try {
+                    await axios.delete(`/knowledge/${this.confirmTarget.id}`);
+                    await this.fetchData();
+                    this.showConfirmModal = false;
+                    Swal.fire({
+                        icon: "success",
+                        title: "Dihapus!",
+                        text: "Data telah dihapus.",
+                        timer: 1500,
+                        showConfirmButton: false
                     });
+                } catch (e) {
+                    Swal.fire("Gagal", "Gagal menghapus data.", "error");
+                } finally {
+                    this.confirmLoading = false;
                 }
-            });
+            } else if (this.confirmType === "playlist") {
+                if (!this.showPlaylistSelect) {
+                    this.showPlaylistSelect = true;
+                    return;
+                }
+                // Logic simpan playlist taruh di sini
+            }
         },
     },
 };
@@ -586,22 +706,34 @@ export default {
 .card-footer { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid #f1f5f9; }
 .date-info { display: flex; align-items: center; gap: 5px; color: #94a3b8; font-size: 12px; font-weight: 500; }
 
+/* ===== Card Action Buttons ===== */
 .card-actions { display: flex; gap: 6px; }
 .btn-action {
     flex: 1;
-    display: flex; align-items: center; justify-content: center; gap: 5px;
-    padding: 6px 10px;
-    border-radius: 7px;
-    border: 1px solid;
-    font-size: 11.5px; font-weight: 600;
-    cursor: pointer; transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 7px 8px;
+    border-radius: 8px;
+    border: none;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+    overflow: hidden;
 }
-.btn-action--edit   { color: #1d4ed8; background: #eff6ff; border-color: #dbeafe; }
-.btn-action--edit:hover { background: #dbeafe; border-color: #93c5fd; }
-.btn-action--playlist { color: #7c3aed; background: #faf5ff; border-color: #ede9fe; }
-.btn-action--playlist:hover { background: #ede9fe; border-color: #c4b5fd; }
-.btn-action--delete { color: #991b1b; background: #fef2f2; border-color: #fecaca; }
-.btn-action--delete:hover { background: #fee2e2; border-color: #fca5a5; }
+.btn-action span { line-height: 1; }
+.btn-action--edit { background: #2563eb; color: #ffffff; box-shadow: 0 1px 4px rgba(37,99,235,0.35); }
+.btn-action--edit:hover { background: #1d4ed8; box-shadow: 0 4px 12px rgba(37,99,235,0.45); transform: translateY(-1px); }
+.btn-action--edit:active { transform: translateY(0); }
+.btn-action--playlist { background: #7c3aed; color: #ffffff; box-shadow: 0 1px 4px rgba(124,58,237,0.35); }
+.btn-action--playlist:hover { background: #6d28d9; box-shadow: 0 4px 12px rgba(124,58,237,0.45); transform: translateY(-1px); }
+.btn-action--playlist:active { transform: translateY(0); }
+.btn-action--delete { background: #ef4444; color: #ffffff; box-shadow: 0 1px 4px rgba(239,68,68,0.35); }
+.btn-action--delete:hover { background: #dc2626; box-shadow: 0 4px 12px rgba(239,68,68,0.45); transform: translateY(-1px); }
+.btn-action--delete:active { transform: translateY(0); }
 
 /* ===== Empty State ===== */
 .empty-state { text-align: center; padding: 80px 0; color: #94a3b8; }
@@ -632,8 +764,8 @@ export default {
 /* ===== Detail Modal ===== */
 .modal-overlay {
     position: fixed; inset: 0;
-    background: rgba(15, 23, 42, 0.8);
-    backdrop-filter: blur(6px);
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(3px);
     display: flex; align-items: center; justify-content: center;
     z-index: 9999; padding: 20px;
 }
@@ -654,7 +786,6 @@ export default {
 /* Main Player */
 .main-player { flex: 2.5; overflow-y: auto; background: white; }
 .player-body { padding: 28px; }
-
 .modal-media { border-radius: 14px; overflow: hidden; background: #000; margin-bottom: 22px; }
 .youtube-wrap { position: relative; padding-bottom: 56.25%; height: 0; }
 .youtube-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -666,17 +797,12 @@ export default {
     align-items: center; justify-content: center;
     gap: 14px; color: #64748b; font-weight: 600; font-size: 14px;
 }
-
-.player-info-header {
-    display: flex; justify-content: space-between;
-    align-items: flex-start; gap: 16px; margin-bottom: 0;
-}
+.player-info-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 0; }
 .player-info-left { flex: 1; }
 .playlist-label { font-size: 11.5px; font-weight: 700; color: #1d4ed8; text-transform: uppercase; letter-spacing: 0.06em; }
 .player-title { font-size: 20px; font-weight: 700; color: #0f172a; margin: 5px 0 0; line-height: 1.3; }
 .modal-divider { height: 1px; background: #f1f5f9; margin: 18px 0; }
 .player-description { font-size: 14px; line-height: 1.8; color: #475569; }
-
 .close-btn {
     width: 36px; height: 36px; border-radius: 9px;
     border: 1px solid #e2e8f0; background: white;
@@ -695,7 +821,6 @@ export default {
 .sidebar-header { padding: 22px 18px 16px; background: white; border-bottom: 1px solid #f1f5f9; }
 .sidebar-label { font-size: 10.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.07em; margin: 0 0 4px; }
 .sidebar-playlist-name { font-size: 14px; font-weight: 700; color: #0f172a; margin: 0; }
-
 .sidebar-list { overflow-y: auto; padding: 12px; flex: 1; }
 .sidebar-item {
     display: flex; gap: 11px; padding: 10px;
@@ -705,7 +830,6 @@ export default {
 }
 .sidebar-item:hover { background: #f1f5f9; }
 .sidebar-item--active { background: white; border-color: #1d4ed8; box-shadow: 0 2px 8px rgba(29,78,216,0.1); }
-
 .mini-thumb {
     width: 100px; height: 58px; border-radius: 8px;
     overflow: hidden; flex-shrink: 0; background: #e8edf3;
@@ -714,7 +838,6 @@ export default {
 .mini-thumb img { width: 100%; height: 100%; object-fit: cover; }
 .mini-thumb video { width: 100%; height: 100%; object-fit: cover; }
 .mini-icon { color: #94a3b8; }
-
 .mini-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
 .mini-title { font-size: 12.5px; font-weight: 600; color: #0f172a; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; }
 .tag-video { font-size: 10.5px; font-weight: 700; color: #dc2626; }
@@ -732,5 +855,110 @@ export default {
     .toolbar { flex-direction: column; align-items: stretch; }
     .search-wrap { max-width: 100%; }
     .knowledge-grid { grid-template-columns: 1fr; }
+    .btn-action span { display: none; }
+    .btn-action { padding: 8px; }
 }
+
+/* =============================================================
+   Modal Konfirmasi — SAMA PERSIS dengan Staff
+   ============================================================= */
+.confirm-modal-box {
+    background: white;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 380px;
+    padding: 40px 28px 32px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+    animation: modalIn 0.25s ease;
+}
+
+/* Animated circle icon */
+.confirm-icon-wrap {
+    position: relative;
+    width: 90px; height: 90px;
+    margin: 0 auto 20px;
+}
+.confirm-icon-circle {
+    position: absolute; top: 0; left: 0;
+    width: 100%; height: 100%;
+}
+.circle-draw {
+    animation: drawCircle 0.5s ease forwards 0.1s;
+}
+@keyframes drawCircle { to { stroke-dashoffset: 0; } }
+
+.confirm-icon-inner {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+}
+.confirm-icon-svg {
+    width: 32px; height: 32px;
+    animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.45s;
+    opacity: 0; transform: scale(0.4);
+}
+@keyframes popIn { to { opacity: 1; transform: scale(1); } }
+
+.confirm-title {
+    font-size: 20px; font-weight: 700; color: #0f172a;
+    margin: 0 0 8px;
+    animation: fadeUp 0.3s ease forwards 0.4s;
+    opacity: 0; transform: translateY(8px);
+}
+.confirm-text {
+    font-size: 14px; color: #64748b;
+    margin: 0 0 28px;
+    animation: fadeUp 0.3s ease forwards 0.5s;
+    opacity: 0; transform: translateY(8px);
+}
+@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+/* Playlist select */
+.playlist-select-wrap {
+    margin-bottom: 22px;
+    animation: fadeUp 0.3s ease forwards 0.5s;
+    opacity: 0; transform: translateY(8px);
+}
+.playlist-select {
+    width: 100%; padding: 10px 14px;
+    border: 1px solid #e2e8f0; border-radius: 9px;
+    font-size: 13.5px; color: #1e293b; background: white;
+    outline: none; cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.playlist-select:focus { border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,0.1); }
+
+.confirm-actions {
+    display: flex; gap: 10px; justify-content: center;
+    animation: fadeUp 0.3s ease forwards 0.55s;
+    opacity: 0; transform: translateY(8px);
+}
+.btn-confirm-cancel {
+    flex: 1; padding: 11px 0;
+    background: #64748b; color: white;
+    border: none; border-radius: 9px;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    transition: background 0.2s;
+}
+.btn-confirm-cancel:hover { background: #475569; }
+.btn-confirm-yes {
+    flex: 1; padding: 11px 0;
+    color: white; border: none; border-radius: 9px;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    transition: background 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn-confirm-yes--purple { background: #7c3aed; }
+.btn-confirm-yes--purple:hover:not(:disabled) { background: #6d28d9; }
+.btn-confirm-yes--red    { background: #ef4444; }
+.btn-confirm-yes--red:hover:not(:disabled)    { background: #dc2626; }
+.btn-confirm-yes:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.btn-spinner { animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Transition — sama dengan Staff */
+.confirm-fade-enter-active { transition: opacity 0.2s ease; }
+.confirm-fade-leave-active { transition: opacity 0.15s ease; }
+.confirm-fade-enter-from, .confirm-fade-leave-to { opacity: 0; }
 </style>

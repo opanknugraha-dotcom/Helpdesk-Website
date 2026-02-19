@@ -1,4 +1,5 @@
 <script setup>
+import { ref } from "vue";
 import { useAuthStore } from "@/stores/auth";
 
 const authStore = useAuthStore();
@@ -7,6 +8,9 @@ const { logout } = authStore;
 const handleLogout = async () => {
     await logout();
 };
+
+// Tambahan untuk modal logout
+const showLogoutModal = ref(false);
 </script>
 
 <template>
@@ -71,9 +75,9 @@ const handleLogout = async () => {
                 Knowledge Base
             </RouterLink>
 
-            <!-- Logout -->
+            <!-- Logout - hanya @click yang diubah -->
             <a
-                @click="handleLogout"
+                @click="showLogoutModal = true"
                 class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200 mt-6 cursor-pointer"
             >
                 <i data-feather="log-out" class="w-5 h-5 mr-3"></i>
@@ -81,4 +85,173 @@ const handleLogout = async () => {
             </a>
         </nav>
     </aside>
+
+    <!-- Modal Konfirmasi Logout dengan animasi -->
+    <Teleport to="body">
+        <Transition name="logout-fade">
+            <div
+                v-if="showLogoutModal"
+                class="fixed inset-0 z-50 flex items-center justify-center"
+                style="background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px);"
+                @click.self="showLogoutModal = false"
+            >
+                <div class="logout-modal-box">
+                    <!-- Icon animasi lingkaran + icon log-out -->
+                    <div class="logout-icon-wrap">
+                        <svg class="logout-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="50" cy="50" r="46" stroke="#ef4444" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                        </svg>
+                        <div class="logout-icon-inner">
+                            <svg class="logout-icon-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                                <polyline points="16 17 21 12 16 7"></polyline>
+                                <line x1="21" y1="12" x2="9" y2="12"></line>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <h2 class="logout-title">Yakin mau keluar?</h2>
+                    <p class="logout-text">Kamu akan keluar dari sesi ini.</p>
+
+                    <div class="logout-actions">
+                        <button
+                            @click="showLogoutModal = false"
+                            class="btn-logout-cancel"
+                        >
+                            Tidak
+                        </button>
+                        <button
+                            @click="handleLogout"
+                            class="btn-logout-confirm"
+                        >
+                            Ya, Keluar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </Transition>
+    </Teleport>
 </template>
+
+<style scoped>
+.logout-modal-box {
+    background: white;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 360px;
+    padding: 40px 28px 32px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+    animation: modalIn 0.25s ease;
+}
+
+@keyframes modalIn {
+    from { opacity: 0; transform: translateY(-12px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.logout-icon-wrap {
+    position: relative;
+    width: 90px;
+    height: 90px;
+    margin: 0 auto 20px;
+}
+
+.logout-icon-circle {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+}
+
+.circle-draw {
+    animation: drawCircle 0.5s ease forwards 0.1s;
+}
+
+@keyframes drawCircle {
+    to { stroke-dashoffset: 0; }
+}
+
+.logout-icon-inner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.logout-icon-svg {
+    width: 32px;
+    height: 32px;
+    animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.45s;
+    opacity: 0;
+    transform: scale(0.4);
+}
+
+@keyframes popIn {
+    to { opacity: 1; transform: scale(1); }
+}
+
+.logout-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 8px;
+    animation: fadeUp 0.3s ease forwards 0.4s;
+    opacity: 0;
+    transform: translateY(8px);
+}
+
+.logout-text {
+    font-size: 14px;
+    color: #64748b;
+    margin: 0 0 28px;
+    animation: fadeUp 0.3s ease forwards 0.5s;
+    opacity: 0;
+    transform: translateY(8px);
+}
+
+@keyframes fadeUp {
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.logout-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    animation: fadeUp 0.3s ease forwards 0.55s;
+    opacity: 0;
+    transform: translateY(8px);
+}
+
+.btn-logout-cancel {
+    flex: 1;
+    padding: 11px 0;
+    background: #64748b;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.btn-logout-cancel:hover { background: #475569; }
+
+.btn-logout-confirm {
+    flex: 1;
+    padding: 11px 0;
+    background: #ef4444;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.btn-logout-confirm:hover { background: #dc2626; }
+
+.logout-fade-enter-active { transition: opacity 0.2s ease; }
+.logout-fade-leave-active { transition: opacity 0.15s ease; }
+.logout-fade-enter-from, .logout-fade-leave-to { opacity: 0; }
+</style>

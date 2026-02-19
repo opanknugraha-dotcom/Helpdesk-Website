@@ -9,18 +9,25 @@ const userStore = useUserStore();
 const { users, loading, error, success } = storeToRefs(userStore);
 const { fetchUsers, deleteUser } = userStore;
 
-const searchQuery = ref("");
-const showAddModal = ref(false);
-const showEditModal = ref(false);
-const showDeleteModal = ref(false);
-const selectedUser = ref(null);
-const visiblePasswords = ref({});
-const showNewPassword = ref(false);
-const showEditPassword = ref(false);
+const searchQuery         = ref("");
+const showAddModal        = ref(false);
+const showEditModal       = ref(false);
+const showDeleteModal     = ref(false);
+const selectedUser        = ref(null);
+const visiblePasswords    = ref({});
+const showNewPassword     = ref(false);
+const showEditPassword    = ref(false);
 
 // Pagination
 const currentPage = ref(1);
-const perPage = ref(10);
+const perPage     = ref(10);
+
+// Modal konfirmasi
+const showConfirmAddModal    = ref(false);   // ← BARU: konfirmasi Tambah User
+const showConfirmEditModal   = ref(false);
+const showConfirmDeleteModal = ref(false);
+const confirmDeleteTarget    = ref(null);
+const deleteLoading          = ref(false);
 
 const newUser = ref({
     name: "",
@@ -60,7 +67,7 @@ const filteredUsers = computed(() => {
 
 const paginatedUsers = computed(() => {
     const start = (currentPage.value - 1) * perPage.value;
-    const end = start + perPage.value;
+    const end   = start + perPage.value;
     return filteredUsers.value.slice(start, end);
 });
 
@@ -74,26 +81,32 @@ const handleSearch = async () => {
 };
 
 const openAddModal = () => {
-    newUser.value = { name: "", email: "", phone_number: "", password: "" };
+    newUser.value       = { name: "", email: "", phone_number: "", password: "" };
     showNewPassword.value = false;
-    showAddModal.value = true;
+    showAddModal.value    = true;
 };
 
 const openEditModal = (user) => {
     editUser.value = { id: user.id, name: user.name, email: user.email, phone_number: user.phone_number, password: "" };
     showEditPassword.value = false;
-    showEditModal.value = true;
+    showEditModal.value    = true;
 };
 
-const openDeleteModal = (user) => {
-    selectedUser.value = user;
-    showDeleteModal.value = true;
+// ── Konfirmasi Tambah ──
+// Dipanggil saat submit form tambah
+const handleAddUser = () => {
+    showAddModal.value       = false;
+    showConfirmAddModal.value = true;
 };
-
-const handleAddUser = async () => {
+const cancelConfirmAdd = () => {
+    showConfirmAddModal.value = false;
+    showAddModal.value        = true;   // kembalikan form
+};
+// Lanjutkan simpan ke backend (tidak diubah)
+const proceedAddSave = async () => {
+    showConfirmAddModal.value = false;
     try {
         await userStore.createUser(newUser.value);
-        showAddModal.value = false;
         await fetchUsers();
         Swal.fire({
             icon: "success",
@@ -108,7 +121,17 @@ const handleAddUser = async () => {
     }
 };
 
-const handleEditUser = async () => {
+// ── Konfirmasi Edit ──
+// Dipanggil saat klik "Simpan Perubahan" di form edit
+const handleEditUser = () => {
+    showConfirmEditModal.value = true;
+};
+const cancelConfirmEdit = () => {
+    showConfirmEditModal.value = false;
+};
+// Lanjutkan simpan ke backend
+const proceedEditSave = async () => {
+    showConfirmEditModal.value = false;
     try {
         await userStore.updateUser(editUser.value.id, editUser.value);
         showEditModal.value = false;
@@ -126,10 +149,21 @@ const handleEditUser = async () => {
     }
 };
 
-const handleDeleteUser = async () => {
+// ── Konfirmasi Hapus ──
+const confirmDelete = (user) => {
+    confirmDeleteTarget.value    = user;
+    showConfirmDeleteModal.value = true;
+};
+const cancelConfirmDelete = () => {
+    showConfirmDeleteModal.value = false;
+    confirmDeleteTarget.value    = null;
+};
+const doDelete = async () => {
+    deleteLoading.value = true;
     try {
-        await deleteUser(selectedUser.value.id);
-        showDeleteModal.value = false;
+        await deleteUser(confirmDeleteTarget.value.id);
+        showConfirmDeleteModal.value = false;
+        confirmDeleteTarget.value    = null;
         await fetchUsers();
         Swal.fire({
             icon: "success",
@@ -140,35 +174,9 @@ const handleDeleteUser = async () => {
         });
     } catch (err) {
         Swal.fire({ icon: "error", title: "Gagal!", text: "Gagal menghapus data." });
+    } finally {
+        deleteLoading.value = false;
     }
-};
-
-const confirmDelete = (user) => {
-    Swal.fire({
-        title: "Hapus data?",
-        text: `User "${user.name}" tidak bisa dikembalikan!`,
-        icon: "warning",
-        showCancelButton: true,
-        confirmButtonColor: "#e74c3c",
-        cancelButtonText: "Batal",
-        confirmButtonText: "Ya, Hapus!",
-    }).then(async (result) => {
-        if (result.isConfirmed) {
-            try {
-                await deleteUser(user.id);
-                await fetchUsers();
-                Swal.fire({
-                    icon: "success",
-                    title: "Terhapus!",
-                    text: "User berhasil dihapus.",
-                    timer: 1500,
-                    showConfirmButton: false,
-                });
-            } catch (err) {
-                Swal.fire({ icon: "error", title: "Gagal!", text: "Gagal menghapus data." });
-            }
-        }
-    });
 };
 
 const togglePasswordVisibility = (userId) => {
@@ -177,17 +185,17 @@ const togglePasswordVisibility = (userId) => {
 
 const formatDate = (date) => {
     if (!date) return "-";
-    const d = new Date(date);
-    const day = String(d.getDate()).padStart(2, "0");
-    const month = String(d.getMonth() + 1).padStart(2, "0");
-    const year = d.getFullYear();
-    const hours = String(d.getHours()).padStart(2, "0");
+    const d       = new Date(date);
+    const day     = String(d.getDate()).padStart(2, "0");
+    const month   = String(d.getMonth() + 1).padStart(2, "0");
+    const year    = d.getFullYear();
+    const hours   = String(d.getHours()).padStart(2, "0");
     const minutes = String(d.getMinutes()).padStart(2, "0");
     return `${day}-${month}-${year}, ${hours}:${minutes}`;
 };
 
 watch(searchQuery, () => { currentPage.value = 1; handleSearch(); });
-watch(perPage, () => { currentPage.value = 1; });
+watch(perPage,     () => { currentPage.value = 1; });
 </script>
 
 <template>
@@ -351,7 +359,9 @@ watch(perPage, () => { currentPage.value = 1; });
             </div>
         </div>
 
-        <!-- ===================== MODAL: Tambah User ===================== -->
+        <!-- =============================================
+             MODAL: Tambah User
+             ============================================= -->
         <Teleport to="body">
             <div v-if="showAddModal" class="modal-overlay" @click.self="showAddModal = false">
                 <div class="modal-box">
@@ -377,9 +387,7 @@ watch(perPage, () => { currentPage.value = 1; });
                             </svg>
                         </button>
                     </div>
-
                     <div class="modal-divider"></div>
-
                     <form @submit.prevent="handleAddUser" class="modal-body" autocomplete="off">
                         <div class="field-group">
                             <label class="field-label">Username <span class="required">*</span></label>
@@ -409,9 +417,7 @@ watch(perPage, () => { currentPage.value = 1; });
                                 </button>
                             </div>
                         </div>
-
                         <div class="modal-divider"></div>
-
                         <div class="modal-footer">
                             <button type="button" @click="showAddModal = false" class="btn-cancel">Batal</button>
                             <button type="submit" :disabled="loading" class="btn-submit">
@@ -426,7 +432,9 @@ watch(perPage, () => { currentPage.value = 1; });
             </div>
         </Teleport>
 
-        <!-- ===================== MODAL: Edit User ===================== -->
+        <!-- =============================================
+             MODAL: Edit User
+             ============================================= -->
         <Teleport to="body">
             <div v-if="showEditModal" class="modal-overlay" @click.self="showEditModal = false">
                 <div class="modal-box">
@@ -450,9 +458,7 @@ watch(perPage, () => { currentPage.value = 1; });
                             </svg>
                         </button>
                     </div>
-
                     <div class="modal-divider"></div>
-
                     <form @submit.prevent="handleEditUser" class="modal-body" autocomplete="off">
                         <div class="field-group">
                             <label class="field-label">Username <span class="required">*</span></label>
@@ -483,9 +489,7 @@ watch(perPage, () => { currentPage.value = 1; });
                             </div>
                             <p class="field-hint">Kosongkan jika tidak ingin mengubah password</p>
                         </div>
-
                         <div class="modal-divider"></div>
-
                         <div class="modal-footer">
                             <button type="button" @click="showEditModal = false" class="btn-cancel">Batal</button>
                             <button type="submit" :disabled="loading" class="btn-submit btn-submit--yellow">
@@ -500,6 +504,105 @@ watch(perPage, () => { currentPage.value = 1; });
             </div>
         </Teleport>
 
+        <!-- =============================================
+             MODAL: Konfirmasi Tambah User (BARU)
+             ============================================= -->
+        <Teleport to="body">
+            <Transition name="confirm-fade">
+                <div v-if="showConfirmAddModal" class="modal-overlay" @click.self="cancelConfirmAdd">
+                    <div class="confirm-modal-box">
+                        <div class="confirm-icon-wrap">
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="50" cy="50" r="46" stroke="#1d4ed8" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            </svg>
+                            <div class="confirm-icon-inner">
+                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                                    <circle cx="9" cy="7" r="4"/>
+                                    <line x1="19" y1="8" x2="19" y2="14"/>
+                                    <line x1="22" y1="11" x2="16" y2="11"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h2 class="confirm-title">Tambah user baru?</h2>
+                        <p class="confirm-text">Data <strong>{{ newUser.name }}</strong> akan ditambahkan ke sistem.</p>
+                        <div class="confirm-actions">
+                            <button @click="cancelConfirmAdd" class="btn-confirm-cancel">Tidak</button>
+                            <button @click="proceedAddSave" class="btn-confirm-yes btn-confirm-yes--blue" :disabled="loading">
+                                <svg v-if="loading" class="btn-spinner" width="14" height="14" viewBox="0 0 24 24" fill="none">
+                                    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                                {{ loading ? "Memproses..." : "Ya, Tambah!" }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </Transition>
+        </Teleport>
+
+        <!-- =============================================
+             MODAL: Konfirmasi Simpan Edit
+             ============================================= -->
+        <Teleport to="body">
+            <Transition name="confirm-fade">
+                <div v-if="showConfirmEditModal" class="modal-overlay" @click.self="cancelConfirmEdit">
+                    <div class="confirm-modal-box">
+                        <div class="confirm-icon-wrap">
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="50" cy="50" r="46" stroke="#d97706" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            </svg>
+                            <div class="confirm-icon-inner">
+                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h2 class="confirm-title">Simpan perubahan?</h2>
+                        <p class="confirm-text">Data <strong>{{ editUser.name }}</strong> akan diperbarui.</p>
+                        <div class="confirm-actions">
+                            <button @click="cancelConfirmEdit" class="btn-confirm-cancel">Tidak</button>
+                            <button @click="proceedEditSave" class="btn-confirm-yes btn-confirm-yes--yellow">Ya, Simpan!</button>
+                        </div>
+                    </div>
+                </div>
+            </Transition>
+        </Teleport>
+
+        <!-- =============================================
+             MODAL: Konfirmasi Hapus
+             ============================================= -->
+        <Teleport to="body">
+            <Transition name="confirm-fade">
+                <div v-if="showConfirmDeleteModal" class="modal-overlay" @click.self="cancelConfirmDelete">
+                    <div class="confirm-modal-box">
+                        <div class="confirm-icon-wrap">
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="50" cy="50" r="46" stroke="#ef4444" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            </svg>
+                            <div class="confirm-icon-inner">
+                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="3 6 5 6 21 6"/>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h2 class="confirm-title">Hapus data user?</h2>
+                        <p class="confirm-text">User <strong>{{ confirmDeleteTarget?.name }}</strong> tidak bisa dikembalikan!</p>
+                        <div class="confirm-actions">
+                            <button @click="cancelConfirmDelete" class="btn-confirm-cancel">Tidak</button>
+                            <button @click="doDelete" class="btn-confirm-yes btn-confirm-yes--red" :disabled="deleteLoading">
+                                <svg v-if="deleteLoading" class="btn-spinner" width="14" height="14" viewBox="0 0 24 24" fill="none">
+                                    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                                {{ deleteLoading ? "Menghapus..." : "Ya, Hapus!" }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </Transition>
+        </Teleport>
+
     </div>
 </template>
 
@@ -512,374 +615,184 @@ watch(perPage, () => { currentPage.value = 1; });
 }
 
 /* ===== Page Header ===== */
-.page-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 28px;
-}
-.page-header-left {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-}
-.page-icon {
-    width: 46px;
-    height: 46px;
-    background: #1d4ed8;
-    color: white;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
-}
-.page-title {
-    font-size: 22px;
-    font-weight: 700;
-    color: #0f172a;
-    margin: 0;
-    line-height: 1.2;
-}
-.page-subtitle {
-    font-size: 13px;
-    color: #64748b;
-    margin: 3px 0 0;
-}
+.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+.page-header-left { display: flex; align-items: center; gap: 14px; }
+.page-icon { width: 46px; height: 46px; background: #1d4ed8; color: white; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25); }
+.page-title { font-size: 22px; font-weight: 700; color: #0f172a; margin: 0; line-height: 1.2; }
+.page-subtitle { font-size: 13px; color: #64748b; margin: 3px 0 0; }
 
 /* ===== Toolbar ===== */
-.toolbar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 20px;
-}
-.search-wrap {
-    position: relative;
-    flex: 1;
-    max-width: 420px;
-}
-.search-icon {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #94a3b8;
-    pointer-events: none;
-}
-.search-input {
-    width: 100%;
-    padding: 10px 14px 10px 38px;
-    border: 1px solid #e2e8f0;
-    border-radius: 9px;
-    font-size: 13.5px;
-    color: #1e293b;
-    background: white;
-    outline: none;
-    transition: border-color 0.2s, box-shadow 0.2s;
-    box-sizing: border-box;
-}
-.search-input:focus {
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-}
-.btn-add {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding: 10px 18px;
-    background: #1d4ed8;
-    color: white;
-    border: none;
-    border-radius: 9px;
-    font-size: 13.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.2s, box-shadow 0.2s;
-    white-space: nowrap;
-    box-shadow: 0 2px 8px rgba(29, 78, 216, 0.2);
-}
+.toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.search-wrap { position: relative; flex: 1; max-width: 420px; }
+.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none; }
+.search-input { width: 100%; padding: 10px 14px 10px 38px; border: 1px solid #e2e8f0; border-radius: 9px; font-size: 13.5px; color: #1e293b; background: white; outline: none; transition: border-color 0.2s, box-shadow 0.2s; box-sizing: border-box; }
+.search-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+.btn-add { display: flex; align-items: center; gap: 7px; padding: 10px 18px; background: #1d4ed8; color: white; border: none; border-radius: 9px; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background 0.2s, box-shadow 0.2s; white-space: nowrap; box-shadow: 0 2px 8px rgba(29, 78, 216, 0.2); }
 .btn-add:hover { background: #1e40af; box-shadow: 0 4px 14px rgba(29, 78, 216, 0.3); }
 
 /* ===== Loading ===== */
-.loading-state {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 80px 0;
-    color: #64748b;
-    gap: 14px;
-}
-.spinner {
-    width: 38px;
-    height: 38px;
-    border: 3px solid #e2e8f0;
-    border-top-color: #1d4ed8;
-    border-radius: 50%;
-    animation: spin 0.8s linear infinite;
-}
+.loading-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 0; color: #64748b; gap: 14px; }
+.spinner { width: 38px; height: 38px; border: 3px solid #e2e8f0; border-top-color: #1d4ed8; border-radius: 50%; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ===== Table Card ===== */
-.table-card {
-    background: white;
-    border-radius: 14px;
-    border: 1px solid #e8edf3;
-    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
-    overflow: hidden;
-}
+.table-card { background: white; border-radius: 14px; border: 1px solid #e8edf3; box-shadow: 0 1px 4px rgba(0,0,0,0.05); overflow: hidden; }
 .table-wrap { overflow-x: auto; }
-.data-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13.5px;
-}
-.data-table thead tr {
-    background: #f8fafc;
-    border-bottom: 1px solid #e8edf3;
-}
-.data-table th {
-    padding: 13px 18px;
-    text-align: left;
-    font-size: 11.5px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: #64748b;
-    white-space: nowrap;
-}
+.data-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.data-table thead tr { background: #f8fafc; border-bottom: 1px solid #e8edf3; }
+.data-table th { padding: 13px 18px; text-align: left; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; white-space: nowrap; }
 .table-row { border-bottom: 1px solid #f1f5f9; transition: background 0.15s; }
 .table-row:last-child { border-bottom: none; }
 .table-row:hover { background: #f8fafc; }
 .data-table td { padding: 14px 18px; vertical-align: middle; }
-
 .cell-no { color: #94a3b8; font-weight: 600; font-size: 13px; }
 .cell-text { color: #475569; }
-
 .user-cell { display: flex; align-items: center; gap: 11px; }
-.avatar {
-    width: 36px;
-    height: 36px;
-    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-    color: white;
-    font-weight: 700;
-    font-size: 14px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
+.avatar { width: 36px; height: 36px; background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; font-weight: 700; font-size: 14px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .user-info { display: flex; flex-direction: column; gap: 1px; }
 .user-name { font-weight: 600; color: #0f172a; font-size: 13.5px; }
 .user-role { font-size: 11.5px; color: #94a3b8; }
-
 .password-cell { display: flex; align-items: center; gap: 8px; }
 .password-text { font-family: monospace; font-size: 14px; color: #475569; letter-spacing: 0.05em; }
-.eye-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: #94a3b8;
-    display: flex;
-    align-items: center;
-    padding: 3px;
-    border-radius: 4px;
-    transition: color 0.15s;
-}
+.eye-btn { background: none; border: none; cursor: pointer; color: #94a3b8; display: flex; align-items: center; padding: 3px; border-radius: 4px; transition: color 0.15s; }
 .eye-btn:hover { color: #475569; }
-
 .action-cell { display: flex; flex-direction: column; gap: 8px; }
 .action-buttons { display: flex; gap: 6px; }
-.btn-edit {
-    display: flex; align-items: center; gap: 5px;
-    padding: 5px 10px;
-    background: #fef9c3; color: #854d0e;
-    border: 1px solid #fde68a;
-    border-radius: 6px;
-    font-size: 12px; font-weight: 600;
-    cursor: pointer; transition: all 0.15s;
-}
+.btn-edit { display: flex; align-items: center; gap: 5px; padding: 5px 10px; background: #fef9c3; color: #854d0e; border: 1px solid #fde68a; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
 .btn-edit:hover { background: #fde047; border-color: #facc15; }
-.btn-delete {
-    display: flex; align-items: center; gap: 5px;
-    padding: 5px 10px;
-    background: #fef2f2; color: #991b1b;
-    border: 1px solid #fecaca;
-    border-radius: 6px;
-    font-size: 12px; font-weight: 600;
-    cursor: pointer; transition: all 0.15s;
-}
+.btn-delete { display: flex; align-items: center; gap: 5px; padding: 5px 10px; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
 .btn-delete:hover { background: #fee2e2; border-color: #fca5a5; }
 .meta-text { font-size: 11px; color: #94a3b8; line-height: 1.5; }
 .meta-text strong { color: #64748b; }
-
-.empty-state {
-    padding: 60px 20px;
-    text-align: center;
-    color: #94a3b8;
-    font-size: 14px;
-}
+.empty-state { padding: 60px 20px; text-align: center; color: #94a3b8; font-size: 14px; }
 .empty-icon { margin: 0 auto 12px; display: block; opacity: 0.35; }
 
 /* ===== Pagination ===== */
-.pagination-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 20px;
-    border-top: 1px solid #f1f5f9;
-    flex-wrap: wrap;
-    gap: 12px;
-}
+.pagination-bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: 1px solid #f1f5f9; flex-wrap: wrap; gap: 12px; }
 .per-page-wrap { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
-.per-page-select {
-    padding: 5px 8px;
-    border: 1px solid #e2e8f0;
-    border-radius: 7px;
-    font-size: 13px;
-    outline: none;
-    color: #1e293b;
-    background: white;
-}
+.per-page-select { padding: 5px 8px; border: 1px solid #e2e8f0; border-radius: 7px; font-size: 13px; outline: none; color: #1e293b; background: white; }
 .page-nav { display: flex; align-items: center; gap: 10px; }
 .page-info { font-size: 13px; color: #64748b; }
 .page-info strong { color: #1e293b; }
-.page-btn {
-    width: 32px; height: 32px;
-    display: flex; align-items: center; justify-content: center;
-    border: 1px solid #e2e8f0;
-    border-radius: 7px;
-    background: white;
-    cursor: pointer;
-    color: #475569;
-    transition: all 0.15s;
-}
+.page-btn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: 1px solid #e2e8f0; border-radius: 7px; background: white; cursor: pointer; color: #475569; transition: all 0.15s; }
 .page-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; }
 .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
-/* ===== MODAL BASE ===== */
-.modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.55);
-    backdrop-filter: blur(3px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 9999;
-    padding: 20px;
-}
-.modal-box {
-    background: white;
-    border-radius: 16px;
-    width: 100%;
-    max-width: 480px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
-    overflow: hidden;
-    animation: modalIn 0.2s ease;
-}
-@keyframes modalIn {
-    from { opacity: 0; transform: translateY(-12px) scale(0.97); }
-    to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-.modal-header {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    padding: 24px 24px 0;
-    gap: 12px;
-}
+/* ===== Modal Base ===== */
+.modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
+.modal-box { background: white; border-radius: 16px; width: 100%; max-width: 480px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18); overflow: hidden; animation: modalIn 0.2s ease; }
+@keyframes modalIn { from { opacity: 0; transform: translateY(-12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.modal-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 24px 24px 0; gap: 12px; }
 .modal-header-left { display: flex; align-items: center; gap: 13px; }
-.modal-icon {
-    width: 42px; height: 42px;
-    border-radius: 11px;
-    display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0;
-}
+.modal-icon { width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .modal-icon--blue { background: #dbeafe; color: #1d4ed8; }
 .modal-icon--yellow { background: #fef9c3; color: #92400e; }
 .modal-title { font-size: 17px; font-weight: 700; color: #0f172a; margin: 0; }
 .modal-subtitle { font-size: 12.5px; color: #64748b; margin: 2px 0 0; }
-.modal-close {
-    background: none; border: none; cursor: pointer;
-    color: #94a3b8; padding: 4px; border-radius: 6px;
-    display: flex; align-items: center; justify-content: center;
-    transition: color 0.15s, background 0.15s;
-    flex-shrink: 0; margin-top: 2px;
-}
+.modal-close { background: none; border: none; cursor: pointer; color: #94a3b8; padding: 4px; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: color 0.15s, background 0.15s; flex-shrink: 0; margin-top: 2px; }
 .modal-close:hover { color: #475569; background: #f1f5f9; }
-
 .modal-divider { height: 1px; background: #f1f5f9; margin: 20px 0 0; }
-
 .modal-body { padding: 20px 24px 0; display: flex; flex-direction: column; gap: 16px; }
-
 .field-group { display: flex; flex-direction: column; gap: 5px; }
 .field-label { font-size: 13px; font-weight: 600; color: #374151; }
 .required { color: #ef4444; }
 .optional { font-weight: 400; color: #94a3b8; font-size: 12px; }
-.field-input {
-    width: 100%;
-    padding: 10px 13px;
-    border: 1px solid #e2e8f0;
-    border-radius: 9px;
-    font-size: 13.5px;
-    color: #1e293b;
-    outline: none;
-    background: white;
-    transition: border-color 0.2s, box-shadow 0.2s;
-    box-sizing: border-box;
-}
+.field-input { width: 100%; padding: 10px 13px; border: 1px solid #e2e8f0; border-radius: 9px; font-size: 13.5px; color: #1e293b; outline: none; background: white; transition: border-color 0.2s, box-shadow 0.2s; box-sizing: border-box; }
 .field-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
 .field-input--pass { padding-right: 42px; }
 .input-password-wrap { position: relative; }
-.toggle-pass {
-    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
-    background: none; border: none; cursor: pointer;
-    color: #94a3b8; display: flex; align-items: center;
-    transition: color 0.15s; padding: 2px;
-}
+.toggle-pass { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #94a3b8; display: flex; align-items: center; transition: color 0.15s; padding: 2px; }
 .toggle-pass:hover { color: #475569; }
 .field-hint { font-size: 11.5px; color: #94a3b8; margin: 3px 0 0; }
-
-.modal-footer {
-    display: flex;
-    gap: 10px;
-    padding: 20px 24px 24px;
-    justify-content: flex-end;
-}
-.btn-cancel {
-    padding: 10px 20px;
-    border: 1px solid #e2e8f0;
-    border-radius: 9px;
-    background: white;
-    color: #475569;
-    font-size: 13.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s;
-}
+.modal-footer { display: flex; gap: 10px; padding: 20px 24px 24px; justify-content: flex-end; }
+.btn-cancel { padding: 10px 20px; border: 1px solid #e2e8f0; border-radius: 9px; background: white; color: #475569; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
 .btn-cancel:hover { background: #f8fafc; border-color: #cbd5e1; }
-.btn-submit {
-    padding: 10px 22px;
-    background: #1d4ed8;
-    color: white;
-    border: none;
-    border-radius: 9px;
-    font-size: 13.5px;
-    font-weight: 600;
-    cursor: pointer;
-    display: flex; align-items: center; gap: 7px;
-    transition: background 0.2s;
-}
+.btn-submit { padding: 10px 22px; background: #1d4ed8; color: white; border: none; border-radius: 9px; font-size: 13.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 7px; transition: background 0.2s; }
 .btn-submit:hover:not(:disabled) { background: #1e40af; }
 .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
 .btn-submit--yellow { background: #d97706; }
 .btn-submit--yellow:hover:not(:disabled) { background: #b45309; }
-.btn-spinner {
-    animation: spin 0.8s linear infinite;
+.btn-spinner { animation: spin 0.8s linear infinite; }
+
+/* ===== Modal Konfirmasi (Tambah / Edit / Hapus) ===== */
+.confirm-modal-box {
+    background: white;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 380px;
+    padding: 40px 28px 32px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+    animation: modalIn 0.25s ease;
 }
+
+.confirm-icon-wrap {
+    position: relative;
+    width: 90px; height: 90px;
+    margin: 0 auto 20px;
+}
+.confirm-icon-circle {
+    position: absolute; top: 0; left: 0;
+    width: 100%; height: 100%;
+}
+.circle-draw {
+    animation: drawCircle 0.5s ease forwards 0.1s;
+}
+@keyframes drawCircle { to { stroke-dashoffset: 0; } }
+
+.confirm-icon-inner {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+}
+.confirm-icon-svg {
+    width: 32px; height: 32px;
+    animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.45s;
+    opacity: 0; transform: scale(0.4);
+}
+@keyframes popIn { to { opacity: 1; transform: scale(1); } }
+
+.confirm-title {
+    font-size: 20px; font-weight: 700; color: #0f172a;
+    margin: 0 0 8px;
+    animation: fadeUp 0.3s ease forwards 0.4s;
+    opacity: 0; transform: translateY(8px);
+}
+.confirm-text {
+    font-size: 14px; color: #64748b;
+    margin: 0 0 28px;
+    animation: fadeUp 0.3s ease forwards 0.5s;
+    opacity: 0; transform: translateY(8px);
+}
+@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+.confirm-actions {
+    display: flex; gap: 10px; justify-content: center;
+    animation: fadeUp 0.3s ease forwards 0.55s;
+    opacity: 0; transform: translateY(8px);
+}
+.btn-confirm-cancel {
+    flex: 1; padding: 11px 0;
+    background: #64748b; color: white;
+    border: none; border-radius: 9px;
+    font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s;
+}
+.btn-confirm-cancel:hover { background: #475569; }
+.btn-confirm-yes {
+    flex: 1; padding: 11px 0;
+    color: white; border: none; border-radius: 9px;
+    font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.btn-confirm-yes--blue   { background: #1d4ed8; }
+.btn-confirm-yes--blue:hover:not(:disabled)   { background: #1e40af; }
+.btn-confirm-yes--yellow { background: #d97706; }
+.btn-confirm-yes--yellow:hover { background: #b45309; }
+.btn-confirm-yes--red    { background: #ef4444; }
+.btn-confirm-yes--red:hover:not(:disabled)    { background: #dc2626; }
+.btn-confirm-yes:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* ===== Transition ===== */
+.confirm-fade-enter-active { transition: opacity 0.2s ease; }
+.confirm-fade-leave-active { transition: opacity 0.15s ease; }
+.confirm-fade-enter-from, .confirm-fade-leave-to { opacity: 0; }
 </style>
