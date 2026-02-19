@@ -378,13 +378,26 @@ const timeLabel = (f) =>
     justify-content: space-between;
     align-items: center;
     cursor: pointer;
-    transition: filter 0.15s, transform 0.15s;
+    transition: filter 0.15s, transform 0.15s, box-shadow 0.15s;
 }
-.db-scard:hover { filter: brightness(1.08); transform: translateY(-1px); }
-.db-scard--pending    { background: #3182F6; }
-.db-scard--on_progress{ background: #F69402; }
-.db-scard--rejected   { background: #F12E35; }
-.db-scard--resolved   { background: #00B67A; }
+.db-scard:hover {
+    filter: brightness(1.08);
+    transform: translateY(-2px);
+}
+
+/* ===== OPSI 2: Vertikal atas gelap → bawah terang (elegan) ===== */
+.db-scard--pending {
+    background: linear-gradient(180deg, #1d4ed8 0%, #60a5fa 100%);
+}
+.db-scard--on_progress {
+    background: linear-gradient(180deg, #b45309 0%, #fcd34d 100%);
+}
+.db-scard--rejected {
+    background: linear-gradient(180deg, #991b1b 0%, #fca5a5 100%);
+}
+.db-scard--resolved {
+    background: linear-gradient(180deg, #065f46 0%, #6ee7b7 100%);
+}
 
 .db-scard__label {
     font-size: 10px; font-weight: 800;

@@ -16,7 +16,6 @@ const { fetchProfile, updateProfile } = profileStore
 const showEditModal = ref(false)
 const showChangePasswordModal = ref(false)
 
-// Fitur Show/Hide Password
 const showPassword = ref(false)
 const showPasswordConfirm = ref(false)
 const showRealPassword = ref(false)
@@ -36,7 +35,6 @@ const passwordForm = ref({
 const avatarPreview = ref(null)
 const removeAvatar = ref(false)
 
-// Computed untuk cek apakah user punya avatar asli (bukan default/inisial)
 const hasRealAvatar = computed(() => {
     return profile.value?.avatar_url && !profile.value.avatar_url.includes('ui-avatars.com')
 })
@@ -70,10 +68,7 @@ const closeEditModal = () => {
 }
 
 const openChangePasswordModal = () => {
-    passwordForm.value = {
-        password: '',
-        password_confirmation: '',
-    }
+    passwordForm.value = { password: '', password_confirmation: '' }
     showChangePasswordModal.value = true
     showPassword.value = false
     showPasswordConfirm.value = false
@@ -91,9 +86,7 @@ const handleAvatarChange = (event) => {
         editForm.value.avatar = file
         removeAvatar.value = false
         const reader = new FileReader()
-        reader.onload = (e) => {
-            avatarPreview.value = e.target.result
-        }
+        reader.onload = (e) => { avatarPreview.value = e.target.result }
         reader.readAsDataURL(file)
     }
 }
@@ -125,20 +118,15 @@ const handleUpdateProfile = async () => {
                 phone_number: editForm.value.phone_number,
                 avatar: editForm.value.avatar
             }
-
-            if (removeAvatar.value) {
-                payload.remove_avatar = '1'
-            }
+            if (removeAvatar.value) payload.remove_avatar = '1'
 
             await updateProfile(payload)
-
             await Swal.fire({
                 title: 'Berhasil!',
                 text: 'Profil dan Avatar Anda telah diperbarui.',
                 icon: 'success',
                 confirmButtonColor: '#3B82F6',
             })
-
             closeEditModal()
             await fetchProfile()
             feather.replace()
@@ -175,14 +163,12 @@ const handleChangePassword = async () => {
                 password_confirmation: passwordForm.value.password_confirmation
             }
             await updateProfile(payload)
-
             await Swal.fire({
                 title: 'Sukses!',
                 text: 'Password berhasil diperbarui.',
                 icon: 'success',
                 confirmButtonColor: '#3B82F6',
             })
-
             showChangePasswordModal.value = false
             await fetchProfile()
         } catch (e) {
@@ -210,52 +196,50 @@ onMounted(async () => {
 <template>
     <div class="pf-page">
 
-        <!-- Back Button -->
         <button @click="goBack" class="pf-back-btn">
             <i data-feather="arrow-left" class="pf-back-btn__icon"></i>
             Kembali ke Dashboard
         </button>
 
-        <!-- HERO CARD -->
-       <div class="pf-hero-card">
-    <div class="pf-hero-banner">
-        <div class="pf-hero-circle pf-hero-circle--1"></div>
-        <div class="pf-hero-circle pf-hero-circle--2"></div>
-        <div class="pf-hero-circle pf-hero-circle--3"></div>
-    </div>
-
-    <div class="pf-hero-body">
-        <div class="pf-hero-identity">
-            <div class="pf-avatar-wrap">
-                <img :src="currentAvatar" :alt="profile?.name" class="pf-avatar" />
-                <div class="pf-avatar-ring"></div>
+        <div class="pf-hero-card">
+            <div class="pf-hero-banner">
+                <div class="pf-hero-circle pf-hero-circle--1"></div>
+                <div class="pf-hero-circle pf-hero-circle--2"></div>
+                <div class="pf-hero-circle pf-hero-circle--3"></div>
             </div>
-            <div class="pf-hero-info">
-                <h1 class="pf-hero-name">{{ profile?.name }}</h1>
-                <p class="pf-hero-email">{{ profile?.email }}</p>
-                <span class="pf-role-badge" :class="profile?.role === 'admin' ? 'pf-role-badge--admin' : 'pf-role-badge--user'">
-                    <i :data-feather="profile?.role === 'admin' ? 'shield' : 'user'" style="width:12px;height:12px;margin-right:4px;"></i>
-                    {{ profile?.role === 'admin' ? 'Administrator' : 'Pengguna' }}
-                </span>
+
+            <div class="pf-hero-body">
+                <div class="pf-hero-identity">
+                    <!-- Avatar diposisikan di tengah antara biru dan putih -->
+                    <div class="pf-avatar-wrap">
+                        <img :src="currentAvatar" :alt="profile?.name" class="pf-avatar" />
+                        <div class="pf-avatar-ring"></div>
+                    </div>
+                    <div class="pf-hero-info">
+                        <!-- Nama tetap putih di area biru -->
+                        <h1 class="pf-hero-name">{{ profile?.name }}</h1>
+                        <!-- Email & badge di area putih -->
+                        <div class="pf-hero-sub">
+                            <p class="pf-hero-email">{{ profile?.email }}</p>
+                            <span class="pf-role-badge" :class="profile?.role === 'admin' ? 'pf-role-badge--admin' : 'pf-role-badge--user'">
+                                <i :data-feather="profile?.role === 'admin' ? 'shield' : 'user'" style="width:12px;height:12px;margin-right:4px;"></i>
+                                {{ profile?.role === 'admin' ? 'Administrator' : 'Pengguna' }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <button @click="openEditModal" class="pf-edit-btn">
+                    <i data-feather="edit-2" style="width:15px;height:15px;margin-right:6px;"></i>
+                    Edit Profil
+                </button>
             </div>
         </div>
 
-        <button @click="openEditModal" class="pf-edit-btn">
-            <i data-feather="edit-2" style="width:15px;height:15px;margin-right:6px;"></i>
-            Edit Profil
-        </button>
-    </div>
-</div>
-
-        <!-- INFO GRID -->
         <div class="pf-info-grid">
-
-            <!-- Personal Info Card -->
             <div class="pf-card">
                 <div class="pf-card__header">
-                    <div class="pf-card__header-icon">
-                        <i data-feather="user"></i>
-                    </div>
+                    <div class="pf-card__header-icon"><i data-feather="user"></i></div>
                     <h2 class="pf-card__title">Informasi Personal</h2>
                 </div>
 
@@ -289,10 +273,7 @@ onMounted(async () => {
                                 <span class="pf-info-item__value">
                                     {{ showRealPassword ? (profile?.password_asli || 'Data Kosong') : '••••••••' }}
                                 </span>
-                                <button
-                                    @click="showRealPassword = !showRealPassword; setTimeout(() => feather.replace(), 0)"
-                                    class="pf-eye-btn"
-                                >
+                                <button @click="showRealPassword = !showRealPassword; setTimeout(() => feather.replace(), 0)" class="pf-eye-btn">
                                     <i :data-feather="!showRealPassword ? 'eye' : 'eye-off'" style="width:14px;height:14px;"></i>
                                 </button>
                             </div>
@@ -308,37 +289,28 @@ onMounted(async () => {
                 </div>
             </div>
 
-            <!-- Stats / Account Info Card -->
             <div class="pf-card pf-card--accent">
                 <div class="pf-card__header">
-                    <div class="pf-card__header-icon">
-                        <i data-feather="activity"></i>
-                    </div>
+                    <div class="pf-card__header-icon"><i data-feather="activity"></i></div>
                     <h2 class="pf-card__title">Informasi Akun</h2>
                 </div>
                 <div class="pf-account-stats">
                     <div class="pf-stat-item">
-                        <div class="pf-stat-item__icon pf-stat-item__icon--blue">
-                            <i data-feather="shield"></i>
-                        </div>
+                        <div class="pf-stat-item__icon pf-stat-item__icon--blue"><i data-feather="shield"></i></div>
                         <div>
                             <div class="pf-stat-item__label">Peran</div>
                             <div class="pf-stat-item__value">{{ profile?.role === 'admin' ? 'Administrator' : 'Pengguna' }}</div>
                         </div>
                     </div>
                     <div class="pf-stat-item">
-                        <div class="pf-stat-item__icon pf-stat-item__icon--green">
-                            <i data-feather="check-circle"></i>
-                        </div>
+                        <div class="pf-stat-item__icon pf-stat-item__icon--green"><i data-feather="check-circle"></i></div>
                         <div>
                             <div class="pf-stat-item__label">Status Akun</div>
                             <div class="pf-stat-item__value">Aktif</div>
                         </div>
                     </div>
                     <div class="pf-stat-item">
-                        <div class="pf-stat-item__icon pf-stat-item__icon--orange">
-                            <i data-feather="image"></i>
-                        </div>
+                        <div class="pf-stat-item__icon pf-stat-item__icon--orange"><i data-feather="image"></i></div>
                         <div>
                             <div class="pf-stat-item__label">Avatar</div>
                             <div class="pf-stat-item__value">{{ hasRealAvatar ? 'Foto Pribadi' : 'Default' }}</div>
@@ -346,10 +318,9 @@ onMounted(async () => {
                     </div>
                 </div>
             </div>
-
         </div>
 
-        <!-- ===== MODAL EDIT PROFIL ===== -->
+        <!-- MODAL EDIT PROFIL -->
         <div v-if="showEditModal" class="pf-modal-overlay">
             <div class="pf-modal">
                 <div class="pf-modal__header">
@@ -357,15 +328,12 @@ onMounted(async () => {
                         <div class="pf-modal__header-icon"><i data-feather="edit-2"></i></div>
                         <h3>Edit Profil</h3>
                     </div>
-                    <button @click="closeEditModal" class="pf-modal__close">
-                        <i data-feather="x"></i>
-                    </button>
+                    <button @click="closeEditModal" class="pf-modal__close"><i data-feather="x"></i></button>
                 </div>
 
                 <form @submit.prevent="handleUpdateProfile" class="pf-modal__body">
-                    <!-- Avatar upload -->
                     <div class="pf-modal__avatar-section">
-                        <div class="pf-modal__avatar-wrap group">
+                        <div class="pf-modal__avatar-wrap">
                             <img :src="currentAvatar" class="pf-modal__avatar" />
                             <label for="modal-avatar" class="pf-modal__avatar-overlay">
                                 <i data-feather="camera" style="width:20px;height:20px;color:white;"></i>
@@ -416,7 +384,7 @@ onMounted(async () => {
             </div>
         </div>
 
-        <!-- ===== MODAL UBAH PASSWORD ===== -->
+        <!-- MODAL UBAH PASSWORD -->
         <div v-if="showChangePasswordModal" class="pf-modal-overlay">
             <div class="pf-modal">
                 <div class="pf-modal__header">
@@ -424,9 +392,7 @@ onMounted(async () => {
                         <div class="pf-modal__header-icon pf-modal__header-icon--orange"><i data-feather="key"></i></div>
                         <h3>Ubah Password</h3>
                     </div>
-                    <button @click="closeChangePasswordModal" class="pf-modal__close">
-                        <i data-feather="x"></i>
-                    </button>
+                    <button @click="closeChangePasswordModal" class="pf-modal__close"><i data-feather="x"></i></button>
                 </div>
 
                 <form @submit.prevent="handleChangePassword" class="pf-modal__body">
@@ -441,9 +407,7 @@ onMounted(async () => {
                                 class="pf-input pf-input--padded-right"
                                 placeholder="Masukkan password baru"
                             />
-                            <button type="button"
-                                @click="showPassword = !showPassword; setTimeout(() => feather.replace(), 0)"
-                                class="pf-input-eye">
+                            <button type="button" @click="showPassword = !showPassword; setTimeout(() => feather.replace(), 0)" class="pf-input-eye">
                                 <i :data-feather="!showPassword ? 'eye' : 'eye-off'" style="width:15px;height:15px;"></i>
                             </button>
                         </div>
@@ -459,9 +423,7 @@ onMounted(async () => {
                                 class="pf-input pf-input--padded-right"
                                 placeholder="Ulangi password baru"
                             />
-                            <button type="button"
-                                @click="showPasswordConfirm = !showPasswordConfirm; setTimeout(() => feather.replace(), 0)"
-                                class="pf-input-eye">
+                            <button type="button" @click="showPasswordConfirm = !showPasswordConfirm; setTimeout(() => feather.replace(), 0)" class="pf-input-eye">
                                 <i :data-feather="!showPasswordConfirm ? 'eye' : 'eye-off'" style="width:15px;height:15px;"></i>
                             </button>
                         </div>
@@ -515,35 +477,23 @@ onMounted(async () => {
 .pf-back-btn__icon { width: 14px; height: 14px; }
 
 /* ===== HERO CARD ===== */
-/* Update bagian ini */
-.pf-hero-identity {
-    display: flex;
-    align-items: flex-end;
-    gap: 18px;
-    margin-top: -45px; /* Sedikit lebih naik agar pas di tengah garis */
-    position: relative; /* Wajib ada agar z-index berfungsi */
-    z-index: 10;        /* Memastikan konten di depan banner */
+.pf-hero-card {
+    background: white;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    margin-bottom: 24px;
+    border: 1px solid #f1f5f9;
 }
 
-.pf-hero-name {
-    font-size: 20px;
-    font-weight: 800;
-    color: #1e293b;
-    margin-bottom: 2px;
-    /* Tambahkan text-shadow tipis jika teks masih sulit terbaca 
-       saat mengenai area biru */
-    text-shadow: 0 1px 2px rgba(255,255,255,0.8); 
-}
-
-/* Pastikan banner memiliki z-index lebih rendah */
 .pf-hero-banner {
     height: 120px;
     background: linear-gradient(135deg, #1e3a5f 0%, #1a4f8c 50%, #2475d0 100%);
     position: relative;
     overflow: hidden;
-    z-index: 1; 
+    z-index: 1;
 }
-/* Decorative circles on banner */
+
 .pf-hero-circle {
     position: absolute;
     border-radius: 50%;
@@ -561,28 +511,37 @@ onMounted(async () => {
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 12px;
+    position: relative;
 }
 
+/* Identity: container untuk avatar dan info */
 .pf-hero-identity {
     display: flex;
     align-items: flex-end;
-    gap: 18px;
-    margin-top: -40px;
+    gap: 20px;
+    position: relative;
+    z-index: 10;
+    flex: 1;
 }
 
-/* Avatar */
+/* Avatar diposisikan di tengah antara biru dan putih */
 .pf-avatar-wrap {
     position: relative;
     flex-shrink: 0;
+    margin-top: -80px; 
+    margin-bottom: 0;
+    z-index: 20; 
 }
 
 .pf-avatar {
-    width: 90px;
-    height: 90px;
+    width: 110px;
+    height: 110px;
     border-radius: 50%;
     border: 4px solid white;
     object-fit: cover;
-    box-shadow: 0 4px 14px rgba(30,58,95,0.2);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    display: block;
+    background: white;
 }
 
 .pf-avatar-ring {
@@ -590,72 +549,98 @@ onMounted(async () => {
     inset: -6px;
     border-radius: 50%;
     border: 2px solid rgba(36, 117, 208, 0.3);
+    pointer-events: none;
 }
 
+/* Info wrapper - diposisikan agar nama di area biru */
 .pf-hero-info {
-    padding-bottom: 4px;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 6px;
+    flex: 1;
 }
 
+/* NAMA: tetap putih di area biru */
 .pf-hero-name {
-    font-size: 20px;
+    font-size: 26px;
     font-weight: 800;
-    color: #1e293b;
-    margin-bottom: 2px;
+    color: #ffffff;
+    margin: 0 0 8px 0;
+    line-height: 1.2;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    position: relative;
+
+    top: -35px; 
+    margin-bottom: -15px; 
 }
 
+/* Sub-section: email + badge — di area putih */
+.pf-hero-sub {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 5px;
+}
+
+/* EMAIL: abu-abu gelap, di area putih */
 .pf-hero-email {
-    font-size: 13px;
-    color: #64748b;
-    margin-bottom: 8px;
+    font-size: 14px;
+    color: #475569;
+    margin-top: -20px;
+    font-weight: 500;
 }
 
+/* BADGE: di area putih */
 .pf-role-badge {
     display: inline-flex;
     align-items: center;
-    padding: 3px 10px;
-    border-radius: 20px;
-    font-size: 11px;
+    align-self: flex-start;
+    padding: 5px 14px;
+    border-radius: 30px;
+    font-size: 12px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.5px;
 }
 .pf-role-badge svg { display: inline-block; }
-.pf-role-badge--admin { background: #ede9fe; color: #7c3aed; }
-.pf-role-badge--user  { background: #dbeafe; color: #1d4ed8; }
+.pf-role-badge--admin { background: #ede9fe; color: #6d28d9; border: 1px solid #c4b5fd; }
+.pf-role-badge--user  { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
 
 .pf-edit-btn {
     display: inline-flex;
     align-items: center;
-    padding: 9px 18px;
-    background: linear-gradient(135deg, #1a4f8c, #2475d0);
+    padding: 10px 22px;
+    background: linear-gradient(135deg, #1a4f8c, #2563eb);
     color: white;
     border: none;
-    border-radius: 9px;
-    font-size: 13px;
+    border-radius: 30px;
+    font-size: 14px;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s;
-    box-shadow: 0 3px 10px rgba(36,117,208,0.3);
-    margin-bottom: 4px;
+    box-shadow: 0 4px 12px rgba(37,99,235,0.3);
+    margin-bottom: 5px;
+    align-self: flex-end;
 }
 .pf-edit-btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 5px 16px rgba(36,117,208,0.4);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 18px rgba(37,99,235,0.4);
 }
 
 /* ===== INFO GRID ===== */
 .pf-info-grid {
     display: grid;
     grid-template-columns: 1fr 340px;
-    gap: 16px;
+    gap: 20px;
+    margin-top: 10px;
 }
 
 /* ===== CARD ===== */
 .pf-card {
     background: white;
-    border-radius: 14px;
+    border-radius: 16px;
     overflow: hidden;
-    box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
     border: 1px solid #f1f5f9;
 }
 
@@ -663,39 +648,37 @@ onMounted(async () => {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 16px 20px;
+    padding: 16px 22px;
     border-bottom: 1px solid #f1f5f9;
-    background: linear-gradient(135deg, #1e3a5f 0%, #2475d0 100%);
+    background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);
 }
 
 .pf-card__header-icon {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     background: rgba(255,255,255,0.2);
-    border-radius: 8px;
+    border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
 }
-.pf-card__header-icon svg { width: 15px; height: 15px; color: white; }
+.pf-card__header-icon svg { width: 16px; height: 16px; color: white; }
 
 .pf-card__title {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
     color: white;
     margin: 0;
+    letter-spacing: 0.3px;
 }
 
-/* Info list */
-.pf-info-list {
-    padding: 8px 0;
-}
+.pf-info-list { padding: 10px 0; }
 
 .pf-info-item {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 12px 20px;
+    gap: 14px;
+    padding: 14px 22px;
     transition: background 0.15s;
     border-bottom: 1px solid #f8fafc;
 }
@@ -703,26 +686,26 @@ onMounted(async () => {
 .pf-info-item:hover { background: #f8fafc; }
 
 .pf-info-item__icon {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
     background: #eff6ff;
-    border-radius: 8px;
+    border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
 }
-.pf-info-item__icon svg { width: 15px; height: 15px; color: #3b82f6; }
+.pf-info-item__icon svg { width: 16px; height: 16px; color: #2563eb; }
 
 .pf-info-item__content {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
     flex: 1;
 }
 
 .pf-info-item__label {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     color: #94a3b8;
     text-transform: uppercase;
@@ -730,15 +713,15 @@ onMounted(async () => {
 }
 
 .pf-info-item__value {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
-    color: #1e293b;
+    color: #0f172a;
 }
 
 .pf-password-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
 }
 
 .pf-eye-btn {
@@ -746,15 +729,19 @@ onMounted(async () => {
     border: none;
     cursor: pointer;
     color: #94a3b8;
-    padding: 2px;
+    padding: 4px;
     display: flex;
     align-items: center;
     transition: color 0.2s;
+    border-radius: 6px;
 }
-.pf-eye-btn:hover { color: #3b82f6; }
+.pf-eye-btn:hover { 
+    color: #2563eb;
+    background: #f1f5f9;
+}
 
 .pf-card__footer {
-    padding: 14px 20px;
+    padding: 16px 22px;
     border-top: 1px solid #f1f5f9;
     background: #fafbff;
 }
@@ -762,12 +749,12 @@ onMounted(async () => {
 .pf-change-pass-btn {
     display: inline-flex;
     align-items: center;
-    padding: 8px 14px;
+    padding: 9px 18px;
     background: #eff6ff;
     color: #2563eb;
     border: 1px solid #bfdbfe;
-    border-radius: 8px;
-    font-size: 12px;
+    border-radius: 30px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s;
@@ -775,46 +762,51 @@ onMounted(async () => {
 .pf-change-pass-btn:hover {
     background: #dbeafe;
     border-color: #93c5fd;
+    transform: translateY(-1px);
 }
 
-/* ===== ACCOUNT STATS CARD ===== */
+/* ===== ACCOUNT STATS ===== */
 .pf-account-stats {
-    padding: 16px 20px;
+    padding: 18px 22px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
 }
 
 .pf-stat-item {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 10px 14px;
+    gap: 14px;
+    padding: 12px 16px;
     background: #f8fafc;
-    border-radius: 10px;
+    border-radius: 12px;
     border: 1px solid #f1f5f9;
+    transition: all 0.2s;
+}
+.pf-stat-item:hover {
+    background: #f1f5f9;
+    transform: translateX(3px);
 }
 
 .pf-stat-item__icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 9px;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
 }
-.pf-stat-item__icon svg { width: 16px; height: 16px; }
-
-.pf-stat-item__icon--blue   { background: #dbeafe; color: #2563eb; }
-.pf-stat-item__icon--blue svg { color: #2563eb; }
+.pf-stat-item__icon svg { width: 18px; height: 18px; }
+.pf-stat-item__icon--blue   { background: #dbeafe; }
+.pf-stat-item__icon--blue svg   { color: #2563eb; }
 .pf-stat-item__icon--green  { background: #dcfce7; }
-.pf-stat-item__icon--green svg { color: #16a34a; }
+.pf-stat-item__icon--green svg  { color: #16a34a; }
 .pf-stat-item__icon--orange { background: #fff7ed; }
 .pf-stat-item__icon--orange svg { color: #ea580c; }
 
 .pf-stat-item__label {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
     color: #94a3b8;
     text-transform: uppercase;
@@ -822,10 +814,10 @@ onMounted(async () => {
 }
 
 .pf-stat-item__value {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
-    color: #1e293b;
-    margin-top: 2px;
+    color: #0f172a;
+    margin-top: 4px;
 }
 
 /* ===== MODAL ===== */
@@ -843,10 +835,10 @@ onMounted(async () => {
 
 .pf-modal {
     background: white;
-    border-radius: 16px;
+    border-radius: 20px;
     width: 100%;
-    max-width: 420px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    max-width: 440px;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.3);
     overflow: hidden;
 }
 
@@ -854,41 +846,42 @@ onMounted(async () => {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 16px 20px;
-    background: linear-gradient(135deg, #1e3a5f 0%, #2475d0 100%);
+    padding: 18px 24px;
+    background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%);
 }
 
 .pf-modal__header-title {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
 }
 
 .pf-modal__header-title h3 {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 700;
     color: white;
     margin: 0;
+    letter-spacing: 0.3px;
 }
 
 .pf-modal__header-icon {
-    width: 30px;
-    height: 30px;
+    width: 34px;
+    height: 34px;
     background: rgba(255,255,255,0.2);
-    border-radius: 7px;
+    border-radius: 10px;
     display: flex;
     align-items: center;
     justify-content: center;
 }
-.pf-modal__header-icon svg { width: 14px; height: 14px; color: white; }
+.pf-modal__header-icon svg { width: 16px; height: 16px; color: white; }
 .pf-modal__header-icon--orange { background: rgba(251,146,60,0.3); }
 
 .pf-modal__close {
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
     background: rgba(255,255,255,0.15);
     border: none;
-    border-radius: 7px;
+    border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -896,35 +889,34 @@ onMounted(async () => {
     transition: background 0.2s;
 }
 .pf-modal__close:hover { background: rgba(255,255,255,0.25); }
-.pf-modal__close svg { width: 14px; height: 14px; color: white; }
+.pf-modal__close svg { width: 16px; height: 16px; color: white; }
 
 .pf-modal__body {
-    padding: 20px;
+    padding: 24px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 18px;
 }
 
-/* Avatar section in modal */
 .pf-modal__avatar-section {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    padding-bottom: 8px;
+    gap: 8px;
+    padding-bottom: 10px;
     border-bottom: 1px solid #f1f5f9;
-    margin-bottom: 4px;
+    margin-bottom: 6px;
 }
 
 .pf-modal__avatar-wrap {
     position: relative;
-    width: 80px;
-    height: 80px;
+    width: 90px;
+    height: 90px;
 }
 
 .pf-modal__avatar {
-    width: 80px;
-    height: 80px;
+    width: 90px;
+    height: 90px;
     border-radius: 50%;
     object-fit: cover;
     border: 3px solid #e2e8f0;
@@ -933,7 +925,7 @@ onMounted(async () => {
 .pf-modal__avatar-overlay {
     position: absolute;
     inset: 0;
-    background: rgba(0,0,0,0.45);
+    background: rgba(0,0,0,0.5);
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -948,9 +940,9 @@ onMounted(async () => {
     position: absolute;
     top: -2px;
     right: -2px;
-    width: 20px;
-    height: 20px;
-    background: #374151;
+    width: 24px;
+    height: 24px;
+    background: #ef4444;
     color: white;
     border: none;
     border-radius: 50%;
@@ -958,24 +950,27 @@ onMounted(async () => {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: background 0.2s;
+    transition: all 0.2s;
+    box-shadow: 0 2px 8px rgba(239,68,68,0.4);
 }
-.pf-modal__avatar-remove:hover { background: #1f2937; }
+.pf-modal__avatar-remove:hover { 
+    background: #dc2626;
+    transform: scale(1.1);
+}
 
 .pf-modal__avatar-hint {
-    font-size: 11px;
-    color: #94a3b8;
+    font-size: 12px;
+    color: #64748b;
 }
 
-/* Form */
 .pf-form-group {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 6px;
 }
 
 .pf-form-label {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     color: #64748b;
     text-transform: uppercase;
@@ -983,6 +978,7 @@ onMounted(async () => {
 }
 
 .pf-input-wrap {
+   
     position: relative;
     display: flex;
     align-items: center;
@@ -1028,7 +1024,6 @@ onMounted(async () => {
 }
 .pf-input-eye:hover { color: #3b82f6; }
 
-/* Modal actions */
 .pf-modal__actions {
     display: flex;
     gap: 10px;
@@ -1069,8 +1064,8 @@ onMounted(async () => {
 /* ===== RESPONSIVE ===== */
 @media (max-width: 768px) {
     .pf-info-grid { grid-template-columns: 1fr; }
-    .pf-hero-identity { flex-direction: column; align-items: center; margin-top: -45px; }
+    .pf-hero-identity { flex-direction: column; align-items: center; margin-top: -50px; }
     .pf-hero-body { flex-direction: column; align-items: center; text-align: center; padding-bottom: 20px; }
-    .pf-hero-info { text-align: center; }
+    .pf-hero-info { text-align: center; align-items: center; }
 }
 </style>
