@@ -1,4 +1,5 @@
 <script setup>
+    import logo from "@/images/svaraiconsatu.png";
     import { useAuthStore } from "@/stores/auth";
 
     const authStore = useAuthStore();
@@ -12,8 +13,8 @@
 <template>
     <aside class="sidebar-wrap">
         <div class="p-6 border-b border-white/10">
-            <h1 class="text-2xl font-bold text-white flex items-center">
-                <i data-feather="activity" class="w-8 h-8 mr-2"></i>
+            <h1 class="text-3xl font-bold text-white flex items-center">
+                <img :src="logo" class="w-12 h-12 mr-3 object-contain" />
                 Svara Helpdesk
             </h1>
         </div>

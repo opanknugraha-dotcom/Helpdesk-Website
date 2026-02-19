@@ -188,7 +188,7 @@ watch(perPage, () => {
     <div class="p-8">
         <!-- Header -->
         <div class="mb-8">
-            <h2 class="text-3xl font-bold text-gray-800">Manajemen Users</h2>
+            <h2 class="text-3xl font-bold text-gray-800">Manajemen Pengguna</h2>
             <p class="text-gray-600 mt-2">Kelola data pengguna sistem</p>
         </div>
 
@@ -213,7 +213,7 @@ watch(perPage, () => {
                 class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 flex items-center gap-2"
             >
                 <i data-feather="plus" class="w-4 h-4"></i>
-                Tambah User
+                Tambah Pengguna
             </button>
         </div>
 
@@ -368,19 +368,14 @@ watch(perPage, () => {
                                             Hapus
                                         </button>
                                     </div>
-                                    <div
-                                        class="text-xs text-gray-500 text-center"
-                                    >
-                                        Created by
-                                        <span class="font-medium">
-                                            {{
-                                                user.created_by?.name ||
-                                                "System"
-                                            }}
-                                        </span>
-                                        <br />
-                                        at {{ formatDate(user.created_at) }}
-                                    </div>
+                                   <div class="text-xs text-gray-500 text-center">
+    Dibuat oleh
+    <span class="font-medium">
+        {{ user.created_by?.name || "Sistem" }}
+    </span>
+    <br />
+    pada {{ formatDate(user.created_at) }}
+</div>
                                 </div>
                             </td>
                         </tr>
