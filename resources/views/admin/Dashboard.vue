@@ -385,7 +385,6 @@ const timeLabel = (f) =>
     transform: translateY(-2px);
 }
 
-/* ===== OPSI 2: Vertikal atas gelap → bawah terang (elegan) ===== */
 .db-scard--pending {
     background: linear-gradient(180deg, #1d4ed8 0%, #60a5fa 100%);
 }

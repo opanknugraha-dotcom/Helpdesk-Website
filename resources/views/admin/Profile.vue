@@ -384,7 +384,6 @@ onMounted(async () => {
             </div>
         </div>
 
-        <!-- MODAL UBAH PASSWORD -->
         <div v-if="showChangePasswordModal" class="pf-modal-overlay">
             <div class="pf-modal">
                 <div class="pf-modal__header">
@@ -514,7 +513,6 @@ onMounted(async () => {
     position: relative;
 }
 
-/* Identity: container untuk avatar dan info */
 .pf-hero-identity {
     display: flex;
     align-items: flex-end;
@@ -524,7 +522,6 @@ onMounted(async () => {
     flex: 1;
 }
 
-/* Avatar diposisikan di tengah antara biru dan putih */
 .pf-avatar-wrap {
     position: relative;
     flex-shrink: 0;
