@@ -78,6 +78,28 @@ const doUpdateStatus = async () => {
     }
 };
 
+// Tambahkan computed ini di <script setup>
+const discussionReplies = computed(() => {
+    if (!ticket.value.ticket_replies?.length) return [];
+    
+    const ownerId = ticket.value.user?.id;
+    if (!ownerId) return ticket.value.ticket_replies;
+    
+    // Cari ID reply sistem: reply milik owner, tanpa content, paling awal
+    const ownerReplies = ticket.value.ticket_replies
+        .filter(r => r.user?.id === ownerId)
+        .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    
+    // Reply sistem adalah reply pertama milik owner yang tidak punya content (null/kosong)
+    const firstOwnerReply = ownerReplies[0];
+    const isSystemReply = (reply) =>
+        firstOwnerReply &&
+        reply.id === firstOwnerReply.id &&
+        (!reply.content || reply.content.trim() === '' || reply.content === 'Lampiran tiket baru');
+    
+    return ticket.value.ticket_replies.filter(reply => !isSystemReply(reply));
+});
+
 const previewFiles = computed(() =>
     replyAttachments.value.map((file) => ({ file, url: URL.createObjectURL(file) })),
 );
@@ -278,7 +300,7 @@ onMounted(() => {
 
             <!-- Discussion Replies -->
             <div ref="chatContainer" class="px-6 py-4 space-y-4 max-h-[500px] overflow-y-auto bg-gray-80">
-                <div v-for="reply in ticket.ticket_replies" :key="reply.id" class="flex" :class="reply.user.id === authStore.user?.id ? 'justify-end' : 'justify-start'">
+                <div v-for="reply in discussionReplies" :key="reply.id" class="flex" :class="reply.user.id === authStore.user?.id ? 'justify-end' : 'justify-start'">
 
                     <!-- User Message (Left) -->
                     <template v-if="reply.user.id !== authStore.user?.id">
