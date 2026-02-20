@@ -236,7 +236,7 @@ export default {
                     </svg>
                 </div>
                 <div>
-                    <h1 class="page-title">Data Staff Admin</h1>
+                    <h1 class="page-title">Data Karyawan Admin</h1>
                     <p class="page-subtitle">Kelola data staff administrator sistem</p>
                 </div>
             </div>
@@ -253,7 +253,7 @@ export default {
                     v-model="search"
                     @input="getStaffData"
                     type="text"
-                    placeholder="Cari staff..."
+                    placeholder="Cari Karyawan..."
                     class="search-input"
                 />
             </div>
@@ -261,7 +261,7 @@ export default {
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
                     <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
                 </svg>
-                Tambah Staff
+                Tambah Karyawan
             </button>
         </div>
 
