@@ -260,11 +260,19 @@ watch(perPage,     () => { currentPage.value = 1; });
                 />
             </div>
 
+<<<<<<< HEAD
             <button
                 @click="openAddModal"
                 class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 flex items-center gap-2"
             >
                 <i data-feather="plus" class="w-4 h-4"></i>
+=======
+            <!-- ✅ HANYA INI YANG DIUBAH: dari Tailwind inline ke class .btn-add -->
+            <button @click="openAddModal" class="btn-add">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                </svg>
+>>>>>>> 302b76a8178dbfe889c0472e13f002eb12869f04
                 Tambah Pengguna
             </button>
         </div>
@@ -289,61 +297,62 @@ watch(perPage,     () => { currentPage.value = 1; });
                             <th style="width: 160px;">Aksi</th>
                         </tr>
                     </thead>
-<tbody>
-    <tr v-for="(user, index) in paginatedUsers" :key="user.id" class="table-row">
-        <td class="cell-no">{{ (currentPage - 1) * perPage + index + 1 }}</td>
-        <td>
-            <div class="user-cell">
-                <div class="avatar">{{ user.name.charAt(0).toUpperCase() }}</div>
-                <div class="user-info">
-                    <span class="user-name">{{ user.name }}</span>
-                    <span class="user-role">
-                        {{ user.role === 'user' ? 'Pengguna' : user.role }}
-                    </span>
-                </div>
-            </div>
-        </td>
-        <td class="cell-text">{{ user.email }}</td>
-        <td class="cell-text">{{ user.phone_number }}</td>
-        <td>
-            <div class="password-cell">
-                <span class="password-text">
-                    {{ visiblePasswords[user.id] ? (user.password_asli || "••••••••") : "••••••••" }}
-                </span>
-                <button
-                    @click="togglePasswordVisibility(user.id)"
-                    class="eye-btn"
-                    :title="visiblePasswords[user.id] ? 'Sembunyikan' : 'Tampilkan'"
-                >
-                    <svg v-if="!visiblePasswords[user.id]" width="15" height="15" viewBox="0 0 24 24" fill="none">
-                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
-                    </svg>
-                    <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none">
-                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                    </svg>
-                </button>
-            </div>
-        </td>
-        <td>
-            <div class="action-cell">
-                <div class="action-buttons">
-                    <button @click="openEditModal(user)" class="btn-edit">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                        Ubah
-                    </button>
-                    <button @click="confirmDelete(user)" class="btn-delete">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-                            <polyline points="3 6 5 6 21 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                        Hapus
-                    </button>
-                </div>
+                    <tbody>
+                        <tr v-for="(user, index) in paginatedUsers" :key="user.id" class="table-row">
+                            <td class="cell-no">{{ (currentPage - 1) * perPage + index + 1 }}</td>
+                            <td>
+                                <div class="user-cell">
+                                    <div class="avatar">{{ user.name.charAt(0).toUpperCase() }}</div>
+                                    <div class="user-info">
+                                        <span class="user-name">{{ user.name }}</span>
+                                        <span class="user-role">{{ user.role }}</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="cell-text">{{ user.email }}</td>
+                            <td class="cell-text">{{ user.phone_number }}</td>
+                            <td>
+                                <div class="password-cell">
+                                    <span class="password-text">
+                                        {{ visiblePasswords[user.id] ? (user.password_asli || "••••••••") : "••••••••" }}
+                                    </span>
+                                    <button @click="togglePasswordVisibility(user.id)" class="eye-btn" :title="visiblePasswords[user.id] ? 'Sembunyikan' : 'Tampilkan'">
+                                        <svg v-if="!visiblePasswords[user.id]" width="15" height="15" viewBox="0 0 24 24" fill="none">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
+                                        </svg>
+                                        <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none">
+                                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="action-cell">
+                                    <div class="action-buttons">
+                                        <button @click="openEditModal(user)" class="btn-edit">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            </svg>
+                                            Edit
+                                        </button>
+                                        <button @click="confirmDelete(user)" class="btn-delete">
+                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                                                <polyline points="3 6 5 6 21 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            </svg>
+                                            Hapus
+                                        </button>
+                                    </div>
+                                    <div class="meta-info">
+                                        <span class="meta-label">Dibuat oleh <strong>{{ user.created_by?.name || "Sistem" }}</strong></span>
+                                        <span class="meta-date">{{ formatDate(user.created_at) }}</span>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
 
                 <div class="text-xs text-gray-500 text-left mt-2 px-1">
                     Dibuat oleh

@@ -85,6 +85,7 @@ const statusModalBtnClass = computed(() => {
 
 const doUpdateStatus = async () => {
     try {
+        Swal.fire({ title: "Memperbarui...", text: "Mohon tunggu", allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
         const updated = await ticketStore.updateTicketStatus(route.params.code, statusForm.value.status);
         if (updated) ticket.value = updated;
         await Swal.fire({
