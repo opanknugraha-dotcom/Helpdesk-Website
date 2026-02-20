@@ -2,7 +2,7 @@
 import { onMounted, ref, watch } from "vue";
 import { useTicketStore } from "@/stores/ticket";
 import { storeToRefs } from "pinia";
-import { capitalize, debounce } from "lodash"; // Tetap import capitalize untuk jaga-jaga
+import { capitalize, debounce } from "lodash";
 import feather from "feather-icons";
 import { DateTime } from "luxon";
 
@@ -16,25 +16,14 @@ const filters = ref({
     date: "",
 });
 
-// 1. TERJEMAHAN STATUS DI TABEL
 const formatStatus = (status) => {
     const statusMap = {
-        pending: "Tertunda",    
-        on_progress: "Diproses",  
-        resolved: "Selesai",     
+        pending: "Menunggu",
+        on_progress: "Diproses",
+        resolved: "Diselesaikan",
         rejected: "Ditolak",
     };
     return statusMap[status] || status;
-};
-
-// 2. TERJEMAHAN PRIORITAS DI TABEL (Ini yang bikin 'Medium' jadi 'Sedang')
-const formatPriority = (priority) => {
-    const priorityMap = {
-        high: "Tinggi",
-        medium: "Sedang",
-        low: "Rendah",
-    };
-    return priorityMap[priority] || priority;
 };
 
 const buildDateParams = (dateFilter) => {
@@ -85,6 +74,7 @@ onMounted(async () => {
 <template>
     <div class="page-wrap">
 
+        <!-- Page Header -->
         <div class="page-header">
             <div class="page-header-left">
                 <div class="page-icon">
@@ -99,8 +89,10 @@ onMounted(async () => {
             </div>
         </div>
 
+        <!-- Filter Card -->
         <div class="filter-card">
             <div class="filter-grid">
+                <!-- Search -->
                 <div class="search-wrap">
                     <svg class="search-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none">
                         <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/>
@@ -114,6 +106,7 @@ onMounted(async () => {
                     />
                 </div>
 
+                <!-- Status -->
                 <div class="select-wrap">
                     <svg class="select-icon" width="14" height="14" viewBox="0 0 24 24" fill="none">
                         <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
@@ -121,25 +114,27 @@ onMounted(async () => {
                     </svg>
                     <select v-model="filters.status" class="filter-select">
                         <option value="">Semua Status</option>
-                        <option value="pending">Menunggu</option>
-                        <option value="on_progress">Dalam Proses</option>
-                        <option value="resolved">Selesai</option>
-                        <option value="rejected">Ditolak</option>
+                        <option value="pending">Pending</option>
+                        <option value="on_progress">On Progress</option>
+                        <option value="resolved">Resolved</option>
+                        <option value="rejected">Rejected</option>
                     </select>
                 </div>
 
+                <!-- Priority -->
                 <div class="select-wrap">
                     <svg class="select-icon" width="14" height="14" viewBox="0 0 24 24" fill="none">
                         <path d="M4 6h16M4 12h10M4 18h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                     </svg>
                     <select v-model="filters.priority" class="filter-select">
                         <option value="">Semua Prioritas</option>
-                        <option value="high">Tinggi</option>
+                        <option value="high">Sulit</option>
                         <option value="medium">Sedang</option>
-                        <option value="low">Rendah</option>
+                        <option value="low">Mudah</option>
                     </select>
                 </div>
 
+                <!-- Date -->
                 <div class="select-wrap">
                     <svg class="select-icon" width="14" height="14" viewBox="0 0 24 24" fill="none">
                         <rect x="3" y="4" width="18" height="18" rx="2" ry="2" stroke="currentColor" stroke-width="2"/>
@@ -157,6 +152,7 @@ onMounted(async () => {
             </div>
         </div>
 
+        <!-- Table Card -->
         <div class="table-card">
             <div class="table-wrap">
                 <table class="data-table">
@@ -172,6 +168,7 @@ onMounted(async () => {
                         </tr>
                     </thead>
 
+                    <!-- Loading -->
                     <tbody v-if="loading">
                         <tr>
                             <td colspan="7" class="loading-cell">
@@ -183,6 +180,7 @@ onMounted(async () => {
                         </tr>
                     </tbody>
 
+                    <!-- Empty -->
                     <tbody v-else-if="tickets.length === 0">
                         <tr>
                             <td colspan="7" class="empty-state">
@@ -194,16 +192,33 @@ onMounted(async () => {
                         </tr>
                     </tbody>
 
+                    <!-- Data -->
                     <tbody v-else>
                         <tr v-for="ticket in tickets" :key="ticket.code" class="table-row">
-                            <td><span class="ticket-code">#{{ ticket.code }}</span></td>
-                            <td><span class="ticket-title">{{ ticket.title }}</span></td>
+
+                            <!-- ID Tiket -->
+                            <td>
+                                <span class="ticket-code">#{{ ticket.code }}</span>
+                            </td>
+
+                            <!-- Judul -->
+                            <td>
+                                <span class="ticket-title">{{ ticket.title }}</span>
+                            </td>
+
+                            <!-- Pelapor -->
                             <td>
                                 <div class="reporter-cell">
-                                    <img :src="`https://ui-avatars.com/api/?name=${ticket.user?.name}&background=0D8ABC&color=fff`" class="reporter-avatar" alt="avatar" />
-                                    <span class="reporter-name">{{ ticket.user?.name || "Anonim" }}</span>
+                                    <img
+                                        :src="`https://ui-avatars.com/api/?name=${ticket.user?.name}&background=0D8ABC&color=fff`"
+                                        class="reporter-avatar"
+                                        alt="avatar"
+                                    />
+                                    <span class="reporter-name">{{ ticket.user?.name || "Unknown" }}</span>
                                 </div>
                             </td>
+
+                            <!-- Status -->
                             <td>
                                 <span class="badge" :class="{
                                     'badge--blue':   ticket.status === 'pending',
@@ -214,21 +229,30 @@ onMounted(async () => {
                                     {{ formatStatus(ticket.status) }}
                                 </span>
                             </td>
+
+                            <!-- Prioritas -->
                             <td>
                                 <span class="badge" :class="{
-                                    'badge--red':    ticket.priority === 'high',
-                                    'badge--yellow': ticket.priority === 'medium',
-                                    'badge--green':  ticket.priority === 'low',
+                                    'badge--red':    ticket.priority === 'Sulit',
+                                    'badge--yellow': ticket.priority === 'Sedang',
+                                    'badge--green':  ticket.priority === 'Mudah',
                                 }">
-                                    {{ formatPriority(ticket.priority) }} 
+                                    {{ capitalize(ticket.priority) }}
                                 </span>
                             </td>
+
+                            <!-- Tanggal -->
                             <td class="cell-date">
                                 {{ DateTime.fromISO(ticket.created_at).toFormat("dd LLL yyyy HH:mm") }}
                             </td>
+
+                            <!-- Aksi -->
                             <td>
                                 <div class="action-cell">
-                                    <RouterLink :to="{ name: 'admin.ticket.detail', params: { code: ticket.code } }" class="btn-answer">
+                                    <RouterLink
+                                        :to="{ name: 'admin.ticket.detail', params: { code: ticket.code } }"
+                                        class="btn-answer"
+                                    >
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                                             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                         </svg>
@@ -237,7 +261,7 @@ onMounted(async () => {
 
                                     <div class="action-meta">
                                         <p v-if="ticket.status === 'resolved' && ticket.completed_by" class="meta-resolved">
-                                            Selesai oleh {{ ticket.completed_by.name }}
+                                            Diselesaikan oleh {{ ticket.completed_by.name }}
                                         </p>
                                         <p v-else-if="ticket.status === 'rejected' && ticket.completed_by" class="meta-rejected">
                                             Ditolak oleh {{ ticket.completed_by.name }}
@@ -256,6 +280,7 @@ onMounted(async () => {
                 </table>
             </div>
         </div>
+
     </div>
 </template>
 

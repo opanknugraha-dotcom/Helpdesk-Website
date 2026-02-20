@@ -26,6 +26,8 @@ const perPage     = ref(10);
 const showConfirmAddModal    = ref(false);
 const showConfirmEditModal   = ref(false);
 const showConfirmDeleteModal = ref(false);
+const showCancelAddModal     = ref(false);   // ← BARU: konfirmasi Batal (Tambah)
+const showCancelEditModal    = ref(false);   // ← BARU: konfirmasi Batal (Edit)
 const confirmDeleteTarget    = ref(null);
 const deleteLoading          = ref(false);
 
@@ -81,7 +83,7 @@ const handleSearch = async () => {
 };
 
 const openAddModal = () => {
-    newUser.value       = { name: "", email: "", phone_number: "", password: "" };
+    newUser.value         = { name: "", email: "", phone_number: "", password: "" };
     showNewPassword.value = false;
     showAddModal.value    = true;
 };
@@ -92,9 +94,37 @@ const openEditModal = (user) => {
     showEditModal.value    = true;
 };
 
+// ── Konfirmasi Batal (Tambah) ──
+const confirmCancelAdd = () => {
+    showAddModal.value       = false;
+    showCancelAddModal.value = true;
+};
+const keepAddModal = () => {
+    showCancelAddModal.value = false;
+    showAddModal.value       = true;
+};
+const doCloseAddModal = () => {
+    showCancelAddModal.value = false;
+    showAddModal.value       = false;
+};
+
+// ── Konfirmasi Batal (Edit) ──
+const confirmCancelEdit = () => {
+    showEditModal.value       = false;
+    showCancelEditModal.value = true;
+};
+const keepEditModal = () => {
+    showCancelEditModal.value = false;
+    showEditModal.value       = true;
+};
+const doCloseEditModal = () => {
+    showCancelEditModal.value = false;
+    showEditModal.value       = false;
+};
+
 // ── Konfirmasi Tambah ──
 const handleAddUser = () => {
-    showAddModal.value       = false;
+    showAddModal.value        = false;
     showConfirmAddModal.value = true;
 };
 const cancelConfirmAdd = () => {
@@ -259,84 +289,74 @@ watch(perPage,     () => { currentPage.value = 1; });
                             <th style="width: 160px;">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <tr v-for="(user, index) in paginatedUsers" :key="user.id" class="table-row">
-                            <td class="cell-no">{{ (currentPage - 1) * perPage + index + 1 }}</td>
-                            <td>
-                                <div class="user-cell">
-                                    <div class="avatar">{{ user.name.charAt(0).toUpperCase() }}</div>
-                                        <div class="user-info">
-                                        <span class="user-name">{{ user.name }}</span>
-                                             <span class="user-role">
-                                                 {{ user.role === 'user' ? 'Pengguna' : user.role }}
-                                             </span>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="cell-text">{{ user.email }}</td>
-                            <td class="cell-text">{{ user.phone_number }}</td>
-                            <td>
-                                <div class="password-cell">
-                                    <span class="password-text">
-                                        {{ visiblePasswords[user.id] ? (user.password_asli || "••••••••") : "••••••••" }}
-                                    </span>
-                                    <button
-                                        @click="togglePasswordVisibility(user.id)"
-                                        class="eye-btn"
-                                        :title="visiblePasswords[user.id] ? 'Sembunyikan' : 'Tampilkan'"
-                                    >
-                                        <svg v-if="!visiblePasswords[user.id]" width="15" height="15" viewBox="0 0 24 24" fill="none">
-                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
-                                        </svg>
-                                        <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none">
-                                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                            <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                                        </svg>
-                                    </button>
-                                </div>
-                            </td>
-                            <td>
-                                <div class="action-cell">
-                                    <div class="action-buttons">
-                                        <button @click="openEditModal(user)" class="btn-edit">
-                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-                                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                            </svg>
-                                            Ubah
-                                        </button>
-                                        <button @click="confirmDelete(user)" class="btn-delete">
-                                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-                                                <polyline points="3 6 5 6 21 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                            </svg>
-                                            Hapus
-                                        </button>
-                                    </div>
-                                    <div class="text-xs text-gray-500 text-center">
-                                        Dibuat oleh
-                                        <span class="font-medium">
-                                            {{ user.created_by?.name || "Sistem" }}
-                                        </span>
-                                        <br />
-                                        pada {{ formatDate(user.created_at) }}
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
+<tbody>
+    <tr v-for="(user, index) in paginatedUsers" :key="user.id" class="table-row">
+        <td class="cell-no">{{ (currentPage - 1) * perPage + index + 1 }}</td>
+        <td>
+            <div class="user-cell">
+                <div class="avatar">{{ user.name.charAt(0).toUpperCase() }}</div>
+                <div class="user-info">
+                    <span class="user-name">{{ user.name }}</span>
+                    <span class="user-role">
+                        {{ user.role === 'user' ? 'Pengguna' : user.role }}
+                    </span>
+                </div>
+            </div>
+        </td>
+        <td class="cell-text">{{ user.email }}</td>
+        <td class="cell-text">{{ user.phone_number }}</td>
+        <td>
+            <div class="password-cell">
+                <span class="password-text">
+                    {{ visiblePasswords[user.id] ? (user.password_asli || "••••••••") : "••••••••" }}
+                </span>
+                <button
+                    @click="togglePasswordVisibility(user.id)"
+                    class="eye-btn"
+                    :title="visiblePasswords[user.id] ? 'Sembunyikan' : 'Tampilkan'"
+                >
+                    <svg v-if="!visiblePasswords[user.id]" width="15" height="15" viewBox="0 0 24 24" fill="none">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
+                    </svg>
+                    <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </button>
+            </div>
+        </td>
+        <td>
+            <div class="action-cell">
+                <div class="action-buttons">
+                    <button @click="openEditModal(user)" class="btn-edit">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Ubah
+                    </button>
+                    <button @click="confirmDelete(user)" class="btn-delete">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                            <polyline points="3 6 5 6 21 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        Hapus
+                    </button>
+                </div>
 
-                        <tr v-if="paginatedUsers.length === 0">
-                            <td colspan="6" class="empty-state">
-                                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" class="empty-icon">
-                                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2" stroke="currentColor" stroke-width="1.5"/>
-                                    <line x1="8" y1="21" x2="16" y2="21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                                    <line x1="12" y1="17" x2="12" y2="21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                                </svg>
-                                <p>Tidak ada data pengguna yang ditemukan</p>
-                            </td>
-                        </tr>
-                    </tbody>
+                <div class="text-xs text-gray-500 text-left mt-2 px-1">
+                    Dibuat oleh
+                    <span class="font-medium">
+                        {{ user.created_by?.name || "Sistem" }}
+                    </span>
+                    <br />
+                    pada {{ formatDate(user.created_at) }}
+                </div>
+            </div>
+        </td>
+    </tr>
+</tbody>
                 </table>
             </div>
 
@@ -371,7 +391,7 @@ watch(perPage,     () => { currentPage.value = 1; });
              MODAL: Tambah Pengguna
              ============================================= -->
         <Teleport to="body">
-            <div v-if="showAddModal" class="modal-overlay" @click.self="showAddModal = false">
+            <div v-if="showAddModal" class="modal-overlay">
                 <div class="modal-box">
                     <div class="modal-header">
                         <div class="modal-header-left">
@@ -388,12 +408,7 @@ watch(perPage,     () => { currentPage.value = 1; });
                                 <p class="modal-subtitle">Isi formulir berikut untuk menambahkan pengguna baru</p>
                             </div>
                         </div>
-                        <button @click="showAddModal = false" class="modal-close">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                                <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                                <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                            </svg>
-                        </button>
+                        <!-- Tombol X dihapus -->
                     </div>
                     <div class="modal-divider"></div>
                     <form @submit.prevent="handleAddUser" class="modal-body" autocomplete="off">
@@ -434,7 +449,8 @@ watch(perPage,     () => { currentPage.value = 1; });
                         </div>
                         <div class="modal-divider"></div>
                         <div class="modal-footer">
-                            <button type="button" @click="showAddModal = false" class="btn-cancel">Batal</button>
+                            <!-- Tombol Batal menampilkan konfirmasi -->
+                            <button type="button" @click="confirmCancelAdd" class="btn-cancel">Batal</button>
                             <button type="submit" :disabled="loading" class="btn-submit">
                                 <svg v-if="loading" class="btn-spinner" width="15" height="15" viewBox="0 0 24 24" fill="none">
                                     <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -451,7 +467,7 @@ watch(perPage,     () => { currentPage.value = 1; });
              MODAL: Ubah Pengguna
              ============================================= -->
         <Teleport to="body">
-            <div v-if="showEditModal" class="modal-overlay" @click.self="showEditModal = false">
+            <div v-if="showEditModal" class="modal-overlay">
                 <div class="modal-box">
                     <div class="modal-header">
                         <div class="modal-header-left">
@@ -466,12 +482,7 @@ watch(perPage,     () => { currentPage.value = 1; });
                                 <p class="modal-subtitle">Perbarui informasi pengguna</p>
                             </div>
                         </div>
-                        <button @click="showEditModal = false" class="modal-close">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                                <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                                <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                            </svg>
-                        </button>
+                        <!-- Tombol X dihapus -->
                     </div>
                     <div class="modal-divider"></div>
                     <form @submit.prevent="handleEditUser" class="modal-body" autocomplete="off">
@@ -512,7 +523,8 @@ watch(perPage,     () => { currentPage.value = 1; });
                         </div>
                         <div class="modal-divider"></div>
                         <div class="modal-footer">
-                            <button type="button" @click="showEditModal = false" class="btn-cancel">Batal</button>
+                            <!-- Tombol Batal menampilkan konfirmasi -->
+                            <button type="button" @click="confirmCancelEdit" class="btn-cancel">Batal</button>
                             <button type="submit" :disabled="loading" class="btn-submit btn-submit--yellow">
                                 <svg v-if="loading" class="btn-spinner" width="15" height="15" viewBox="0 0 24 24" fill="none">
                                     <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -526,7 +538,67 @@ watch(perPage,     () => { currentPage.value = 1; });
         </Teleport>
 
         <!-- =============================================
-             MODAL: Konfirmasi Tambah Pengguna
+             MODAL: Konfirmasi Batal Tambah (BARU)
+             ============================================= -->
+        <Teleport to="body">
+            <Transition name="confirm-fade">
+                <div v-if="showCancelAddModal" class="modal-overlay">
+                    <div class="confirm-modal-box">
+                        <div class="confirm-icon-wrap">
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="50" cy="50" r="46" stroke="#64748b" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            </svg>
+                            <div class="confirm-icon-inner">
+                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <line x1="15" y1="9" x2="9" y2="15"/>
+                                    <line x1="9" y1="9" x2="15" y2="15"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h2 class="confirm-title">Yakin dibatalkan?</h2>
+                        <p class="confirm-text">Data yang sudah diisi akan hilang.</p>
+                        <div class="confirm-actions">
+                            <button @click="keepAddModal" class="btn-confirm-cancel">Tidak</button>
+                            <button @click="doCloseAddModal" class="btn-confirm-yes btn-confirm-yes--red">Ya</button>
+                        </div>
+                    </div>
+                </div>
+            </Transition>
+        </Teleport>
+
+        <!-- =============================================
+             MODAL: Konfirmasi Batal Edit (BARU)
+             ============================================= -->
+        <Teleport to="body">
+            <Transition name="confirm-fade">
+                <div v-if="showCancelEditModal" class="modal-overlay">
+                    <div class="confirm-modal-box">
+                        <div class="confirm-icon-wrap">
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="50" cy="50" r="46" stroke="#64748b" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            </svg>
+                            <div class="confirm-icon-inner">
+                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <line x1="15" y1="9" x2="9" y2="15"/>
+                                    <line x1="9" y1="9" x2="15" y2="15"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h2 class="confirm-title">Yakin dibatalkan?</h2>
+                        <p class="confirm-text">Data yang sudah diisi akan hilang.</p>
+                        <div class="confirm-actions">
+                            <button @click="keepEditModal" class="btn-confirm-cancel">Tidak</button>
+                            <button @click="doCloseEditModal" class="btn-confirm-yes btn-confirm-yes--red">Ya</button>
+                        </div>
+                    </div>
+                </div>
+            </Transition>
+        </Teleport>
+
+        <!-- =============================================
+             MODAL: Konfirmasi Tambah User
              ============================================= -->
         <Teleport to="body">
             <Transition name="confirm-fade">
@@ -648,6 +720,8 @@ watch(perPage,     () => { currentPage.value = 1; });
 .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none; }
 .search-input { width: 100%; padding: 10px 14px 10px 38px; border: 1px solid #e2e8f0; border-radius: 9px; font-size: 13.5px; color: #1e293b; background: white; outline: none; transition: border-color 0.2s, box-shadow 0.2s; box-sizing: border-box; }
 .search-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+
+/* ===== Tombol Tambah — sama dengan StaffAdmin ===== */
 .btn-add { display: flex; align-items: center; gap: 7px; padding: 10px 18px; background: #1d4ed8; color: white; border: none; border-radius: 9px; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background 0.2s, box-shadow 0.2s; white-space: nowrap; box-shadow: 0 2px 8px rgba(29, 78, 216, 0.2); }
 .btn-add:hover { background: #1e40af; box-shadow: 0 4px 14px rgba(29, 78, 216, 0.3); }
 
@@ -685,6 +759,10 @@ watch(perPage,     () => { currentPage.value = 1; });
 .btn-delete:hover { background: #fee2e2; border-color: #fca5a5; }
 .meta-text { font-size: 11px; color: #94a3b8; line-height: 1.5; }
 .meta-text strong { color: #64748b; }
+.meta-info { display: flex; flex-direction: column; gap: 2px; }
+.meta-label { font-size: 11.5px; color: #64748b; }
+.meta-label strong { color: #374151; font-weight: 600; }
+.meta-date { font-size: 11px; color: #94a3b8; }
 .empty-state { padding: 60px 20px; text-align: center; color: #94a3b8; font-size: 14px; }
 .empty-icon { margin: 0 auto 12px; display: block; opacity: 0.35; }
 
@@ -708,10 +786,10 @@ watch(perPage,     () => { currentPage.value = 1; });
 .modal-icon { width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .modal-icon--blue { background: #dbeafe; color: #1d4ed8; }
 .modal-icon--yellow { background: #fef9c3; color: #92400e; }
-.modal-title { font-size: 17px; font-weight: 700; color: #0f172a; margin: 0; }
-.modal-subtitle { font-size: 12.5px; color: #64748b; margin: 2px 0 0; }
 .modal-close { background: none; border: none; cursor: pointer; color: #94a3b8; padding: 4px; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: color 0.15s, background 0.15s; flex-shrink: 0; margin-top: 2px; }
 .modal-close:hover { color: #475569; background: #f1f5f9; }
+.modal-title { font-size: 17px; font-weight: 700; color: #0f172a; margin: 0; }
+.modal-subtitle { font-size: 12.5px; color: #64748b; margin: 2px 0 0; }
 .modal-divider { height: 1px; background: #f1f5f9; margin: 20px 0 0; }
 .modal-body { padding: 20px 24px 0; display: flex; flex-direction: column; gap: 16px; }
 .field-group { display: flex; flex-direction: column; gap: 5px; }
@@ -735,7 +813,7 @@ watch(perPage,     () => { currentPage.value = 1; });
 .btn-submit--yellow:hover:not(:disabled) { background: #b45309; }
 .btn-spinner { animation: spin 0.8s linear infinite; }
 
-/* ===== Modal Konfirmasi (Tambah / Ubah / Hapus) ===== */
+/* ===== Modal Konfirmasi (Tambah / Edit / Hapus / Batal) ===== */
 .confirm-modal-box {
     background: white;
     border-radius: 16px;
@@ -746,64 +824,20 @@ watch(perPage,     () => { currentPage.value = 1; });
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
     animation: modalIn 0.25s ease;
 }
-
-.confirm-icon-wrap {
-    position: relative;
-    width: 90px; height: 90px;
-    margin: 0 auto 20px;
-}
-.confirm-icon-circle {
-    position: absolute; top: 0; left: 0;
-    width: 100%; height: 100%;
-}
-.circle-draw {
-    animation: drawCircle 0.5s ease forwards 0.1s;
-}
+.confirm-icon-wrap { position: relative; width: 90px; height: 90px; margin: 0 auto 20px; }
+.confirm-icon-circle { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.circle-draw { animation: drawCircle 0.5s ease forwards 0.1s; }
 @keyframes drawCircle { to { stroke-dashoffset: 0; } }
-
-.confirm-icon-inner {
-    position: absolute; inset: 0;
-    display: flex; align-items: center; justify-content: center;
-}
-.confirm-icon-svg {
-    width: 32px; height: 32px;
-    animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.45s;
-    opacity: 0; transform: scale(0.4);
-}
+.confirm-icon-inner { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.confirm-icon-svg { width: 32px; height: 32px; animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.45s; opacity: 0; transform: scale(0.4); }
 @keyframes popIn { to { opacity: 1; transform: scale(1); } }
-
-.confirm-title {
-    font-size: 20px; font-weight: 700; color: #0f172a;
-    margin: 0 0 8px;
-    animation: fadeUp 0.3s ease forwards 0.4s;
-    opacity: 0; transform: translateY(8px);
-}
-.confirm-text {
-    font-size: 14px; color: #64748b;
-    margin: 0 0 28px;
-    animation: fadeUp 0.3s ease forwards 0.5s;
-    opacity: 0; transform: translateY(8px);
-}
+.confirm-title { font-size: 20px; font-weight: 700; color: #0f172a; margin: 0 0 8px; animation: fadeUp 0.3s ease forwards 0.4s; opacity: 0; transform: translateY(8px); }
+.confirm-text { font-size: 14px; color: #64748b; margin: 0 0 28px; animation: fadeUp 0.3s ease forwards 0.5s; opacity: 0; transform: translateY(8px); }
 @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
-
-.confirm-actions {
-    display: flex; gap: 10px; justify-content: center;
-    animation: fadeUp 0.3s ease forwards 0.55s;
-    opacity: 0; transform: translateY(8px);
-}
-.btn-confirm-cancel {
-    flex: 1; padding: 11px 0;
-    background: #64748b; color: white;
-    border: none; border-radius: 9px;
-    font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s;
-}
+.confirm-actions { display: flex; gap: 10px; justify-content: center; animation: fadeUp 0.3s ease forwards 0.55s; opacity: 0; transform: translateY(8px); }
+.btn-confirm-cancel { flex: 1; padding: 11px 0; background: #64748b; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
 .btn-confirm-cancel:hover { background: #475569; }
-.btn-confirm-yes {
-    flex: 1; padding: 11px 0;
-    color: white; border: none; border-radius: 9px;
-    font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s;
-    display: flex; align-items: center; justify-content: center; gap: 6px;
-}
+.btn-confirm-yes { flex: 1; padding: 11px 0; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .btn-confirm-yes--blue   { background: #1d4ed8; }
 .btn-confirm-yes--blue:hover:not(:disabled)   { background: #1e40af; }
 .btn-confirm-yes--yellow { background: #d97706; }

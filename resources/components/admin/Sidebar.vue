@@ -1,7 +1,8 @@
 <script setup>
     import logo from "@/images/svaraiconsatu.png";
-    import { ref } from "vue";
+    import { ref, onMounted } from "vue";
     import { useAuthStore } from "@/stores/auth";
+    import feather from "feather-icons";
 
     const authStore = useAuthStore();
     const { logout } = authStore;
@@ -10,8 +11,11 @@
         await logout();
     };
 
-    // Tambahan untuk modal logout
     const showLogoutModal = ref(false);
+
+    onMounted(() => {
+        feather.replace();
+    });
 </script>
 
 <template>
@@ -23,110 +27,93 @@
             </h1>
         </div>
 
-        <nav class="mt-6">
-            <!-- Dashboard -->
-            <RouterLink
-                :to="{ name: 'admin.dashboard' }"
-                class="flex items-center px-6 py-3 text-blue-100 hover:bg-white/10 hover:border-l-4 hover:border-white/40"
-                :class="{
-                    'bg-white/20 border-l-4 border-white':
-                        $route.name === 'admin.dashboard',
-                }"
-            >
-                <i data-feather="home" class="w-5 h-5 mr-3"></i>
-                Beranda
-            </RouterLink>
+        <nav class="sidebar-nav">
+            <div class="sidebar-nav__links">
+                <!-- Dashboard -->
+                <RouterLink
+                    :to="{ name: 'admin.dashboard' }"
+                    class="sidebar-link"
+                    :class="{ 'sidebar-link--active': $route.name === 'admin.dashboard' }"
+                >
+                    <i data-feather="home" class="w-5 h-5 mr-3"></i>
+                    Beranda
+                </RouterLink>
 
-            <!-- Tiket -->
-            <RouterLink
-                :to="{ name: 'admin.ticket' }"
-                class="flex items-center px-6 py-3 text-blue-100 hover:bg-white/10 hover:border-l-4 hover:border-white/40"
-                :class="{
-                    'bg-white/20 border-l-4 border-white':
-                        $route.name === 'admin.ticket',
-                }"
-            >
-                <i data-feather="tag" class="w-5 h-5 mr-3"></i>
-                Tiket
-            </RouterLink>
+                <!-- Tiket -->
+                <RouterLink
+                    :to="{ name: 'admin.ticket' }"
+                    class="sidebar-link"
+                    :class="{ 'sidebar-link--active': $route.name === 'admin.ticket' }"
+                >
+                    <i data-feather="tag" class="w-5 h-5 mr-3"></i>
+                    Tiket
+                </RouterLink>
 
-            <!-- Staff -->
-            <RouterLink
-                :to="{ name: 'admin.staff' }"
-                class="flex items-center px-6 py-3 text-blue-100 hover:bg-white/10 hover:border-l-4 hover:border-white/40"
-                :class="{
-                    'bg-white/20 border-l-4 border-white':
-                        $route.name === 'admin.staff',
-                }"
-            >
-                <i data-feather="users" class="w-5 h-5 mr-3"></i>
-                Staf
-            </RouterLink>
+                <!-- Staff -->
+                <RouterLink
+                    :to="{ name: 'admin.staff' }"
+                    class="sidebar-link"
+                    :class="{ 'sidebar-link--active': $route.name === 'admin.staff' }"
+                >
+                    <i data-feather="users" class="w-5 h-5 mr-3"></i>
+                    Karyawan
+                </RouterLink>
 
-            <!-- Users -->
-            <RouterLink
-                :to="{ name: 'admin.users' }"
-                class="flex items-center px-6 py-3 text-blue-100 hover:bg-white/10 hover:border-l-4 hover:border-white/40"
-                :class="{
-                    'bg-white/20 border-l-4 border-white':
-                        $route.name === 'admin.users',
-                }"
-            >
-                <i data-feather="users" class="w-5 h-5 mr-3"></i>
-                Pengguna
-            </RouterLink>
+                <!-- Users -->
+                <RouterLink
+                    :to="{ name: 'admin.users' }"
+                    class="sidebar-link"
+                    :class="{ 'sidebar-link--active': $route.name === 'admin.users' }"
+                >
+                    <i data-feather="users" class="w-5 h-5 mr-3"></i>
+                    Pengguna
+                </RouterLink>
 
-            <!-- Verval -->
-            <RouterLink
-                :to="{ name: 'admin.verification' }"
-                class="flex items-center px-6 py-3 text-blue-100 hover:bg-white/10 hover:border-l-4 hover:border-white/40"
-                :class="{
-                    'bg-white/20 border-l-4 border-white':
-                        $route.name === 'admin.verification',
-                }"
-            >
-                <i data-feather="check-circle" class="w-5 h-5 mr-3"></i>
-                Verifikasi
-            </RouterLink>
+                <!-- Verval -->
+                <RouterLink
+                    :to="{ name: 'admin.verification' }"
+                    class="sidebar-link"
+                    :class="{ 'sidebar-link--active': $route.name === 'admin.verification' }"
+                >
+                    <i data-feather="check-circle" class="w-5 h-5 mr-3"></i>
+                    Verifikasi
+                </RouterLink>
 
-            <!-- Notifications -->
-            <RouterLink
-                :to="{ name: 'admin.notifications' }"
-                class="flex items-center px-6 py-3 text-blue-100 hover:bg-white/10 hover:border-l-4 hover:border-white/40"
-                :class="{
-                    'bg-white/20 border-l-4 border-white':
-                        $route.name === 'admin.notifications',
-                }"
-            >
-                <i data-feather="bell" class="w-5 h-5 mr-3"></i>
-                Notifikasi
-            </RouterLink>
+                <!-- Notifications -->
+                <RouterLink
+                    :to="{ name: 'admin.notifications' }"
+                    class="sidebar-link"
+                    :class="{ 'sidebar-link--active': $route.name === 'admin.notifications' }"
+                >
+                    <i data-feather="bell" class="w-5 h-5 mr-3"></i>
+                    Notifikasi
+                </RouterLink>
 
-            <!-- Knowledge Base -->
-            <RouterLink
-                :to="{ name: 'admin.knowledge.list' }"
-                class="flex items-center px-6 py-3 text-blue-100 hover:bg-white/10 hover:border-l-4 hover:border-white/40"
-                :class="{
-                    'bg-white/20 border-l-4 border-white':
-                        $route.name === 'admin.knowledge.list',
-                }"
-            >
-                <i data-feather="book-open" class="w-5 h-5 mr-3"></i>
-                Bantuan & Panduan
-            </RouterLink>
+                <!-- Knowledge Base -->
+                <RouterLink
+                    :to="{ name: 'admin.knowledge.list' }"
+                    class="sidebar-link"
+                    :class="{ 'sidebar-link--active': $route.name === 'admin.knowledge.list' }"
+                >
+                    <i data-feather="book-open" class="w-5 h-5 mr-3"></i>
+                    Bantuan & Panduan
+                </RouterLink>
+            </div>
 
-            <!-- Logout -->
-            <a
-                @click="showLogoutModal = true"
-                class="flex items-center px-6 py-3 text-blue-100 hover:bg-white/10 hover:border-l-4 hover:border-white/40 mt-6 cursor-pointer"
-            >
-                <i data-feather="log-out" class="w-5 h-5 mr-3"></i>
-                Keluar
-            </a>
+            <!-- Logout — selalu di paling bawah -->
+            <div class="sidebar-nav__footer">
+                <a
+                    @click="showLogoutModal = true"
+                    class="sidebar-link sidebar-link--logout cursor-pointer"
+                >
+                    <i data-feather="log-out" class="w-5 h-5 mr-3"></i>
+                    Keluar
+                </a>
+            </div>
         </nav>
     </aside>
 
-    <!-- Modal Konfirmasi Logout dengan animasi -->
+    <!-- Modal Konfirmasi Logout -->
     <Teleport to="body">
         <Transition name="logout-fade">
             <div
@@ -136,7 +123,6 @@
                 @click.self="showLogoutModal = false"
             >
                 <div class="logout-modal-box">
-                    <!-- Icon animasi lingkaran + tanda tanya -->
                     <div class="logout-icon-wrap">
                         <svg class="logout-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <circle cx="50" cy="50" r="46" stroke="#ef4444" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
@@ -154,18 +140,8 @@
                     <p class="logout-text">Kamu akan keluar dari sesi ini.</p>
 
                     <div class="logout-actions">
-                        <button
-                            @click="showLogoutModal = false"
-                            class="btn-logout-cancel"
-                        >
-                            Tidak
-                        </button>
-                        <button
-                            @click="handleLogout"
-                            class="btn-logout-confirm"
-                        >
-                            Ya, Keluar
-                        </button>
+                        <button @click="showLogoutModal = false" class="btn-logout-cancel">Tidak</button>
+                        <button @click="handleLogout" class="btn-logout-confirm">Ya, Keluar</button>
                     </div>
                 </div>
             </div>
@@ -178,8 +154,62 @@
 .sidebar-wrap {
     width: 16rem;
     min-height: 100vh;
+    height: 100%;
     background: linear-gradient(180deg, #1e3a5f 0%, #1a4f8c 50%, #2475d0 100%);
     box-shadow: 2px 0 12px rgba(0, 0, 0, 0.2);
+    display: flex;
+    flex-direction: column;
+}
+
+/* ===== Nav ===== */
+.sidebar-nav {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-top: 24px;
+    overflow-y: auto;
+}
+
+.sidebar-nav__links {
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-nav__footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 12px;
+}
+
+/* ===== Link ===== */
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    padding: 12px 24px;
+    color: #bfdbfe;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: background 0.15s, border-left 0.15s;
+    border-left: 4px solid transparent;
+}
+.sidebar-link:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-left-color: rgba(255, 255, 255, 0.4);
+    color: white;
+}
+.sidebar-link--active {
+    background: rgba(255, 255, 255, 0.2);
+    border-left-color: white;
+    color: white;
+}
+.sidebar-link--logout {
+    color: white;
+}
+.sidebar-link--logout:hover {
+    background: rgba(239, 68, 68, 0.15);
+    border-left-color: rgba(255, 255, 255, 0.4);
+    color: white;
 }
 
 /* ===== Modal Logout ===== */
@@ -199,27 +229,21 @@
     to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* Lingkaran animasi */
 .logout-icon-wrap {
     position: relative;
     width: 90px;
     height: 90px;
     margin: 0 auto 20px;
 }
-
 .logout-icon-circle {
     position: absolute;
     top: 0; left: 0;
     width: 100%; height: 100%;
 }
-
 .circle-draw {
     animation: drawCircle 0.5s ease forwards 0.1s;
 }
-
-@keyframes drawCircle {
-    to { stroke-dashoffset: 0; }
-}
+@keyframes drawCircle { to { stroke-dashoffset: 0; } }
 
 .logout-icon-inner {
     position: absolute;
@@ -228,7 +252,6 @@
     align-items: center;
     justify-content: center;
 }
-
 .logout-icon-svg {
     width: 32px;
     height: 32px;
@@ -236,12 +259,8 @@
     opacity: 0;
     transform: scale(0.4);
 }
+@keyframes popIn { to { opacity: 1; transform: scale(1); } }
 
-@keyframes popIn {
-    to { opacity: 1; transform: scale(1); }
-}
-
-/* Teks */
 .logout-title {
     font-size: 20px;
     font-weight: 700;
@@ -251,7 +270,6 @@
     opacity: 0;
     transform: translateY(8px);
 }
-
 .logout-text {
     font-size: 14px;
     color: #64748b;
@@ -260,12 +278,8 @@
     opacity: 0;
     transform: translateY(8px);
 }
+@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
 
-@keyframes fadeUp {
-    to { opacity: 1; transform: translateY(0); }
-}
-
-/* Tombol */
 .logout-actions {
     display: flex;
     gap: 10px;
@@ -274,7 +288,6 @@
     opacity: 0;
     transform: translateY(8px);
 }
-
 .btn-logout-cancel {
     flex: 1;
     padding: 11px 0;
@@ -303,7 +316,6 @@
 }
 .btn-logout-confirm:hover { background: #dc2626; }
 
-/* Transition overlay */
 .logout-fade-enter-active { transition: opacity 0.2s ease; }
 .logout-fade-leave-active { transition: opacity 0.15s ease; }
 .logout-fade-enter-from, .logout-fade-leave-to { opacity: 0; }

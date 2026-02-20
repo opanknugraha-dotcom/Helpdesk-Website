@@ -31,17 +31,17 @@ const replyAttachments = ref([]);
 // Formatter Status & Prioritas
 const formatStatus = (status) => {
     const map = {
-        pending: "Tertunda",
+        pending: "Menunggu",
         on_progress: "Diproses",
         resolved: "Selesai",
-        rejected: "Ditolak",
+        rejected: "Dibatalkan",
     };
     return map[status] || status;
 };
 
 const formatPriority = (priority) => {
     const map = {
-        low: "Rendah",
+        low: "Mudah",
         medium: "Sedang",
         high: "Tinggi",
     };
@@ -192,8 +192,10 @@ onMounted(() => {
 
 <template>
     <div class="p-6">
-        <button @click="goBack" class="mb-6 flex items-center text-gray-600 hover:text-blue-600 transition-colors font-medium">
-            <i data-feather="arrow-left" class="w-4 h-4 mr-2"></i>
+
+        <!-- ── TOMBOL KEMBALI (style sama seperti profil) ── -->
+        <button @click="goBack" class="td-back-btn">
+            <i data-feather="arrow-left" class="td-back-btn__icon"></i>
             Kembali ke Daftar Tiket
         </button>
 
@@ -244,8 +246,8 @@ onMounted(() => {
                 <div class="text-[13px] text-gray-700 mt-1 mb-4">
                     Dilaporkan oleh <span class="font-semibold text-gray-600">{{ ticket?.user?.name || "-" }}</span>
                 </div>
-              <p class="mt-4 text-sm text-gray-600 whitespace-pre-line border-t border-gray-300 pt-4">
-                {{ ticket?.description || "-" }}
+                <p class="mt-4 text-sm text-gray-600 whitespace-pre-line border-t border-gray-300 pt-4">
+                    {{ ticket?.description || "-" }}
                 </p>
 
                 <div v-if="ticketAttachments.length" class="mt-4">
@@ -284,7 +286,7 @@ onMounted(() => {
                 </div>
                 <div v-if="ticket?.completed_by" class="mt-2 text-[12px] text-gray-500 italic">
                     <span v-if="ticket?.status === 'resolved'">Diselesaikan oleh <span class="font-bold text-green-600">{{ ticket.completed_by.name }}</span></span>
-                    <span v-else-if="ticket?.status === 'rejected'">Ditolak oleh <span class="font-bold text-red-600">{{ ticket.completed_by.name }}</span></span>
+                    <span v-else-if="ticket?.status === 'rejected'">Dibatalkan oleh <span class="font-bold text-red-600">{{ ticket.completed_by.name }}</span></span>
                     <span v-else-if="ticket?.status === 'on_progress'">Status diubah ke Proses oleh <span class="font-bold text-yellow-600">{{ ticket.completed_by.name }}</span></span>
                 </div>
             </div>
@@ -334,7 +336,6 @@ onMounted(() => {
                     <template v-else>
                         <div class="flex items-start flex-row-reverse space-x-3 space-x-reverse max-w-[75%]">
                             <img :src="`https://ui-avatars.com/api/?name=${reply.user.name}&background=0D8ABC&color=fff`" class="w-8 h-8 rounded-full flex-shrink-0" />
-
                             <div class="flex-1">
                                 <div class="flex items-center justify-end space-x-2 mb-1">
                                     <span class="text-[10px] text-gray-400">{{ reply.created_at ? DateTime.fromISO(reply.created_at).toFormat("HH:mm") : "-" }}</span>
@@ -383,10 +384,10 @@ onMounted(() => {
                             <div>
                                 <label class="text-[11px] font-bold text-gray-700 uppercase mb-1 block">Ubah Status</label>
                                 <select v-model="statusForm.status" class="px-3 py-2 border border-gray-200 rounded-lg text-sm w-full">
-                                    <option v-if="ticket?.status === 'pending'" value="pending" disabled>Tertunda</option>
+                                    <option v-if="ticket?.status === 'pending'" value="pending" disabled>Menunggu</option>
                                     <option value="on_progress">Diproses</option>
-                                    <option value="resolved">Selesai</option>
-                                    <option value="rejected">Ditolak</option>
+                                    <option value="resolved">Diselesaikan</option>
+                                    <option value="rejected">Dibatalkan</option>
                                 </select>
                             </div>
                             <button type="button" @click="openStatusModal" :disabled="loading" class="btn-primary justify-center w-full">
@@ -432,6 +433,34 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/* ===== TOMBOL KEMBALI (sama persis dengan profil) ===== */
+.td-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 18px;
+    padding: 7px 14px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.td-back-btn:hover {
+    background: #f0f4ff;
+    color: #2563eb;
+    border-color: #bfdbfe;
+}
+.td-back-btn__icon {
+    width: 14px;
+    height: 14px;
+}
+
+/* ===== BUTTON PRIMARY ===== */
 .btn-primary {
     display: inline-flex;
     align-items: center;
@@ -455,6 +484,7 @@ onMounted(() => {
 }
 .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
 
+/* ===== MODAL OVERLAY ===== */
 .modal-overlay {
     position: fixed; inset: 0;
     background: rgba(15, 23, 42, 0.55);
