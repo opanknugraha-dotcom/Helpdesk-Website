@@ -61,7 +61,7 @@ onMounted(() => {
                     <div class="flex items-start gap-4">
                         <i data-feather="book-open" class="w-4 h-4 text-[#7084a3] mt-1"></i>
                         <div>
-                            <h4 class="text-[13px] font-bold text-gray-700 leading-tight">Knowledge Base</h4>
+                            <h4 class="text-[13px] font-bold text-gray-700 leading-tight">Panduan & Bantuan </h4>
                             <p class="text-[10px] text-gray-400 mt-0.5">Akses panduan dan artikel solusi mandiri</p>
                         </div>
                     </div>
@@ -98,14 +98,14 @@ onMounted(() => {
                     <div class="flex items-start gap-4">
                         <i data-feather="bar-chart-2" class="w-4 h-4 text-[#e28a8a] mt-1"></i>
                         <div>
-                            <h4 class="text-[13px] font-bold text-gray-700 leading-tight">Dashboard Analytics</h4>
+                            <h4 class="text-[13px] font-bold text-gray-700 leading-tight">Dashboard Analisis</h4>
                             <p class="text-[10px] text-gray-400 mt-0.5">Monitor kinerja dan laporan lengkap</p>
                         </div>
                     </div>
                     <div class="flex items-start gap-4">
                         <i data-feather="user-check" class="w-4 h-4 text-[#e28a8a] mt-1"></i>
                         <div>
-                            <h4 class="text-[13px] font-bold text-gray-700 leading-tight">Manajemen User</h4>
+                            <h4 class="text-[13px] font-bold text-gray-700 leading-tight">Manajemen Pengguna</h4>
                             <p class="text-[10px] text-gray-400 mt-0.5">Atur akses dan hak pengguna sistem</p>
                         </div>
                     </div>

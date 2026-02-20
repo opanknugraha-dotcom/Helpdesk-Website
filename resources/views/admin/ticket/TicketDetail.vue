@@ -28,6 +28,26 @@ const statusForm = ref({ status: "" });
 const replyForm = ref({ content: "" });
 const replyAttachments = ref([]);
 
+// Formatter Status & Prioritas
+const formatStatus = (status) => {
+    const map = {
+        pending: "Menunggu",
+        on_progress: "Diproses",
+        resolved: "Selesai",
+        rejected: "Dibatalkan",
+    };
+    return map[status] || status;
+};
+
+const formatPriority = (priority) => {
+    const map = {
+        low: "Mudah",
+        medium: "Sedang",
+        high: "Tinggi",
+    };
+    return map[priority] || priority;
+};
+
 // ── Modal konfirmasi status ──
 const showStatusModal = ref(false);
 const openStatusModal = () => { showStatusModal.value = true; };
@@ -43,16 +63,19 @@ const statusModalColor = computed(() => {
     if (statusForm.value.status === "on_progress") return "#d97706";
     return "#1d4ed8";
 });
+
 const statusModalLabel = computed(() => {
-    if (statusForm.value.status === "resolved") return "Complete Ticket";
-    if (statusForm.value.status === "rejected") return "Reject Ticket";
-    if (statusForm.value.status === "on_progress") return "Set to Progress";
-    return "Update Status";
+    if (statusForm.value.status === "resolved") return "Selesaikan Tiket";
+    if (statusForm.value.status === "rejected") return "Tolak Tiket";
+    if (statusForm.value.status === "on_progress") return "Proses Tiket";
+    return "Perbarui Status";
 });
+
 const statusModalText = computed(() => {
-    const label = statusForm.value.status.replace("_", " ").replace(/\b\w/g, (l) => l.toUpperCase());
+    const label = formatStatus(statusForm.value.status);
     return `Status tiket akan diubah menjadi <strong>${label}</strong>.`;
 });
+
 const statusModalBtnClass = computed(() => {
     if (statusForm.value.status === "resolved") return "btn-confirm-yes--green";
     if (statusForm.value.status === "rejected") return "btn-confirm-yes--red";
@@ -68,13 +91,13 @@ const doUpdateStatus = async () => {
         await Swal.fire({
             icon: "success",
             title: "Berhasil!",
-            text: `Status berhasil diubah ke ${statusForm.value.status.replace("_", " ").replace(/\b\w/g, (l) => l.toUpperCase())}`,
+            text: `Status berhasil diubah ke ${formatStatus(statusForm.value.status)}`,
             timer: 1500,
             showConfirmButton: false,
         });
         router.push({ name: "admin.ticket" });
     } catch (e) {
-        Swal.fire({ icon: "error", title: "Error", text: e.response?.data?.message || "Gagal update status" });
+        Swal.fire({ icon: "error", title: "Error", text: e.response?.data?.message || "Gagal memperbarui status" });
     }
 };
 
@@ -111,6 +134,7 @@ const removeAttachment = (index) => {
     URL.revokeObjectURL(previewFiles.value[index].url);
     replyAttachments.value.splice(index, 1);
 };
+
 const openFilePreview = (item) => {
     const isOfficeDoc = item.file.type.includes("msword") || item.file.type.includes("wordprocessingml") || item.file.type.includes("officedocument") || item.file.type.includes("excel") || item.file.type.includes("spreadsheetml");
     if (isOfficeDoc) {
@@ -119,6 +143,7 @@ const openFilePreview = (item) => {
         document.body.appendChild(link); link.click(); document.body.removeChild(link);
     } else { window.open(item.url, "_blank"); }
 };
+
 const openReplyAttachment = (attachment) => {
     const url = `/storage/${attachment.file_path}`;
     const type = attachment.mime_type;
@@ -152,8 +177,8 @@ const ticketAttachments = computed(() => {
 const statusButtonText = computed(() => {
     if (statusForm.value.status === "resolved") return "Selesaikan Tiket";
     if (statusForm.value.status === "rejected") return "Tolak Tiket";
-    if (statusForm.value.status === "on_progress") return "Set to Progress";
-    return "Update Status";
+    if (statusForm.value.status === "on_progress") return "Proses Tiket";
+    return "Perbarui Status";
 });
 
 const handleReplySubmit = async () => {
@@ -176,7 +201,7 @@ const handleReplySubmit = async () => {
         await fetchTicketDetail();
         scrollToBottom();
     } catch (e) {
-        Swal.fire("Error", e.response?.data?.message || "Gagal mengirim reply", "error");
+        Swal.fire("Error", e.response?.data?.message || "Gagal mengirim balasan", "error");
     }
 };
 
@@ -190,12 +215,13 @@ onMounted(() => {
 
 <template>
     <div class="p-6">
-        <button @click="goBack" class="mb-6 flex items-center text-gray-600 hover:text-blue-600 transition-colors font-medium">
-            <i data-feather="arrow-left" class="w-4 h-4 mr-2"></i>
+
+        <!-- ── TOMBOL KEMBALI (style sama seperti profil) ── -->
+        <button @click="goBack" class="td-back-btn">
+            <i data-feather="arrow-left" class="td-back-btn__icon"></i>
             Kembali ke Daftar Tiket
         </button>
 
-        <!-- Modal Konfirmasi Update Status -->
         <teleport to="body">
             <transition name="confirm-fade">
                 <div v-if="showStatusModal" class="modal-overlay" @click.self="cancelStatusModal">
@@ -237,18 +263,16 @@ onMounted(() => {
             </transition>
         </teleport>
 
-        <!-- Ticket Detail Card -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 mb-6">
             <div class="p-6">
-                <h3 class="text-xl font-bold text-gray-800">{{ ticket?.title || "Loading..." }}</h3>
+                <h3 class="text-xl font-bold text-gray-800">{{ ticket?.title || "Memuat..." }}</h3>
                 <div class="text-[13px] text-gray-700 mt-1 mb-4">
-                    Reported by <span class="font-semibold text-gray-600">{{ ticket?.user?.name || "-" }}</span>
+                    Dilaporkan oleh <span class="font-semibold text-gray-600">{{ ticket?.user?.name || "-" }}</span>
                 </div>
-              <p class="mt-4 text-sm text-gray-600 whitespace-pre-line border-t border-gray-300 pt-4">
-                {{ ticket?.description || "-" }}
+                <p class="mt-4 text-sm text-gray-600 whitespace-pre-line border-t border-gray-300 pt-4">
+                    {{ ticket?.description || "-" }}
                 </p>
 
-                <!-- Ticket-level Attachments -->
                 <div v-if="ticketAttachments.length" class="mt-4">
                     <h5 class="text-sm font-medium text-gray-700 mb-2">Lampiran</h5>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -270,39 +294,35 @@ onMounted(() => {
                     </div>
                 </div>
 
-                <!-- Status & Priority badges -->
                 <div class="mt-6 flex items-center space-x-3">
                     <span class="px-3 py-1 text-xs font-medium rounded-lg" :class="{
                         'text-blue-700 bg-blue-100': ticket?.status === 'pending',
                         'text-yellow-700 bg-yellow-100': ticket?.status === 'on_progress',
                         'text-green-700 bg-green-100': ticket?.status === 'resolved',
                         'text-red-700 bg-red-100': ticket?.status === 'rejected',
-                    }">{{ ticket?.status ? ticket?.status.replace("_", " ") : "" }}</span>
+                    }">{{ formatStatus(ticket?.status) }}</span>
                     <span class="px-3 py-1 text-xs font-medium rounded-lg" :class="{
                         'text-red-700 bg-red-100': ticket?.priority === 'high',
                         'text-yellow-700 bg-yellow-100': ticket?.priority === 'medium',
                         'text-green-700 bg-green-100': ticket?.priority === 'low',
-                    }">{{ ticket?.priority }}</span>
+                    }">{{ formatPriority(ticket?.priority) }}</span>
                 </div>
                 <div v-if="ticket?.completed_by" class="mt-2 text-[12px] text-gray-500 italic">
-                    <span v-if="ticket?.status === 'resolved'">Completed by <span class="font-bold text-green-600">{{ ticket.completed_by.name }}</span></span>
-                    <span v-else-if="ticket?.status === 'rejected'">Rejected by <span class="font-bold text-red-600">{{ ticket.completed_by.name }}</span></span>
-                    <span v-else-if="ticket?.status === 'on_progress'">Updated to Progress by <span class="font-bold text-yellow-600">{{ ticket.completed_by.name }}</span></span>
+                    <span v-if="ticket?.status === 'resolved'">Diselesaikan oleh <span class="font-bold text-green-600">{{ ticket.completed_by.name }}</span></span>
+                    <span v-else-if="ticket?.status === 'rejected'">Dibatalkan oleh <span class="font-bold text-red-600">{{ ticket.completed_by.name }}</span></span>
+                    <span v-else-if="ticket?.status === 'on_progress'">Status diubah ke Proses oleh <span class="font-bold text-yellow-600">{{ ticket.completed_by.name }}</span></span>
                 </div>
             </div>
         </div>
 
-        <!-- Ticket Discussion -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
             <div class="bg-gray-50 px-6 py-3 border-b border-gray-100">
-                <h4 class="text-xs font-bold text-gray-500 uppercase">Ticket Discussion</h4>
+                <h4 class="text-xs font-bold text-gray-500 uppercase">Diskusi Tiket</h4>
             </div>
 
-            <!-- Discussion Replies -->
             <div ref="chatContainer" class="px-6 py-4 space-y-4 max-h-[500px] overflow-y-auto bg-gray-80">
                 <div v-for="reply in discussionReplies" :key="reply.id" class="flex" :class="reply.user.id === authStore.user?.id ? 'justify-end' : 'justify-start'">
 
-                    <!-- User Message (Left) -->
                     <template v-if="reply.user.id !== authStore.user?.id">
                         <div class="flex items-start space-x-3 max-w-[75%]">
                             <img :src="`https://ui-avatars.com/api/?name=${reply.user.name}&background=0D8ABC&color=fff`" class="w-8 h-8 rounded-full flex-shrink-0" />
@@ -336,11 +356,9 @@ onMounted(() => {
                         </div>
                     </template>
 
-                    <!-- Admin Message (Right) -->
                     <template v-else>
                         <div class="flex items-start flex-row-reverse space-x-3 space-x-reverse max-w-[75%]">
                             <img :src="`https://ui-avatars.com/api/?name=${reply.user.name}&background=0D8ABC&color=fff`" class="w-8 h-8 rounded-full flex-shrink-0" />
-
                             <div class="flex-1">
                                 <div class="flex items-center justify-end space-x-2 mb-1">
                                     <span class="text-[10px] text-gray-400">{{ reply.created_at ? DateTime.fromISO(reply.created_at).toFormat("HH:mm") : "-" }}</span>
@@ -373,14 +391,11 @@ onMounted(() => {
                 </div>
             </div>
 
-            <!-- Reply Form -->
             <div class="p-6 bg-white border-t border-gray-100">
                 <h4 class="text-sm font-bold text-gray-700 mb-3">Kirim Balasan Tiket</h4>
                 <form @submit.prevent="handleReplySubmit" class="space-y-3">
 
-                    <!-- Row atas: Textarea (kiri) + Status & Action Button (kanan) -->
                     <div class="flex gap-4 items-start">
-                        <!-- Textarea -->
                         <textarea
                         v-model="replyForm.content"
                         rows="4"
@@ -388,15 +403,14 @@ onMounted(() => {
                         class="flex-1 w-full px-4 py-3 border rounded-xl text-sm focus:ring-2 focus:ring-blue-500 resize-none">
                         </textarea>
 
-                        <!-- Status & Action Button -->
                         <div class="flex flex-col items-stretch gap-2 flex-shrink-0 w-80">
                             <div>
                                 <label class="text-[11px] font-bold text-gray-700 uppercase mb-1 block">Ubah Status</label>
                                 <select v-model="statusForm.status" class="px-3 py-2 border border-gray-200 rounded-lg text-sm w-full">
-                                    <option v-if="ticket?.status === 'pending'" value="pending" disabled>Pending</option>
-                                    <option value="on_progress">On Progress</option>
-                                    <option value="resolved">Resolved</option>
-                                    <option value="rejected">Rejected</option>
+                                    <option v-if="ticket?.status === 'pending'" value="pending" disabled>Menunggu</option>
+                                    <option value="on_progress">Diproses</option>
+                                    <option value="resolved">Diselesaikan</option>
+                                    <option value="rejected">Dibatalkan</option>
                                 </select>
                             </div>
                             <button type="button" @click="openStatusModal" :disabled="loading" class="btn-primary justify-center w-full">
@@ -406,7 +420,6 @@ onMounted(() => {
                         </div>
                     </div>
 
-                    <!-- Row bawah: Lampiran (kiri) + Kirim (tengah) -->
                     <div class="flex items-center gap-2">
                         <label class="inline-flex items-center px-3 py-1.5 bg-gray-100 text-gray-700 rounded-lg cursor-pointer hover:bg-gray-200 text-sm space-x-1">
                             <i data-feather="paperclip" class="w-4 h-4"></i>
@@ -416,7 +429,6 @@ onMounted(() => {
                         <button type="submit" :disabled="loading" class="btn-primary">Kirim</button>
                     </div>
 
-                    <!-- Preview Files -->
                     <div v-if="previewFiles.length" class="flex flex-wrap gap-3">
                         <div v-for="(item, index) in previewFiles" :key="index" class="relative group flex items-center p-2 pr-8 bg-white border border-gray-200 rounded-lg shadow-sm hover:border-blue-300 transition-all cursor-pointer" style="min-width: 180px; max-width: 240px" @click="openFilePreview(item)">
                             <div class="flex-shrink-0 w-10 h-10 flex items-center justify-center bg-gray-50 rounded overflow-hidden">
@@ -444,6 +456,34 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/* ===== TOMBOL KEMBALI (sama persis dengan profil) ===== */
+.td-back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 18px;
+    padding: 7px 14px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.td-back-btn:hover {
+    background: #f0f4ff;
+    color: #2563eb;
+    border-color: #bfdbfe;
+}
+.td-back-btn__icon {
+    width: 14px;
+    height: 14px;
+}
+
+/* ===== BUTTON PRIMARY ===== */
 .btn-primary {
     display: inline-flex;
     align-items: center;
@@ -467,6 +507,7 @@ onMounted(() => {
 }
 .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
 
+/* ===== MODAL OVERLAY ===== */
 .modal-overlay {
     position: fixed; inset: 0;
     background: rgba(15, 23, 42, 0.55);

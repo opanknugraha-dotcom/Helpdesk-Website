@@ -52,6 +52,9 @@ const goToStaff = () => {
     router.push({ name: "admin.staff" });
 };
 
+const goToTicketManagement = () => {
+    router.push({ name: "admin.ticket" }); 
+};
 const toggleStatusFilter = (status) => {
     const index = activeStatusFilters.value.indexOf(status);
     if (index > -1) {
@@ -223,28 +226,28 @@ const timeLabel = (f) =>
 
         <!-- STATUS CARDS -->
         <div class="db-status-row">
-            <div class="db-scard db-scard--pending" @click="goToDetail(null)">
+            <div class="db-scard db-scard--pending" @click="goToTicketManagement">
                 <div>
                     <div class="db-scard__label">MENUNGGU</div>
                     <div class="db-scard__val">{{ ticketCounts.pending }}</div>
                 </div>
                 <div class="db-scard__icon"><i data-feather="clock"></i></div>
             </div>
-            <div class="db-scard db-scard--on_progress">
+            <div class="db-scard db-scard--on_progress" @click="goToTicketManagement">
                 <div>
                     <div class="db-scard__label">DIPROSES</div>
                     <div class="db-scard__val">{{ ticketCounts.on_progress }}</div>
                 </div>
                 <div class="db-scard__icon"><i data-feather="activity"></i></div>
             </div>
-            <div class="db-scard db-scard--rejected">
+            <div class="db-scard db-scard--rejected" @click="goToTicketManagement">
                 <div>
                     <div class="db-scard__label">DIBATALKAN</div>
                     <div class="db-scard__val">{{ ticketCounts.rejected }}</div>
                 </div>
                 <div class="db-scard__icon"><i data-feather="x-circle"></i></div>
             </div>
-            <div class="db-scard db-scard--resolved">
+            <div class="db-scard db-scard--resolved" @click="goToTicketManagement">
                 <div>
                     <div class="db-scard__label">DISELESAIKAN</div>
                     <div class="db-scard__val">{{ ticketCounts.resolved }}</div>
@@ -344,9 +347,9 @@ const timeLabel = (f) =>
                     </tbody>
                 </table>
             </div>
-            <div class="db-table-foot">
-                <button class="db-btn-all">Lihat Semua</button>
-            </div>
+                <div class="db-table-foot">
+                  <button @click="goToTicketManagement" class="db-btn-all">Lihat Semua</button>
+                </div>
         </div>
 
     </div>
@@ -385,7 +388,6 @@ const timeLabel = (f) =>
     transform: translateY(-2px);
 }
 
-/* ===== OPSI 2: Vertikal atas gelap → bawah terang (elegan) ===== */
 .db-scard--pending {
     background: linear-gradient(180deg, #1d4ed8 0%, #60a5fa 100%);
 }
@@ -522,8 +524,174 @@ const timeLabel = (f) =>
 }
 .db-btn-all:hover { background: #2563eb; }
 
+/* ===== RESPONSIVE ===== */
+
+/* Tablet landscape (≤1024px) */
 @media (max-width: 1024px) {
-    .db-charts-row { grid-template-columns: 1fr; }
-    .db-status-row { grid-template-columns: repeat(2, 1fr); }
+    .db-charts-row {
+        grid-template-columns: 1fr;
+    }
+    .db-status-row {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .db-right-col {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+    .db-stat-cards {
+        grid-template-columns: 1fr 1fr;
+    }
+    .db-panel--donut .db-donut-wrap {
+        height: 240px;
+    }
+}
+
+/* Tablet portrait (≤768px) */
+@media (max-width: 768px) {
+    .db-page {
+        padding: 12px;
+        gap: 12px;
+    }
+    .db-status-row {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+    .db-scard {
+        padding: 14px 16px;
+    }
+    .db-scard__val {
+        font-size: 28px;
+    }
+    .db-scard__icon {
+        width: 38px;
+        height: 38px;
+    }
+    .db-charts-row {
+        grid-template-columns: 1fr;
+    }
+    .db-right-col {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+    .db-panel__head {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .db-chart-wrap {
+        height: 200px;
+    }
+    .db-panel--donut .db-donut-wrap {
+        height: 220px;
+    }
+    .db-table th,
+    .db-table td {
+        padding: 8px 12px;
+    }
+    .db-tabs {
+        flex-wrap: wrap;
+    }
+}
+
+/* Mobile (≤480px) */
+@media (max-width: 480px) {
+    .db-page {
+        padding: 10px;
+        gap: 10px;
+    }
+    .db-status-row {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+    .db-scard {
+        padding: 12px 14px;
+        border-radius: 8px;
+    }
+    .db-scard__label {
+        font-size: 9px;
+        margin-bottom: 4px;
+    }
+    .db-scard__val {
+        font-size: 24px;
+    }
+    .db-scard__icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+    }
+    .db-scard__icon svg {
+        width: 18px;
+        height: 18px;
+    }
+    .db-charts-row {
+        grid-template-columns: 1fr;
+    }
+    .db-right-col {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .db-stat-cards {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+    .db-statcard {
+        padding: 12px 8px;
+    }
+    .db-statcard__val {
+        font-size: 18px;
+    }
+    .db-panel__head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 10px 14px;
+    }
+    .db-panel__title {
+        font-size: 12px;
+    }
+    .db-tabs {
+        width: 100%;
+        justify-content: space-between;
+    }
+    .db-tab {
+        flex: 1;
+        text-align: center;
+        padding: 4px 6px;
+        font-size: 9px;
+    }
+    .db-chart-wrap {
+        height: 180px;
+        padding: 10px 12px;
+    }
+    .db-panel--donut .db-donut-wrap {
+        height: 200px;
+        padding: 10px;
+    }
+
+    /* Sembunyikan kolom Tanggal di layar sempit */
+    .db-table th:last-child,
+    .db-table td:last-child {
+        display: none;
+    }
+    .db-table th,
+    .db-table td {
+        padding: 8px 10px;
+    }
+    .db-tkt-subj {
+        font-size: 11px;
+    }
+    .db-badge {
+        padding: 2px 7px;
+        font-size: 9px;
+    }
+    .db-table-foot {
+        padding: 10px 14px;
+    }
+    .db-btn-all {
+        width: 100%;
+        text-align: center;
+        padding: 8px;
+    }
 }
 </style>

@@ -18,12 +18,21 @@ const filters = ref({
 
 const formatStatus = (status) => {
     const statusMap = {
-        pending: "Pending",
-        on_progress: "On Progress",
-        resolved: "Resolved",
-        rejected: "Rejected",
+        pending: "Menunggu",
+        on_progress: "Diproses",
+        resolved: "Diselesaikan",
+        rejected: "Dibatalkan",
     };
     return statusMap[status] || status;
+};
+
+const formatPriority = (priority) => {
+    const priorityMap = {
+        high: "Tinggi",
+        medium: "Sedang",
+        low: "Mudah",
+    };
+    return priorityMap[priority] || priority;
 };
 
 const buildDateParams = (dateFilter) => {
@@ -128,9 +137,9 @@ onMounted(async () => {
                     </svg>
                     <select v-model="filters.priority" class="filter-select">
                         <option value="">Semua Prioritas</option>
-                        <option value="high">High</option>
-                        <option value="medium">Medium</option>
-                        <option value="low">Low</option>
+                        <option value="high">Sulit</option>
+                        <option value="medium">Sedang</option>
+                        <option value="low">Mudah</option>
                     </select>
                 </div>
 
@@ -237,7 +246,7 @@ onMounted(async () => {
                                     'badge--yellow': ticket.priority === 'medium',
                                     'badge--green':  ticket.priority === 'low',
                                 }">
-                                    {{ capitalize(ticket.priority) }}
+                                    {{ formatPriority(ticket.priority) }}
                                 </span>
                             </td>
 
@@ -261,16 +270,16 @@ onMounted(async () => {
 
                                     <div class="action-meta">
                                         <p v-if="ticket.status === 'resolved' && ticket.completed_by" class="meta-resolved">
-                                            Resolved by {{ ticket.completed_by.name }}
+                                            Diselesaikan oleh {{ ticket.completed_by.name }}
                                         </p>
                                         <p v-else-if="ticket.status === 'rejected' && ticket.completed_by" class="meta-rejected">
-                                            Rejected by {{ ticket.completed_by.name }}
+                                            Dibatalkan oleh {{ ticket.completed_by.name }}
                                         </p>
                                         <p v-else-if="ticket.status === 'on_progress' && ticket.completed_by" class="meta-progress">
-                                            Progress by {{ ticket.completed_by.name }}
+                                            Diproses oleh {{ ticket.completed_by.name }}
                                         </p>
                                         <p v-else-if="ticket.ticket_replies?.length > 0" class="meta-reply">
-                                            Last reply: {{ ticket.ticket_replies[ticket.ticket_replies.length - 1].user.name }}
+                                            Balasan terakhir oleh {{ ticket.ticket_replies[ticket.ticket_replies.length - 1].user.name }}
                                         </p>
                                     </div>
                                 </div>
@@ -514,6 +523,13 @@ onMounted(async () => {
 .badge--green  { background: #dcfce7; color: #166534; }
 .badge--red    { background: #fee2e2; color: #991b1b; }
 
+.data-table th:last-child,
+.data-table td:last-child {
+    width: 200px;
+    min-width: 200px;
+    max-width: 220px;
+}
+
 /* ===== Action Cell ===== */
 .action-cell { display: flex; flex-direction: column; gap: 7px; }
 .btn-answer {
@@ -530,11 +546,16 @@ onMounted(async () => {
     transition: background 0.15s, box-shadow 0.15s;
     white-space: nowrap;
     width: fit-content;
-    box-shadow: 0 1px 4px rgba(29, 78, 216, 0.2);
+    align-self: flex-start; /* penting */
 }
 .btn-answer:hover { background: #1e40af; box-shadow: 0 3px 10px rgba(29, 78, 216, 0.3); }
 
-.action-meta { font-size: 11px; line-height: 1.5; }
+.action-meta {
+    font-size: 11px;
+    line-height: 1.4;
+    white-space: normal;       
+    word-break: break-word;   
+}
 .meta-resolved { color: #16a34a; font-weight: 600; }
 .meta-rejected { color: #dc2626; font-weight: 600; }
 .meta-progress { color: #d97706; font-weight: 600; }

@@ -753,8 +753,20 @@ onMounted(async () => {
 .pf-info-item__label { font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }
 .pf-info-item__value { font-size: 14px; font-weight: 600; color: #0f172a; }
 .pf-password-row { display: flex; align-items: center; gap: 10px; }
-.pf-eye-btn { background: none; border: none; cursor: pointer; color: #94a3b8; padding: 4px; display: flex; align-items: center; transition: color 0.2s; border-radius: 6px; }
-.pf-eye-btn:hover { color: #2563eb; background: #f1f5f9; }
+.pf-eye-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: #94a3b8;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    transition: color 0.18s ease;
+}
+
+.pf-eye-btn:hover {
+    color: #1e40af;
+}
 .pf-card__footer { padding: 16px 22px; border-top: 1px solid #f1f5f9; background: #fafbff; }
 .pf-change-pass-btn { display: inline-flex; align-items: center; padding: 9px 18px; background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; border-radius: 30px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
 .pf-change-pass-btn:hover { background: #dbeafe; border-color: #93c5fd; transform: translateY(-1px); }
@@ -799,8 +811,21 @@ onMounted(async () => {
 .pf-input { width: 100%; padding: 9px 12px 9px 36px; border: 1px solid #e2e8f0; border-radius: 9px; font-size: 13px; color: #1e293b; background: #f8fafc; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
 .pf-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); background: white; }
 .pf-input--padded-right { padding-right: 40px; }
-.pf-input-eye { position: absolute; right: 12px; background: none; border: none; cursor: pointer; color: #94a3b8; display: flex; align-items: center; transition: color 0.2s; }
-.pf-input-eye:hover { color: #3b82f6; }
+.pf-input-eye {
+    position: absolute;
+    right: 12px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #94a3b8;
+    display: flex;
+    align-items: center;
+    transition: color 0.18s ease;
+}
+
+.pf-input-eye:hover {
+    color: #1e40af;
+}
 .pf-modal__actions { display: flex; gap: 10px; padding-top: 4px; }
 .pf-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; padding: 9px 14px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; border: none; }
 .pf-btn--primary { background: linear-gradient(135deg, #1a4f8c, #2475d0); color: white; box-shadow: 0 3px 10px rgba(36,117,208,0.25); }

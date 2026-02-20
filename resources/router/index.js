@@ -142,7 +142,7 @@ const router = createRouter({
           path: 'staff', 
           name: 'admin.staff', 
           component: Staff, 
-          meta: { requiresAuth: true, role: 'admin', title: 'Staff' } 
+          meta: { requiresAuth: true, role: 'admin', title: 'Karyawan' } 
         },
         { 
           path: 'user', 

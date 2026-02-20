@@ -1,6 +1,6 @@
 <template>
     <div class="wrapper">
-        <h2>{{ editMode ? "Edit Tutor" : "Upload Tutor" }}</h2>
+        <h2>{{ editMode ? "Ubah Tutor" : "Unggah Tutor" }}</h2>
 
         <form @submit.prevent="submit">
 
@@ -54,7 +54,7 @@
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M3 7C3 5.89543 3.89543 5 5 5H10.5858C10.851 5 11.1054 5.10536 11.2929 5.29289L12.7071 6.70711C12.8946 6.89464 13.149 7 13.4142 7H19C20.1046 7 21 7.89543 21 9V18C21 19.1046 20.1046 20 19 20H5C3.89543 20 3 19.1046 3 18V7Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
-                        File / Video Device
+                        File / Video Perangkat
                     </button>
                     <button
                         type="button"
@@ -65,7 +65,7 @@
                             <path d="M10 13C10.4295 13.5741 10.9774 14.0492 11.6066 14.3929C12.2357 14.7367 12.9315 14.9411 13.6467 14.9923C14.3618 15.0435 15.0796 14.9403 15.7513 14.6897C16.4231 14.4392 17.0331 14.047 17.54 13.54L20.54 10.54C21.4508 9.59699 21.9548 8.33397 21.9434 7.02299C21.932 5.71201 21.4061 4.45794 20.4791 3.5309C19.5521 2.60386 18.298 2.07802 16.987 2.06663C15.676 2.05523 14.413 2.55921 13.47 3.46997L11.75 5.17997" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                             <path d="M14 11C13.5705 10.4259 13.0226 9.95083 12.3934 9.60706C11.7643 9.26329 11.0685 9.05889 10.3533 9.00768C9.63816 8.95646 8.92037 9.05969 8.24864 9.31025C7.5769 9.5608 6.96689 9.953 6.46001 10.46L3.46001 13.46C2.54917 14.403 2.04519 15.666 2.05659 16.977C2.06798 18.288 2.59383 19.5421 3.52087 20.4691C4.4479 21.3961 5.70198 21.922 7.01296 21.9334C8.32394 21.9448 9.58696 21.4408 10.53 20.53L12.24 18.82" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
-                        Link YouTube
+                        Tautan YouTube
                     </button>
                 </div>
 
@@ -91,7 +91,7 @@
                     />
                 </div>
 
-                <!-- Progress Upload -->
+                <!-- Progres Unggah -->
                 <div v-if="uploadProgress > 0 && attachmentType === 'file'" class="upload-status-container">
                     <div class="circular-progress">
                         <svg viewBox="0 0 36 36" class="circular-chart">
@@ -113,11 +113,11 @@
                     </div>
                 </div>
 
-                <!-- Preview -->
+                <!-- Pratinjau -->
                 <div class="preview-container" v-if="currentPreviewSrc || youtubeEmbedUrl">
                     <div class="preview-header">
                         <p class="preview-label">
-                            Preview Lampiran
+                            Pratinjau Lampiran
                             {{ editMode && !previewUrl && !form.youtube_url ? "(Lama)" : "(Baru)" }}:
                         </p>
                         <button type="button" class="btn-remove" @click="resetAttachment">
@@ -155,7 +155,7 @@
                                     </span>
                                     <div class="file-text-wrapper">
                                         <span class="filename-text">{{ fileName }}</span>
-                                        <small class="file-type-hint">Dokumen siap diupload</small>
+                                        <small class="file-type-hint">Dokumen siap diunggah</small>
                                     </div>
                                 </div>
                             </div>
@@ -168,7 +168,7 @@
             <div class="btn-row">
                 <button type="submit" class="btn-primary" :disabled="loading">
                     <span v-if="loading" class="loader"></span>
-                    {{ loading ? "Memproses..." : editMode ? "Update Data" : "Upload Sekarang" }}
+                    {{ loading ? "Memproses..." : editMode ? "Perbarui Data" : "Unggah Sekarang" }}
                 </button>
                 <button type="button" class="btn-secondary" @click="confirmBack" :disabled="loading">
                     Kembali
@@ -326,6 +326,7 @@ export default {
                 icon: "warning",
                 showCancelButton: true,
                 confirmButtonText: "Ya, Keluar",
+                cancelButtonText: "Tidak",
             }).then((res) => {
                 if (res.isConfirmed) this.$router.back();
             });
@@ -334,7 +335,7 @@ export default {
         async submit() {
             // 1. Munculkan Konfirmasi SweetAlert2
             const result = await Swal.fire({
-                title: this.editMode ? "Simpan Perubahan?" : "Upload Sekarang?",
+                title: this.editMode ? "Simpan Perubahan?" : "Unggah Sekarang?",
                 text: this.editMode
                     ? "Data yang diubah akan langsung diperbarui di sistem."
                     : "Pastikan data yang diisi sudah benar.",
@@ -346,10 +347,10 @@ export default {
                 cancelButtonText: "Batal",
             });
 
-            // 2. Jika user menekan tombol Batal, stop fungsi di sini
+            // 2. Jika pengguna menekan tombol Batal, hentikan fungsi di sini
             if (!result.isConfirmed) return;
 
-            // 3. Jika user menekan "Ya", lanjut proses upload/update
+            // 3. Jika pengguna menekan "Ya", lanjut proses unggah/perbarui
             this.loading = true;
             const fd = new FormData();
             fd.append("title",       this.form.title);
@@ -393,7 +394,7 @@ export default {
                 console.error(err);
                 Swal.fire("Gagal", "Terjadi kesalahan saat menyimpan data", "error");
             } finally {
-                this.loading       = false;
+                this.loading        = false;
                 this.uploadProgress = 0;
             }
         },
@@ -488,7 +489,7 @@ input:focus,
     display: block;
 }
 
-/* ===== Preview ===== */
+/* ===== Pratinjau ===== */
 .preview-container {
     margin-top: 20px;
     padding: 20px;
@@ -520,7 +521,7 @@ input:focus,
     background: #000;
 }
 
-/* ===== File Info ===== */
+/* ===== Info File ===== */
 .file-info-card {
     display: flex;
     align-items: center;
@@ -581,7 +582,7 @@ input:focus,
     font-weight: 600;
 }
 
-/* ===== Upload Progress ===== */
+/* ===== Progres Unggah ===== */
 .upload-status-container {
     display: flex;
     align-items: center;
@@ -615,16 +616,16 @@ input:focus,
     text-anchor: middle;
 }
 
-/* ===== Loader ===== */
+/* ===== Pemuat ===== */
 .loader {
     border: 3px solid #f3f3f3;
     border-top: 3px solid #fff;
     border-radius: 50%;
     width: 18px;
     height: 18px;
-    animation: spin 1s linear infinite;
+    animation: putar 1s linear infinite;
 }
-@keyframes spin {
+@keyframes putar {
     0%   { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
 }
