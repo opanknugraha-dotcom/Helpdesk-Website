@@ -23,7 +23,7 @@ const currentPage = ref(1);
 const perPage     = ref(10);
 
 // Modal konfirmasi
-const showConfirmAddModal    = ref(false);   // ← BARU: konfirmasi Tambah User
+const showConfirmAddModal    = ref(false);
 const showConfirmEditModal   = ref(false);
 const showConfirmDeleteModal = ref(false);
 const confirmDeleteTarget    = ref(null);
@@ -93,16 +93,14 @@ const openEditModal = (user) => {
 };
 
 // ── Konfirmasi Tambah ──
-// Dipanggil saat submit form tambah
 const handleAddUser = () => {
     showAddModal.value       = false;
     showConfirmAddModal.value = true;
 };
 const cancelConfirmAdd = () => {
     showConfirmAddModal.value = false;
-    showAddModal.value        = true;   // kembalikan form
+    showAddModal.value        = true;
 };
-// Lanjutkan simpan ke backend (tidak diubah)
 const proceedAddSave = async () => {
     showConfirmAddModal.value = false;
     try {
@@ -122,14 +120,12 @@ const proceedAddSave = async () => {
 };
 
 // ── Konfirmasi Edit ──
-// Dipanggil saat klik "Simpan Perubahan" di form edit
 const handleEditUser = () => {
     showConfirmEditModal.value = true;
 };
 const cancelConfirmEdit = () => {
     showConfirmEditModal.value = false;
 };
-// Lanjutkan simpan ke backend
 const proceedEditSave = async () => {
     showConfirmEditModal.value = false;
     try {
@@ -139,7 +135,7 @@ const proceedEditSave = async () => {
         Swal.fire({
             icon: "success",
             title: "Berhasil!",
-            text: "User berhasil diupdate",
+            text: "User berhasil diperbarui",
             timer: 1500,
             showConfirmButton: false,
         });
@@ -201,7 +197,7 @@ watch(perPage,     () => { currentPage.value = 1; });
 <template>
     <div class="page-wrap">
 
-        <!-- Page Header -->
+        <!-- Kepala Halaman -->
         <div class="page-header">
             <div class="page-header-left">
                 <div class="page-icon">
@@ -213,7 +209,7 @@ watch(perPage,     () => { currentPage.value = 1; });
                     </svg>
                 </div>
                 <div>
-                    <h1 class="page-title">Manajemen Users</h1>
+                    <h1 class="page-title">Manajemen Pengguna</h1>
                     <p class="page-subtitle">Kelola data pengguna sistem</p>
                 </div>
             </div>
@@ -243,23 +239,23 @@ watch(perPage,     () => { currentPage.value = 1; });
             </button>
         </div>
 
-        <!-- Loading -->
+        <!-- Memuat Data -->
         <div v-if="loading" class="loading-state">
             <div class="spinner"></div>
             <p>Memuat data...</p>
         </div>
 
-        <!-- Table Card -->
+        <!-- Kartu Tabel -->
         <div v-else class="table-card">
             <div class="table-wrap">
                 <table class="data-table">
                     <thead>
                         <tr>
                             <th style="width: 52px;">No</th>
-                            <th>Username</th>
+                            <th>Nama Pengguna</th>
                             <th>Email</th>
                             <th>No Telepon</th>
-                            <th>Password</th>
+                            <th>Kata Sandi</th>
                             <th style="width: 160px;">Aksi</th>
                         </tr>
                     </thead>
@@ -269,9 +265,11 @@ watch(perPage,     () => { currentPage.value = 1; });
                             <td>
                                 <div class="user-cell">
                                     <div class="avatar">{{ user.name.charAt(0).toUpperCase() }}</div>
-                                    <div class="user-info">
+                                        <div class="user-info">
                                         <span class="user-name">{{ user.name }}</span>
-                                        <span class="user-role">{{ user.role }}</span>
+                                             <span class="user-role">
+                                                 {{ user.role === 'user' ? 'Pengguna' : user.role }}
+                                             </span>
                                     </div>
                                 </div>
                             </td>
@@ -282,7 +280,11 @@ watch(perPage,     () => { currentPage.value = 1; });
                                     <span class="password-text">
                                         {{ visiblePasswords[user.id] ? (user.password_asli || "••••••••") : "••••••••" }}
                                     </span>
-                                    <button @click="togglePasswordVisibility(user.id)" class="eye-btn" :title="visiblePasswords[user.id] ? 'Sembunyikan' : 'Tampilkan'">
+                                    <button
+                                        @click="togglePasswordVisibility(user.id)"
+                                        class="eye-btn"
+                                        :title="visiblePasswords[user.id] ? 'Sembunyikan' : 'Tampilkan'"
+                                    >
                                         <svg v-if="!visiblePasswords[user.id]" width="15" height="15" viewBox="0 0 24 24" fill="none">
                                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                             <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
@@ -302,7 +304,7 @@ watch(perPage,     () => { currentPage.value = 1; });
                                                 <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                             </svg>
-                                            Edit
+                                            Ubah
                                         </button>
                                         <button @click="confirmDelete(user)" class="btn-delete">
                                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
@@ -312,7 +314,7 @@ watch(perPage,     () => { currentPage.value = 1; });
                                             Hapus
                                         </button>
                                     </div>
-                                   <div class="text-xs text-gray-500 text-center">
+                                    <div class="text-xs text-gray-500 text-center">
                                         Dibuat oleh
                                         <span class="font-medium">
                                             {{ user.created_by?.name || "Sistem" }}
@@ -331,7 +333,7 @@ watch(perPage,     () => { currentPage.value = 1; });
                                     <line x1="8" y1="21" x2="16" y2="21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                                     <line x1="12" y1="17" x2="12" y2="21" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
                                 </svg>
-                                <p>Tidak ada data user yang ditemukan</p>
+                                <p>Tidak ada data pengguna yang ditemukan</p>
                             </td>
                         </tr>
                     </tbody>
@@ -366,7 +368,7 @@ watch(perPage,     () => { currentPage.value = 1; });
         </div>
 
         <!-- =============================================
-             MODAL: Tambah User
+             MODAL: Tambah Pengguna
              ============================================= -->
         <Teleport to="body">
             <div v-if="showAddModal" class="modal-overlay" @click.self="showAddModal = false">
@@ -382,8 +384,8 @@ watch(perPage,     () => { currentPage.value = 1; });
                                 </svg>
                             </div>
                             <div>
-                                <h3 class="modal-title">Tambah User Baru</h3>
-                                <p class="modal-subtitle">Isi form berikut untuk menambahkan pengguna baru</p>
+                                <h3 class="modal-title">Tambah Pengguna Baru</h3>
+                                <p class="modal-subtitle">Isi formulir berikut untuk menambahkan pengguna baru</p>
                             </div>
                         </div>
                         <button @click="showAddModal = false" class="modal-close">
@@ -396,8 +398,8 @@ watch(perPage,     () => { currentPage.value = 1; });
                     <div class="modal-divider"></div>
                     <form @submit.prevent="handleAddUser" class="modal-body" autocomplete="off">
                         <div class="field-group">
-                            <label class="field-label">Username <span class="required">*</span></label>
-                            <input v-model="newUser.name" type="text" required autocomplete="off" class="field-input" placeholder="Masukkan nama user"/>
+                            <label class="field-label">Nama Pengguna <span class="required">*</span></label>
+                            <input v-model="newUser.name" type="text" required autocomplete="off" class="field-input" placeholder="Masukkan nama pengguna"/>
                         </div>
                         <div class="field-group">
                             <label class="field-label">Email <span class="required">*</span></label>
@@ -408,9 +410,16 @@ watch(perPage,     () => { currentPage.value = 1; });
                             <input v-model="newUser.phone_number" type="tel" required autocomplete="off" class="field-input" placeholder="08xxxxxxxxxx"/>
                         </div>
                         <div class="field-group">
-                            <label class="field-label">Password <span class="required">*</span></label>
+                            <label class="field-label">Kata Sandi <span class="required">*</span></label>
                             <div class="input-password-wrap">
-                                <input v-model="newUser.password" :type="showNewPassword ? 'text' : 'password'" required autocomplete="new-password" class="field-input field-input--pass" placeholder="Masukkan password"/>
+                                <input
+                                    v-model="newUser.password"
+                                    :type="showNewPassword ? 'text' : 'password'"
+                                    required
+                                    autocomplete="new-password"
+                                    class="field-input field-input--pass"
+                                    placeholder="Masukkan kata sandi"
+                                />
                                 <button type="button" @click="showNewPassword = !showNewPassword" class="toggle-pass">
                                     <svg v-if="!showNewPassword" width="16" height="16" viewBox="0 0 24 24" fill="none">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -430,7 +439,7 @@ watch(perPage,     () => { currentPage.value = 1; });
                                 <svg v-if="loading" class="btn-spinner" width="15" height="15" viewBox="0 0 24 24" fill="none">
                                     <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                                 </svg>
-                                {{ loading ? "Menyimpan..." : "Simpan User" }}
+                                {{ loading ? "Menyimpan..." : "Simpan Pengguna" }}
                             </button>
                         </div>
                     </form>
@@ -439,7 +448,7 @@ watch(perPage,     () => { currentPage.value = 1; });
         </Teleport>
 
         <!-- =============================================
-             MODAL: Edit User
+             MODAL: Ubah Pengguna
              ============================================= -->
         <Teleport to="body">
             <div v-if="showEditModal" class="modal-overlay" @click.self="showEditModal = false">
@@ -453,7 +462,7 @@ watch(perPage,     () => { currentPage.value = 1; });
                                 </svg>
                             </div>
                             <div>
-                                <h3 class="modal-title">Edit User</h3>
+                                <h3 class="modal-title">Ubah Pengguna</h3>
                                 <p class="modal-subtitle">Perbarui informasi pengguna</p>
                             </div>
                         </div>
@@ -467,7 +476,7 @@ watch(perPage,     () => { currentPage.value = 1; });
                     <div class="modal-divider"></div>
                     <form @submit.prevent="handleEditUser" class="modal-body" autocomplete="off">
                         <div class="field-group">
-                            <label class="field-label">Username <span class="required">*</span></label>
+                            <label class="field-label">Nama Pengguna <span class="required">*</span></label>
                             <input v-model="editUser.name" type="text" required autocomplete="off" class="field-input"/>
                         </div>
                         <div class="field-group">
@@ -479,9 +488,15 @@ watch(perPage,     () => { currentPage.value = 1; });
                             <input v-model="editUser.phone_number" type="tel" required autocomplete="off" class="field-input"/>
                         </div>
                         <div class="field-group">
-                            <label class="field-label">Password Baru <span class="optional">(Opsional)</span></label>
+                            <label class="field-label">Kata Sandi Baru <span class="optional">(Opsional)</span></label>
                             <div class="input-password-wrap">
-                                <input v-model="editUser.password" :type="showEditPassword ? 'text' : 'password'" autocomplete="new-password" class="field-input field-input--pass" placeholder="Kosongkan jika tidak ingin mengubah"/>
+                                <input
+                                    v-model="editUser.password"
+                                    :type="showEditPassword ? 'text' : 'password'"
+                                    autocomplete="new-password"
+                                    class="field-input field-input--pass"
+                                    placeholder="Kosongkan jika tidak ingin mengubah"
+                                />
                                 <button type="button" @click="showEditPassword = !showEditPassword" class="toggle-pass">
                                     <svg v-if="!showEditPassword" width="16" height="16" viewBox="0 0 24 24" fill="none">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -493,7 +508,7 @@ watch(perPage,     () => { currentPage.value = 1; });
                                     </svg>
                                 </button>
                             </div>
-                            <p class="field-hint">Kosongkan jika tidak ingin mengubah password</p>
+                            <p class="field-hint">Kosongkan jika tidak ingin mengubah kata sandi</p>
                         </div>
                         <div class="modal-divider"></div>
                         <div class="modal-footer">
@@ -511,7 +526,7 @@ watch(perPage,     () => { currentPage.value = 1; });
         </Teleport>
 
         <!-- =============================================
-             MODAL: Konfirmasi Tambah User (BARU)
+             MODAL: Konfirmasi Tambah Pengguna
              ============================================= -->
         <Teleport to="body">
             <Transition name="confirm-fade">
@@ -530,7 +545,7 @@ watch(perPage,     () => { currentPage.value = 1; });
                                 </svg>
                             </div>
                         </div>
-                        <h2 class="confirm-title">Tambah user baru?</h2>
+                        <h2 class="confirm-title">Tambah pengguna baru?</h2>
                         <p class="confirm-text">Data <strong>{{ newUser.name }}</strong> akan ditambahkan ke sistem.</p>
                         <div class="confirm-actions">
                             <button @click="cancelConfirmAdd" class="btn-confirm-cancel">Tidak</button>
@@ -547,7 +562,7 @@ watch(perPage,     () => { currentPage.value = 1; });
         </Teleport>
 
         <!-- =============================================
-             MODAL: Konfirmasi Simpan Edit
+             MODAL: Konfirmasi Simpan Perubahan
              ============================================= -->
         <Teleport to="body">
             <Transition name="confirm-fade">
@@ -593,8 +608,8 @@ watch(perPage,     () => { currentPage.value = 1; });
                                 </svg>
                             </div>
                         </div>
-                        <h2 class="confirm-title">Hapus data user?</h2>
-                        <p class="confirm-text">User <strong>{{ confirmDeleteTarget?.name }}</strong> tidak bisa dikembalikan!</p>
+                        <h2 class="confirm-title">Hapus data pengguna?</h2>
+                        <p class="confirm-text">Pengguna <strong>{{ confirmDeleteTarget?.name }}</strong> tidak bisa dikembalikan!</p>
                         <div class="confirm-actions">
                             <button @click="cancelConfirmDelete" class="btn-confirm-cancel">Tidak</button>
                             <button @click="doDelete" class="btn-confirm-yes btn-confirm-yes--red" :disabled="deleteLoading">
@@ -613,14 +628,14 @@ watch(perPage,     () => { currentPage.value = 1; });
 </template>
 
 <style scoped>
-/* ===== Base ===== */
+/* ===== Dasar ===== */
 .page-wrap {
     padding: 32px;
     font-family: "Inter", "Segoe UI", sans-serif;
     color: #1e293b;
 }
 
-/* ===== Page Header ===== */
+/* ===== Kepala Halaman ===== */
 .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
 .page-header-left { display: flex; align-items: center; gap: 14px; }
 .page-icon { width: 46px; height: 46px; background: #1d4ed8; color: white; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25); }
@@ -636,12 +651,12 @@ watch(perPage,     () => { currentPage.value = 1; });
 .btn-add { display: flex; align-items: center; gap: 7px; padding: 10px 18px; background: #1d4ed8; color: white; border: none; border-radius: 9px; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background 0.2s, box-shadow 0.2s; white-space: nowrap; box-shadow: 0 2px 8px rgba(29, 78, 216, 0.2); }
 .btn-add:hover { background: #1e40af; box-shadow: 0 4px 14px rgba(29, 78, 216, 0.3); }
 
-/* ===== Loading ===== */
+/* ===== Memuat Data ===== */
 .loading-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 0; color: #64748b; gap: 14px; }
 .spinner { width: 38px; height: 38px; border: 3px solid #e2e8f0; border-top-color: #1d4ed8; border-radius: 50%; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ===== Table Card ===== */
+/* ===== Kartu Tabel ===== */
 .table-card { background: white; border-radius: 14px; border: 1px solid #e8edf3; box-shadow: 0 1px 4px rgba(0,0,0,0.05); overflow: hidden; }
 .table-wrap { overflow-x: auto; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
@@ -684,7 +699,7 @@ watch(perPage,     () => { currentPage.value = 1; });
 .page-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; }
 .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
-/* ===== Modal Base ===== */
+/* ===== Modal Dasar ===== */
 .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
 .modal-box { background: white; border-radius: 16px; width: 100%; max-width: 480px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18); overflow: hidden; animation: modalIn 0.2s ease; }
 @keyframes modalIn { from { opacity: 0; transform: translateY(-12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
@@ -720,7 +735,7 @@ watch(perPage,     () => { currentPage.value = 1; });
 .btn-submit--yellow:hover:not(:disabled) { background: #b45309; }
 .btn-spinner { animation: spin 0.8s linear infinite; }
 
-/* ===== Modal Konfirmasi (Tambah / Edit / Hapus) ===== */
+/* ===== Modal Konfirmasi (Tambah / Ubah / Hapus) ===== */
 .confirm-modal-box {
     background: white;
     border-radius: 16px;
@@ -797,7 +812,7 @@ watch(perPage,     () => { currentPage.value = 1; });
 .btn-confirm-yes--red:hover:not(:disabled)    { background: #dc2626; }
 .btn-confirm-yes:disabled { opacity: 0.6; cursor: not-allowed; }
 
-/* ===== Transition ===== */
+/* ===== Transisi ===== */
 .confirm-fade-enter-active { transition: opacity 0.2s ease; }
 .confirm-fade-leave-active { transition: opacity 0.15s ease; }
 .confirm-fade-enter-from, .confirm-fade-leave-to { opacity: 0; }
