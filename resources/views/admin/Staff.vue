@@ -134,7 +134,7 @@ export default {
 
         async proceedSave() {
             this.showSaveModal = false;
-            await this.doSaveKaryawan();
+            await this.doSaveStaff();
         },
 
         cancelEdit() {
@@ -144,7 +144,7 @@ export default {
 
         async proceedEdit() {
             this.showEditModal = false;
-            await this.doSaveKaryawan();
+            await this.doSaveStaff();
         },
 
         // Proses simpan ke backend
@@ -342,7 +342,7 @@ export default {
                     <div class="modal-divider"></div>
 
                     <!-- Form -->
-                    <form @submit.prevent="saveKaryawan" class="modal-body">
+                    <form @submit.prevent="saveStaff" class="modal-body">
                         <div class="field-group">
                             <label class="field-label">Nama <span class="required">*</span></label>
                             <input
