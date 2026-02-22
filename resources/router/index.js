@@ -13,6 +13,8 @@ import LandingPage from '@/views/LandingPage.vue'
 import Login from '@/views/auth/Login.vue'
 import Register from '@/views/auth/Register.vue'
 import WaitingVerification from '@/views/auth/WaitingVerification.vue'
+import ForgotPassword from '@/views/auth/ForgotPassword.vue'
+import ResetPassword from '@/views/auth/ResetPassword.vue'
 
 // ADMIN AREA
 import Dashboard from '@/views/admin/Dashboard.vue'
@@ -193,6 +195,18 @@ const router = createRouter({
           name: 'waiting-verification', 
           component: WaitingVerification, 
           meta: { title: 'Menunggu Verifikasi' } 
+        },
+        {
+            path: 'forgot-password',
+            name: 'forgot-password',
+            component: ForgotPassword,
+            meta: { title: 'Lupa Kata Sandi' }
+        },
+        {
+            path: 'reset-password',
+            name: 'reset-password',
+            component: ResetPassword,
+            meta: { title: 'Reset Kata Sandi' }
         },
       ],
     },

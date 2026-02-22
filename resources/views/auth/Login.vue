@@ -114,7 +114,9 @@ onMounted(() => {
                             <div class="space-y-2">
                                 <div class="flex justify-between items-center ml-1">
                                     <label class="text-xs font-bold text-gray-500 uppercase tracking-wider">Password</label>
-                                    <a href="#" class="text-[11px] font-bold text-blue-600 hover:text-blue-800 transition-colors uppercase tracking-tighter">Lupa Kata Sandi?</a>
+                                    <RouterLink :to="{ name: 'forgot-password' }" class="text-[11px] font-bold text-blue-600 ...">
+                                        Lupa Kata Sandi?
+                                    </RouterLink>
                                 </div>
                                 <div class="relative">
                                     <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">

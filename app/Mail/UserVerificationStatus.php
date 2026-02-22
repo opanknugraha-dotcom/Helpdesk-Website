@@ -29,7 +29,7 @@ class UserVerificationStatus extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'admin.emails.user_verification',
+            view: 'emails.user_verification',
         );
     }
 }

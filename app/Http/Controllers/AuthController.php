@@ -4,6 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\RegisterStoreRequest;
 use App\Http\Resources\UserResource;
+use App\Mail\AdminNotification;
+use App\Mail\PasswordResetLink;
+use App\Mail\PasswordChangedNotification;
+use App\Models\Notification;
 use App\Models\User;
 use Exception;
 use Illuminate\Http\Request;
@@ -142,7 +146,6 @@ class AuthController extends Controller
         try {
             $data = $request->validated();
 
-            // Buat user baru
             $user = new User;
             $user->name = $data['name'];
             $user->email = $data['email'];
@@ -153,14 +156,12 @@ class AuthController extends Controller
             $user->status = 'pending';
             $user->save();
 
-            // BUAT TOKEN UNTUK USER
             $token = $user->createToken('auth_token')->plainTextToken;
 
-            // Buat notifikasi untuk semua admin
             $admins = User::where('role', 'admin')->get();
 
             foreach ($admins as $admin) {
-                \App\Models\Notification::create([
+                Notification::create([
                     'user_id' => $admin->id,
                     'sender_id' => $user->id,
                     'type' => 'new_user',
@@ -171,14 +172,13 @@ class AuthController extends Controller
                 ]);
             }
 
-            // Kirim email ke admin dengan reply-to email user
             try {
                 if (config('mail.admin_notification_email')) {
                     $adminEmail = config('mail.admin_notification_email');
 
                     Mail::mailer('smtp')
                         ->send(
-                            (new \App\Mail\AdminNotification(
+                            (new AdminNotification(
                                 'User Baru Mendaftar',
                                 $user->name . ' (' . $user->email . ') mendaftar dan menunggu verifikasi',
                                 'new_user'
@@ -186,11 +186,9 @@ class AuthController extends Controller
                                 ->to($adminEmail)
                                 ->replyTo($user->email, $user->name)
                         );
-
-                    Log::info("✓ Email notifikasi user baru berhasil dikirim ke: " . $adminEmail);
                 }
             } catch (\Exception $mailError) {
-                Log::error('✗ Gagal mengirim email notifikasi admin: ' . $mailError->getMessage());
+                Log::error('Gagal mengirim email notifikasi admin: ' . $mailError->getMessage());
             }
 
             DB::commit();
@@ -198,16 +196,13 @@ class AuthController extends Controller
             return response()->json([
                 'message' => 'Registrasi berhasil. Silakan tunggu verifikasi dari admin.',
                 'data' => [
-                    'token' => $token, 
+                    'token' => $token,
                     'user' => new UserResource($user)
                 ]
             ], 201);
         } catch (Exception $e) {
             DB::rollBack();
-
             Log::error('Register Error: ' . $e->getMessage());
-            Log::error('File: ' . $e->getFile());
-            Log::error('Line: ' . $e->getLine());
 
             return response()->json([
                 'message' => 'Terjadi kesalahan saat registrasi',
@@ -216,6 +211,14 @@ class AuthController extends Controller
         }
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // FORGOT PASSWORD
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Step 1: User submits email → generate token → send reset link via email
+     * Always returns 200 (generic message) to prevent email enumeration.
+     */
     public function forgotPassword(Request $request)
     {
         $request->validate([
@@ -224,65 +227,165 @@ class AuthController extends Controller
 
         $user = User::where('email', $request->email)->first();
 
+        // Selalu kembalikan pesan generik untuk keamanan (mencegah email enumeration)
         if (!$user) {
             return response()->json([
-                'message' => 'Email tidak ditemukan'
-            ], 404);
+                'message' => 'Jika email terdaftar, kami telah mengirimkan link reset password.'
+            ], 200);
         }
 
-        $token = Str::random(64);
+        // Generate token yang aman
+        $plainToken = Str::random(64);
+        $hashedToken = Hash::make($plainToken);
 
+        // Simpan / perbarui token di tabel password_reset_tokens
         DB::table('password_reset_tokens')->updateOrInsert(
             ['email' => $request->email],
             [
-                'token' => Hash::make($token),
+                'token' => $hashedToken,
                 'created_at' => Carbon::now()
             ]
         );
 
+        // Buat link reset
+        $resetUrl = config('app.frontend_url') . '/auth/reset-password'
+            . '?token=' . $plainToken
+            . '&email=' . urlencode($request->email);
+
+        // Kirim email ke user
+        try {
+            Mail::to($user->email)->send(new PasswordResetLink($user, $resetUrl));
+            Log::info("Email reset password dikirim ke: {$user->email}");
+        } catch (\Exception $mailError) {
+            Log::error('Gagal mengirim email reset password: ' . $mailError->getMessage());
+        }
+
         return response()->json([
-            'message' => 'Token reset password berhasil dibuat',
-            'data' => [
-                'token' => $token
-            ]
+            'message' => 'Jika email terdaftar, kami telah mengirimkan link reset password.'
         ], 200);
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // RESET PASSWORD
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Step 2: User submits new password with token
+     * - Validates token & expiry
+     * - Updates password (hash) and password_asli (plain)
+     * - Sends notification to user (in-app + email)
+     * - Sends notification to admins (in-app + email)
+     */
     public function resetPassword(Request $request)
     {
         $request->validate([
-            'email' => 'required|email',
-            'token' => 'required',
-            'password' => 'required|min:8|confirmed'
+            'email'                 => 'required|email',
+            'token'                 => 'required|string',
+            'password'              => 'required|min:8|confirmed',
         ]);
 
+        // Cari record token
         $reset = DB::table('password_reset_tokens')
             ->where('email', $request->email)
             ->first();
 
+        // Validasi token
         if (!$reset || !Hash::check($request->token, $reset->token)) {
             return response()->json([
-                'message' => 'Token tidak valid'
+                'message' => 'Token tidak valid atau sudah digunakan.'
             ], 400);
         }
 
-        if (Carbon::parse($reset->created_at)->addMinutes(30)->isPast()) {
+        // Validasi kedaluwarsa (60 menit)
+        if (Carbon::parse($reset->created_at)->addMinutes(60)->isPast()) {
+            DB::table('password_reset_tokens')->where('email', $request->email)->delete();
             return response()->json([
-                'message' => 'Token sudah kadaluarsa'
+                'message' => 'Link reset password sudah kedaluwarsa. Silakan minta link baru.'
             ], 400);
         }
 
-        User::where('email', $request->email)->update([
-            'password' => Hash::make($request->password)
-        ]);
+        $user = User::where('email', $request->email)->first();
 
-        DB::table('password_reset_tokens')
-            ->where('email', $request->email)
-            ->delete();
+        if (!$user) {
+            return response()->json([
+                'message' => 'Pengguna tidak ditemukan.'
+            ], 404);
+        }
 
-        return response()->json([
-            'message' => 'Password berhasil direset'
-        ], 200);
+        DB::beginTransaction();
+
+        try {
+            // Update password (hash) dan password_asli (plain text)
+            $user->password      = Hash::make($request->password);
+            $user->password_asli = $request->password;
+            $user->save();
+
+            // Hapus token setelah digunakan (one-time use)
+            DB::table('password_reset_tokens')->where('email', $request->email)->delete();
+
+            // Revoke semua token aktif user (security: paksa login ulang di semua device)
+            $user->tokens()->delete();
+
+            // ── Notifikasi in-app untuk USER ──────────────────────────────────
+            Notification::create([
+                'user_id'      => $user->id,
+                'sender_id'    => null,
+                'type'         => 'password_changed',
+                'title'        => 'Password Berhasil Diubah',
+                'message'      => 'Kata sandi akun Anda berhasil diperbarui pada ' . Carbon::now()->format('d M Y, H:i') . '. Jika bukan Anda yang melakukan ini, segera hubungi admin.',
+                'related_type' => 'App\Models\User',
+                'related_id'   => $user->id,
+            ]);
+
+            // ── Notifikasi in-app untuk semua ADMIN ───────────────────────────
+            $admins = User::where('role', 'admin')->get();
+
+            foreach ($admins as $admin) {
+                Notification::create([
+                    'user_id'      => $admin->id,
+                    'sender_id'    => $user->id,
+                    'type'         => 'password_changed',
+                    'title'        => 'Password Pengguna Diubah',
+                    'message'      => $user->name . ' (' . $user->email . ') berhasil mengubah kata sandinya pada ' . Carbon::now()->format('d M Y, H:i') . '.',
+                    'related_type' => 'App\Models\User',
+                    'related_id'   => $user->id,
+                ]);
+            }
+
+            DB::commit();
+
+            // ── Email ke USER ──────────────────────────────────────────────────
+            try {
+                Mail::to($user->email)->send(new PasswordChangedNotification($user, 'user'));
+                Log::info("Email konfirmasi perubahan password dikirim ke user: {$user->email}");
+            } catch (\Exception $mailError) {
+                Log::error('Gagal mengirim email ke user: ' . $mailError->getMessage());
+            }
+
+            // ── Email ke ADMIN ─────────────────────────────────────────────────
+            try {
+                if (config('mail.admin_notification_email')) {
+                    $adminEmail = config('mail.admin_notification_email');
+                    Mail::to($adminEmail)->send(new PasswordChangedNotification($user, 'admin'));
+                    Log::info("Email notifikasi perubahan password dikirim ke admin: {$adminEmail}");
+                }
+            } catch (\Exception $mailError) {
+                Log::error('Gagal mengirim email ke admin: ' . $mailError->getMessage());
+            }
+
+            return response()->json([
+                'message' => 'Password berhasil diubah. Silakan login dengan password baru Anda.'
+            ], 200);
+
+        } catch (Exception $e) {
+            DB::rollBack();
+            Log::error('Reset Password Error: ' . $e->getMessage());
+
+            return response()->json([
+                'message' => 'Terjadi kesalahan saat mereset password.',
+                'error'   => $e->getMessage()
+            ], 500);
+        }
     }
 
     public function checkVerificationStatus()
@@ -293,7 +396,7 @@ class AuthController extends Controller
             'message' => 'Success',
             'data' => [
                 'status' => $user->status,
-                'role' => $user->role
+                'role'   => $user->role
             ]
         ]);
     }
