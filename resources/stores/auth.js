@@ -1,5 +1,5 @@
 import { handleError } from "@/helpers/errorHelper";
-import { axiosInstance } from "@/plugins/axios";
+import axios from "@/plugins/axios"; 
 import { defineStore } from "pinia";
 import router from "@/router";
 
@@ -20,7 +20,7 @@ export const useAuthStore = defineStore("auth", {
             this.error = null
 
             try {
-                const response = await axiosInstance.post('/login', credentials)
+                const response = await axios.post('/login', credentials)
 
                 const token = response.data.data.token
 
@@ -35,7 +35,29 @@ export const useAuthStore = defineStore("auth", {
                     router.push({ name: 'app.dashboard' })
                 }
             } catch (error) {
-                this.error = handleError(error)
+                // Tangani error dengan lebih spesifik
+                if (error.response) {
+                    // Error dari server dengan response
+                    if (error.response.status === 401) {
+                        this.error = error.response.data.message || 'Email atau password salah'
+                    } else if (error.response.status === 403) {
+                        this.error = error.response.data.message || 'Akses ditolak'
+                    } else if (error.response.status === 422) {
+                        // Validation errors
+                        const errors = error.response.data.errors
+                        if (errors) {
+                            this.error = Object.values(errors).flat().join(', ')
+                        } else {
+                            this.error = error.response.data.message || 'Validasi gagal'
+                        }
+                    } else {
+                        this.error = error.response.data.message || 'Terjadi kesalahan'
+                    }
+                } else if (error.request) {
+                    this.error = 'Tidak dapat terhubung ke server'
+                } else {
+                    this.error = error.message || 'Terjadi kesalahan'
+                }
             } finally {
                 this.loading = false
             }
@@ -44,7 +66,7 @@ export const useAuthStore = defineStore("auth", {
         async checkAuth() {
             this.loading = true;
             try {
-                const response = await axiosInstance.get('/me');
+                const response = await axios.get('/me');
                 this.user = response.data.data;
                 return this.user;
             } catch (error) {
@@ -63,11 +85,34 @@ export const useAuthStore = defineStore("auth", {
             this.error = null
 
             try {
-                const response = await axiosInstance.post('/register', formData)
-
+                const response = await axios.post('/register', formData)
+                
+                const token = response.data.data.token
+                sessionStorage.setItem('token', token)
+                
+                this.user = response.data.data.user
                 this.success = response.data.message
 
-                router.push({ name: 'login' })
+                router.push({ name: 'waiting-verification' })
+            } catch (error) {
+                this.error = handleError(error)
+            } finally {
+                this.loading = false
+            }
+        }, 
+
+        async logout() {
+            this.loading = true
+
+            try {
+                await axios.post('/logout')
+
+                sessionStorage.removeItem('token')
+
+                this.user = null
+                this.error = null
+
+                router.push({ name: 'landing' })
             } catch (error) {
                 this.error = handleError(error)
             } finally {
@@ -75,23 +120,8 @@ export const useAuthStore = defineStore("auth", {
             }
         },
 
-        async logout() {
-            this.loading = true
-
-            try {
-                await axiosInstance.post('/logout')
-
-                sessionStorage.removeItem('token')
-
-                this.user = null
-                this.error = null
-
-                router.push({ name: 'login' })
-            } catch (error) {
-                this.error = handleError(error)
-            } finally {
-                this.loading = false
-            }
+        clearError() {
+            this.error = null
         }
     }
 })

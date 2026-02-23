@@ -2,15 +2,20 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class TicketReply extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'ticket_id',
         'user_id',
-        'content'
+        'content',
     ];
+
+    protected $with = ['user', 'attachments'];
 
     public function ticket()
     {
@@ -19,11 +24,11 @@ class TicketReply extends Model
 
     public function user()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function attachments()
     {
-        return $this->hasMany(Attachment::class);
+        return $this->hasMany(Attachment::class, 'ticket_reply_id');
     }
 }

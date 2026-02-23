@@ -15,7 +15,7 @@ class TicketReplyStoreRequest extends FormRequest
     {
         return [
             'content' => 'nullable|string',
-            'status' => 'nullable|in:open,onprogress,resolved,rejected',
+            'status' => 'nullable|in:pending,on_progress,resolved,rejected',
             'attachments' => 'nullable|array|max:5',
             'attachments.*' => 'file|mimes:jpeg,png,jpg,gif,mp4,mov,avi,webm,pdf,doc,docx|max:20480' // max 20MB per file
         ];

@@ -12,14 +12,16 @@ class UserResource extends JsonResource
      *
      * @return array<string, mixed>
      */
-    public function toArray(Request $request): array
+    public function toArray($request)
     {
         return [
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
             'phone_number' => $this->phone_number,
-            'role' => $this->role
+            'role' => $this->role,
+            'avatar_url' => $this->avatar_url,
+            'password_asli' => $this->password_asli,
         ];
     }
 }

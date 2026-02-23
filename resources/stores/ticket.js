@@ -1,91 +1,114 @@
-import { defineStore } from "pinia";
-import { axiosInstance } from '@/plugins/axios';
-import { handleError } from "@/helpers/errorHelper";
-import router from "@/router";
+import { defineStore } from 'pinia'
+import axiosInstance from '@/plugins/axios'
 
-export const useTicketStore = defineStore("ticket", {
-    state: () => ({
-        tickets: [],
-        loading: false,
-        error: null,
-        success: null,
-    }),
+export const useTicketStore = defineStore('ticket', {
+  state: () => ({
+    tickets: [],
+    loading: false,
+    success: null,
+    error: null,
+  }),
 
-    actions: {
-        async fetchTickets(params) {
-            this.loading = true
+  actions: {
+    async fetchTickets(params = {}) {
+      this.loading = true
+      try {
+        const res = await axiosInstance.get('/tickets', { params })
+        this.tickets = res.data.data
+      } catch (e) {
+        this.error = e.response?.data?.message || e.message
+      } finally {
+        this.loading = false
+      }
+    },
 
-            try {
-                const response = await axiosInstance.get(`ticket`, { params })
+    async fetchTicket(code) {
+      this.loading = true
+      try {
+        const res = await axiosInstance.get(`/ticket/${code}`)
+        return res.data.data
+      } catch (e) {
+        this.error = e.response?.data?.message || e.message
+      } finally {
+        this.loading = false
+      }
+    },
 
-                this.tickets = response.data.data
-            } catch (error) {
-                this.error = handleError(error)
-            } finally {
-                this.loading = false
-            }
-        },
+    async updateTicketStatus(code, status) {
+      this.loading = true
+      try {
+        console.log('Sending update request:', { code, status })
+        
+        const res = await axiosInstance.put(`/ticket/${code}/status`, { status })
+        
+        console.log('Update response:', res.data)
 
-        async fetchTicket(code) {
-            this.loading = true
+        this.success = res.data.message
 
-            try {
-                const response = await axiosInstance.get(`/ticket/${code}`)
+        if (res.data.data) {
+          this.updateTicketInList(res.data.data)
+          return res.data.data
+        }
+        
+      } catch (e) {
+        console.error('Store update error:', e.response?.data || e.message)
+        this.error = e.response?.data?.message || e.message
+        
+        if (e.response?.data?.error) {
+          throw new Error(e.response.data.message + ': ' + e.response.data.error)
+        }
+        throw e
+      } finally {
+        this.loading = false
+      }
+    },
 
-                return response.data.data
-            } catch (error) {
-                this.error = handleError(error)
-            } finally {
-                this.loading = false
-            }
-        },
+    updateTicketInList(updatedTicket) {
+      const index = this.tickets.findIndex(t => t.code === updatedTicket.code)
+      if (index !== -1) {
+        this.tickets[index] = updatedTicket
+      } else {
+        this.tickets.unshift(updatedTicket)
+      }
+    },
+    
+    async addTicketReply(code, formData) {
+      this.loading = true
+      try {
+        const res = await axiosInstance.post(`/ticket/${code}/reply`, formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data'
+          }
+        })
+        this.success = res.data.message
+        return res.data.data
+      } catch (e) {
+        this.error = e.response?.data?.message || e.message
+        throw e
+      } finally {
+        this.loading = false
+      }
+    },
 
-        async createTicket(payload) {
-            this.loading = true
-
-            try {
-                const response = await axiosInstance.post("/ticket", payload)
-
-                this.success = response.data.message
-
-                router.push({ name: 'app.dashboard' })
-            } catch (error) {
-                this.error = handleError(error)
-            } finally {
-                this.loading = false
-            }
-        },
-
-        async createTicketReply(code, payload) {
-            this.loading = true
-
-            try {
-                const response = await axiosInstance.post(`/ticket-reply/${code}`, payload)
-
-                this.success = response.data.message
-
-                return response.data.data
-            } catch (error) {
-                this.error = handleError(error)
-            } finally {
-                this.loading = false
-            }
-        },
-
-        async updateTicketStatus(code, payload) {
-            this.loading = true
-
-            try {
-                const response = await axiosInstance.put(`/ticket/${code}/status`, payload)
-
-                this.success = response.data.message
-
-                return response.data.data
-            } catch (error) {
-                this.error = handleError(error)
-            } finally {
-                this.loading = false
-            }
-        },
+    async createTicket(data) {
+      this.loading = true
+      this.error = null
+      try {
+        let res
+        if (data instanceof FormData) {
+          res = await axiosInstance.post('/ticket', data, {
+            headers: { 'Content-Type': 'multipart/form-data' }
+          })
+        } else {
+          res = await axiosInstance.post('/ticket', data)
+        }
+        return res.data.data
+      } catch (e) {
+        this.error = e.response?.data?.errors || { message: e.response?.data?.message || e.message }
+        throw e
+      } finally {
+        this.loading = false
+      }
     }
+  }
 })

@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use Illuminate\Support\Facades\Hash;
 // use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -15,11 +16,12 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        User::create([
-            'name' => 'Admin',
-            'email' => 'admin@ticktrack.com',
-            'password' => bcrypt('password'),
-            'role' => 'admin'
+       User::create([
+            'name' => 'Admin Utama',
+            'email' => 'admin@gmail.com',
+            'password' => Hash::make('password123'), // Passwordnya: password123
+            'role' => 'admin',
+            'status' => 'approved',
         ]);
     }
 }
