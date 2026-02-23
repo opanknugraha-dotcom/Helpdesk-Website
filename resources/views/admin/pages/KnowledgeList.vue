@@ -180,7 +180,6 @@
             <transition name="confirm-fade">
                 <div v-if="showConfirmModal && confirmType === 'playlist'" class="modal-overlay" @click.self="cancelConfirm">
                     <div class="confirm-modal-box">
-
                         <div class="confirm-icon-wrap">
                             <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <circle cx="50" cy="50" r="46" stroke="#7c3aed" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
@@ -193,7 +192,6 @@
                                 </svg>
                             </div>
                         </div>
-
                         <h2 class="confirm-title">
                             <template v-if="!showPlaylistSelect">Tambah ke Playlist?</template>
                             <template v-else>Pilih Playlist</template>
@@ -206,14 +204,12 @@
                                 Pilih playlist tujuan untuk <strong>{{ confirmTarget?.title }}</strong>.
                             </template>
                         </p>
-
                         <div v-if="showPlaylistSelect" class="playlist-select-wrap">
                             <select v-model="selectedPlaylistId" class="playlist-select">
                                 <option value="" disabled selected>-- Pilih Playlist --</option>
                                 <option v-for="pl in playlists" :key="pl.id" :value="pl.id">{{ pl.name }}</option>
                             </select>
                         </div>
-
                         <div class="confirm-actions">
                             <button @click="cancelConfirm" class="btn-confirm-cancel">Batal</button>
                             <button
@@ -241,7 +237,6 @@
             <transition name="confirm-fade">
                 <div v-if="showConfirmModal && confirmType === 'delete'" class="modal-overlay" @click.self="cancelConfirm">
                     <div class="confirm-modal-box">
-
                         <div class="confirm-icon-wrap">
                             <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <circle cx="50" cy="50" r="46" stroke="#ef4444" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
@@ -255,10 +250,8 @@
                                 </svg>
                             </div>
                         </div>
-
                         <h2 class="confirm-title">Hapus data?</h2>
                         <p class="confirm-text">Data tidak bisa dikembalikan!</p>
-
                         <div class="confirm-actions">
                             <button @click="cancelConfirm" class="btn-confirm-cancel">Tidak</button>
                             <button @click="doConfirm" class="btn-confirm-yes btn-confirm-yes--red" :disabled="confirmLoading">
@@ -267,6 +260,35 @@
                                 </svg>
                                 {{ confirmLoading ? "Menghapus..." : "Ya, Hapus!" }}
                             </button>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+        </Teleport>
+
+        <!-- =============================================
+             Modal Sukses Custom
+             ============================================= -->
+        <Teleport to="body">
+            <transition name="confirm-fade">
+                <div v-if="showSuccessModal" class="modal-overlay">
+                    <div class="confirm-modal-box">
+                        <div class="confirm-icon-wrap">
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
+                                <circle cx="50" cy="50" r="46" stroke="#16a34a" stroke-width="4"
+                                    stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            </svg>
+                            <div class="confirm-icon-inner">
+                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none"
+                                    stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h2 class="confirm-title">Berhasil!</h2>
+                        <p class="confirm-text">{{ successMessage }}</p>
+                        <div class="confirm-actions confirm-actions--center">
+                            <button @click="closeSuccessModal" class="btn-confirm-yes btn-confirm-yes--green">OK</button>
                         </div>
                     </div>
                 </div>
@@ -383,6 +405,9 @@ export default {
             confirmLoading: false,
             showPlaylistSelect: false,
             selectedPlaylistId: null,
+            // Modal sukses custom
+            showSuccessModal: false,
+            successMessage: "",
         };
     },
     computed: {
@@ -527,6 +552,10 @@ export default {
             this.showPlaylistSelect = false;
             this.selectedPlaylistId = null;
         },
+        closeSuccessModal() {
+            this.showSuccessModal = false;
+            this.successMessage = "";
+        },
         async doConfirm() {
             if (this.confirmType === "delete") {
                 this.confirmLoading = true;
@@ -534,13 +563,9 @@ export default {
                     await axios.delete(`/knowledge/${this.confirmTarget.id}`);
                     await this.fetchData();
                     this.showConfirmModal = false;
-                    Swal.fire({
-                        icon: "success",
-                        title: "Dihapus!",
-                        text: "Data telah dihapus.",
-                        timer: 1500,
-                        showConfirmButton: false
-                    });
+                    // Modal sukses custom (menggantikan Swal success)
+                    this.successMessage = "Data telah dihapus.";
+                    this.showSuccessModal = true;
                 } catch (e) {
                     Swal.fire("Gagal", "Gagal menghapus data.", "error");
                 } finally {
@@ -561,13 +586,9 @@ export default {
                     this.showConfirmModal = false;
                     this.showPlaylistSelect = false;
                     this.selectedPlaylistId = null;
-                    Swal.fire({
-                        icon: "success",
-                        title: "Berhasil!",
-                        text: "Konten berhasil ditambahkan ke playlist.",
-                        timer: 1500,
-                        showConfirmButton: false,
-                    });
+                    // Modal sukses custom (menggantikan Swal success)
+                    this.successMessage = "Konten berhasil ditambahkan ke playlist.";
+                    this.showSuccessModal = true;
                 } catch (e) {
                     Swal.fire("Gagal", "Gagal menyimpan ke playlist.", "error");
                 } finally {
@@ -881,7 +902,7 @@ export default {
 }
 
 /* =============================================================
-   Modal Konfirmasi — SAMA PERSIS dengan Staff
+   Modal Konfirmasi
    ============================================================= */
 .confirm-modal-box {
     background: white;
@@ -893,8 +914,6 @@ export default {
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
     animation: modalIn 0.25s ease;
 }
-
-/* Animated circle icon */
 .confirm-icon-wrap {
     position: relative;
     width: 90px; height: 90px;
@@ -904,11 +923,8 @@ export default {
     position: absolute; top: 0; left: 0;
     width: 100%; height: 100%;
 }
-.circle-draw {
-    animation: drawCircle 0.5s ease forwards 0.1s;
-}
+.circle-draw { animation: drawCircle 0.5s ease forwards 0.1s; }
 @keyframes drawCircle { to { stroke-dashoffset: 0; } }
-
 .confirm-icon-inner {
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
@@ -919,7 +935,6 @@ export default {
     opacity: 0; transform: scale(0.4);
 }
 @keyframes popIn { to { opacity: 1; transform: scale(1); } }
-
 .confirm-title {
     font-size: 20px; font-weight: 700; color: #0f172a;
     margin: 0 0 8px;
@@ -954,6 +969,7 @@ export default {
     animation: fadeUp 0.3s ease forwards 0.55s;
     opacity: 0; transform: translateY(8px);
 }
+.confirm-actions--center { justify-content: center; }
 .btn-confirm-cancel {
     flex: 1; padding: 11px 0;
     background: #64748b; color: white;
@@ -973,12 +989,14 @@ export default {
 .btn-confirm-yes--purple:hover:not(:disabled) { background: #6d28d9; }
 .btn-confirm-yes--red    { background: #ef4444; }
 .btn-confirm-yes--red:hover:not(:disabled)    { background: #dc2626; }
+.btn-confirm-yes--green  { background: #16a34a; min-width: 100px; max-width: 140px; flex: none; padding: 11px 32px; }
+.btn-confirm-yes--green:hover { background: #15803d; }
 .btn-confirm-yes:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .btn-spinner { animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* Transition — sama dengan Staff */
+/* Transisi */
 .confirm-fade-enter-active { transition: opacity 0.2s ease; }
 .confirm-fade-leave-active { transition: opacity 0.15s ease; }
 .confirm-fade-enter-from, .confirm-fade-leave-to { opacity: 0; }

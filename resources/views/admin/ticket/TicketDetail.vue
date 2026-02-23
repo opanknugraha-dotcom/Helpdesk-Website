@@ -28,6 +28,27 @@ const statusForm = ref({ status: "" });
 const replyForm = ref({ content: "" });
 const replyAttachments = ref([]);
 
+// ── Modal loading & sukses custom ──
+const showLoadingModal   = ref(false);
+const loadingMessage     = ref("Mohon tunggu...");
+const showSuccessModal   = ref(false);
+const successMessage     = ref("");
+const showErrorModal     = ref(false);
+const errorMessage       = ref("");
+
+const closeSuccessModal = () => {
+    showSuccessModal.value = false;
+    // Jika sukses update status → kembali ke daftar tiket
+    if (_pendingRedirect.value) {
+        _pendingRedirect.value = false;
+        router.push({ name: "admin.ticket" });
+    }
+};
+const closeErrorModal = () => { showErrorModal.value = false; };
+
+// flag untuk redirect setelah sukses status
+const _pendingRedirect = ref(false);
+
 // Formatter Status & Prioritas
 const formatStatus = (status) => {
     const map = {
@@ -85,44 +106,37 @@ const statusModalBtnClass = computed(() => {
 
 const doUpdateStatus = async () => {
     try {
-        Swal.fire({ title: "Memperbarui...", text: "Mohon tunggu", allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
+        loadingMessage.value = "Memperbarui status...";
+        showLoadingModal.value = true;
         const updated = await ticketStore.updateTicketStatus(route.params.code, statusForm.value.status);
         if (updated) ticket.value = updated;
-        await Swal.fire({
-            icon: "success",
-            title: "Berhasil!",
-            text: `Status berhasil diubah ke ${formatStatus(statusForm.value.status)}`,
-            timer: 1500,
-            showConfirmButton: false,
-        });
-        router.push({ name: "admin.ticket" });
+        showLoadingModal.value = false;
+        successMessage.value = `Status berhasil diubah ke ${formatStatus(statusForm.value.status)}`;
+        _pendingRedirect.value = true;
+        showSuccessModal.value = true;
     } catch (e) {
-        Swal.fire({ icon: "error", title: "Error", text: e.response?.data?.message || "Gagal memperbarui status" });
+        showLoadingModal.value = false;
+        errorMessage.value = e.response?.data?.message || "Gagal memperbarui status";
+        showErrorModal.value = true;
     }
 };
 
 // Filter reply sistem (lampiran awal tanpa konten)
 const discussionReplies = computed(() => {
     if (!ticket.value.ticket_replies?.length) return [];
-    
     const ownerId = ticket.value.user?.id;
     if (!ownerId) return ticket.value.ticket_replies;
-    
     const ownerReplies = ticket.value.ticket_replies
         .filter(r => r.user?.id === ownerId)
         .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-    
     const firstOwnerReply = ownerReplies[0];
     const isSystemReply = (reply) =>
         firstOwnerReply &&
         reply.id === firstOwnerReply.id &&
         (!reply.content || reply.content.trim() === '' || reply.content === 'Lampiran tiket baru');
-    
     return ticket.value.ticket_replies.filter(reply => !isSystemReply(reply));
 });
 
-// Tentukan apakah reply ini dari sisi admin (tampil di kanan) berdasarkan ROLE, bukan user ID
-// Sehingga semua admin, apapun akunnya, balasannya tampil di kanan
 const isAdminReply = (reply) => reply.user?.role === 'admin';
 
 const previewFiles = computed(() =>
@@ -195,15 +209,21 @@ const handleReplySubmit = async () => {
     replyAttachments.value.forEach((file) => formData.append("attachments[]", file));
     if (statusForm.value.status) formData.append("status", statusForm.value.status);
     try {
-        Swal.fire({ title: "Mengirim...", text: "Mohon tunggu", allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } });
+        loadingMessage.value = "Mengirim balasan...";
+        showLoadingModal.value = true;
         await ticketStore.addTicketReply(route.params.code, formData);
         replyForm.value.content = "";
         replyAttachments.value = [];
-        await Swal.fire({ icon: "success", title: "Berhasil!", text: "Balasan berhasil dikirim", timer: 1500, showConfirmButton: false });
+        showLoadingModal.value = false;
+        successMessage.value = "Balasan berhasil dikirim";
+        _pendingRedirect.value = false;
+        showSuccessModal.value = true;
         await fetchTicketDetail();
         scrollToBottom();
     } catch (e) {
-        Swal.fire("Error", e.response?.data?.message || "Gagal mengirim balasan", "error");
+        showLoadingModal.value = false;
+        errorMessage.value = e.response?.data?.message || "Gagal mengirim balasan";
+        showErrorModal.value = true;
     }
 };
 
@@ -224,6 +244,7 @@ onMounted(() => {
             Kembali ke Daftar Tiket
         </button>
 
+        <!-- ── Modal Konfirmasi Status ── -->
         <teleport to="body">
             <transition name="confirm-fade">
                 <div v-if="showStatusModal" class="modal-overlay" @click.self="cancelStatusModal">
@@ -259,6 +280,73 @@ onMounted(() => {
                         <div class="confirm-actions">
                             <button @click="cancelStatusModal" class="btn-confirm-cancel">Tidak</button>
                             <button @click="proceedStatusUpdate" class="btn-confirm-yes" :class="statusModalBtnClass" :disabled="loading">Ya, Lanjutkan!</button>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+        </teleport>
+
+        <!-- ── Modal Loading ── -->
+        <teleport to="body">
+            <transition name="confirm-fade">
+                <div v-if="showLoadingModal" class="modal-overlay">
+                    <div class="confirm-modal-box">
+                        <div class="loading-icon-wrap">
+                            <div class="loading-spinner"></div>
+                        </div>
+                        <h2 class="confirm-title">Memproses...</h2>
+                        <p class="confirm-text">{{ loadingMessage }}</p>
+                    </div>
+                </div>
+            </transition>
+        </teleport>
+
+        <!-- ── Modal Sukses ── -->
+        <teleport to="body">
+            <transition name="confirm-fade">
+                <div v-if="showSuccessModal" class="modal-overlay">
+                    <div class="confirm-modal-box">
+                        <div class="confirm-icon-wrap">
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
+                                <circle cx="50" cy="50" r="46" stroke="#16a34a" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            </svg>
+                            <div class="confirm-icon-inner">
+                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h2 class="confirm-title">Berhasil!</h2>
+                        <p class="confirm-text">{{ successMessage }}</p>
+                        <div class="confirm-actions confirm-actions--center">
+                            <button @click="closeSuccessModal" class="btn-confirm-yes btn-confirm-yes--green">OK</button>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+        </teleport>
+
+        <!-- ── Modal Error ── -->
+        <teleport to="body">
+            <transition name="confirm-fade">
+                <div v-if="showErrorModal" class="modal-overlay">
+                    <div class="confirm-modal-box">
+                        <div class="confirm-icon-wrap">
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
+                                <circle cx="50" cy="50" r="46" stroke="#ef4444" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            </svg>
+                            <div class="confirm-icon-inner">
+                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <line x1="15" y1="9" x2="9" y2="15"/>
+                                    <line x1="9" y1="9" x2="15" y2="15"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h2 class="confirm-title">Gagal!</h2>
+                        <p class="confirm-text">{{ errorMessage }}</p>
+                        <div class="confirm-actions confirm-actions--center">
+                            <button @click="closeErrorModal" class="btn-confirm-yes btn-confirm-yes--red">OK</button>
                         </div>
                     </div>
                 </div>
@@ -363,7 +451,7 @@ onMounted(() => {
                         </div>
                     </template>
 
-                    <!-- Pesan dari ADMIN (kanan) — berdasarkan role, bukan ID akun yang login -->
+                    <!-- Pesan dari ADMIN (kanan) -->
                     <template v-else>
                         <div class="flex items-start flex-row-reverse space-x-3 space-x-reverse max-w-[75%]">
                             <img :src="`https://ui-avatars.com/api/?name=${reply.user.name}&background=0D8ABC&color=fff`" class="w-8 h-8 rounded-full flex-shrink-0" />
@@ -486,10 +574,7 @@ onMounted(() => {
     color: #2563eb;
     border-color: #bfdbfe;
 }
-.td-back-btn__icon {
-    width: 14px;
-    height: 14px;
-}
+.td-back-btn__icon { width: 14px; height: 14px; }
 
 /* ===== BUTTON PRIMARY ===== */
 .btn-primary {
@@ -534,6 +619,23 @@ onMounted(() => {
     from { opacity: 0; transform: translateY(-10px) scale(0.97); }
     to   { opacity: 1; transform: translateY(0) scale(1); }
 }
+
+/* ── Loading spinner ── */
+.loading-icon-wrap {
+    width: 90px; height: 90px;
+    margin: 0 auto 20px;
+    display: flex; align-items: center; justify-content: center;
+}
+.loading-spinner {
+    width: 52px; height: 52px;
+    border: 4px solid #e2e8f0;
+    border-top-color: #1d4ed8;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Konfirmasi animasi ── */
 .confirm-icon-wrap { position: relative; width: 90px; height: 90px; margin: 0 auto 20px; }
 .confirm-icon-circle { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .circle-draw { animation: drawCircle 0.5s ease forwards 0.1s; }
@@ -558,6 +660,7 @@ onMounted(() => {
     display: flex; gap: 10px; justify-content: center;
     animation: fadeUp 0.3s ease forwards 0.55s; opacity: 0; transform: translateY(8px);
 }
+.confirm-actions--center { justify-content: center; }
 .btn-confirm-cancel {
     flex: 1; padding: 11px 0; background: #64748b; color: white;
     border: none; border-radius: 9px; font-size: 14px; font-weight: 700;
@@ -565,18 +668,14 @@ onMounted(() => {
 }
 .btn-confirm-cancel:hover { background: #475569; }
 .btn-confirm-yes {
-    flex: 1; padding: 11px 0; color: white; border: none; border-radius: 9px;
+    flex: 1; max-width: 140px; padding: 11px 0; color: white; border: none; border-radius: 9px;
     font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s;
     display: flex; align-items: center; justify-content: center; gap: 6px;
 }
-.btn-confirm-yes--blue   { background: #1d4ed8; }
-.btn-confirm-yes--blue:hover:not(:disabled)   { background: #1e40af; }
-.btn-confirm-yes--green  { background: #16a34a; }
-.btn-confirm-yes--green:hover:not(:disabled)  { background: #15803d; }
-.btn-confirm-yes--yellow { background: #d97706; }
-.btn-confirm-yes--yellow:hover:not(:disabled) { background: #b45309; }
-.btn-confirm-yes--red    { background: #ef4444; }
-.btn-confirm-yes--red:hover:not(:disabled)    { background: #dc2626; }
+.btn-confirm-yes--blue   { background: #1d4ed8; } .btn-confirm-yes--blue:hover:not(:disabled)   { background: #1e40af; }
+.btn-confirm-yes--green  { background: #16a34a; min-width: 120px; } .btn-confirm-yes--green:hover:not(:disabled)  { background: #15803d; }
+.btn-confirm-yes--yellow { background: #d97706; } .btn-confirm-yes--yellow:hover:not(:disabled) { background: #b45309; }
+.btn-confirm-yes--red    { background: #ef4444; min-width: 120px; } .btn-confirm-yes--red:hover:not(:disabled)    { background: #dc2626; }
 .btn-confirm-yes:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .confirm-fade-enter-active { transition: opacity 0.2s ease; }

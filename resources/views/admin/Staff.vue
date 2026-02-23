@@ -27,6 +27,9 @@ export default {
             deleteTargetId: null,
             deleteLoading: false,
             showPasswordInput: false,
+            // Modal sukses custom
+            showSuccessModal: false,
+            successMessage: "",
         };
     },
 
@@ -171,13 +174,9 @@ export default {
                     await axios.post("/staff", data, config);
                 }
 
-                Swal.fire({
-                    icon: "success",
-                    title: "Berhasil!",
-                    text: "Data karyawan telah disimpan.",
-                    timer: 1500,
-                    showConfirmButton: false,
-                });
+                // Modal sukses custom (menggantikan Swal)
+                this.successMessage = "Data karyawan telah disimpan.";
+                this.showSuccessModal = true;
 
                 this.closeModal();
                 this.getKaryawanData();
@@ -207,13 +206,10 @@ export default {
                 this.showDeleteModal = false;
                 this.deleteTargetId = null;
                 this.getKaryawanData();
-                Swal.fire({
-                    icon: "success",
-                    title: "Terhapus!",
-                    text: "Karyawan berhasil dihapus.",
-                    timer: 1500,
-                    showConfirmButton: false,
-                });
+
+                // Modal sukses custom (menggantikan Swal)
+                this.successMessage = "Karyawan berhasil dihapus.";
+                this.showSuccessModal = true;
             } catch (error) {
                 Swal.fire({
                     icon: "error",
@@ -225,6 +221,11 @@ export default {
             } finally {
                 this.deleteLoading = false;
             }
+        },
+
+        closeSuccessModal() {
+            this.showSuccessModal = false;
+            this.successMessage = "";
         },
 
         formatDateTime(dateString) {
@@ -519,6 +520,33 @@ export default {
             </transition>
         </teleport>
 
+        <!-- ───── Modal Sukses Custom ───── -->
+        <teleport to="body">
+            <transition name="confirm-fade">
+                <div v-if="showSuccessModal" class="modal-overlay">
+                    <div class="confirm-modal-box">
+                        <div class="confirm-icon-wrap">
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
+                                <circle cx="50" cy="50" r="46" stroke="#16a34a" stroke-width="4"
+                                    stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            </svg>
+                            <div class="confirm-icon-inner">
+                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none"
+                                    stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h2 class="confirm-title">Berhasil!</h2>
+                        <p class="confirm-text">{{ successMessage }}</p>
+                        <div class="confirm-actions confirm-actions--center">
+                            <button @click="closeSuccessModal" class="btn-confirm-yes btn-confirm-yes--green">OK</button>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+        </teleport>
+
         <!-- ───── Tabel Data ───── -->
         <div class="table-card">
             <div class="table-wrap">
@@ -705,6 +733,7 @@ export default {
 .confirm-text { font-size: 14px; color: #64748b; margin: 0 0 28px; animation: fadeUp 0.3s ease forwards 0.5s; opacity: 0; transform: translateY(8px); }
 @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
 .confirm-actions { display: flex; gap: 10px; justify-content: center; animation: fadeUp 0.3s ease forwards 0.55s; opacity: 0; transform: translateY(8px); }
+.confirm-actions--center { justify-content: center; }
 .btn-confirm-cancel { flex: 1; padding: 11px 0; background: #64748b; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
 .btn-confirm-cancel:hover { background: #475569; }
 .btn-confirm-yes { flex: 1; padding: 11px 0; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
@@ -714,6 +743,8 @@ export default {
 .btn-confirm-yes--yellow:hover { background: #b45309; }
 .btn-confirm-yes--red { background: #ef4444; }
 .btn-confirm-yes--red:hover:not(:disabled) { background: #dc2626; }
+.btn-confirm-yes--green { background: #16a34a; min-width: 100px; max-width: 140px; flex: none; padding: 11px 32px; }
+.btn-confirm-yes--green:hover { background: #15803d; }
 .btn-confirm-yes:disabled { opacity: 0.6; cursor: not-allowed; }
 
 /* ===== Transition ===== */

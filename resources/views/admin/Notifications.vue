@@ -22,11 +22,15 @@ const showDetailModal = ref(false);
 const stats = ref({ total: 0, read: 0, unread: 0 });
 
 // ── Fitur baru ──
-const openMenuId       = ref(null);   // id notif yang menunya terbuka
-const selectMode       = ref(false);  // mode "pilih semua" aktif
-const selectedIds      = ref([]);     // id yang dicentang
-const showDeleteConfirm = ref(false); // modal konfirmasi hapus
-const deleteTarget     = ref(null);   // null = hapus yg dipilih, id = hapus satu
+const openMenuId        = ref(null);   // id notif yang menunya terbuka
+const selectMode        = ref(false);  // mode "pilih semua" aktif
+const selectedIds       = ref([]);     // id yang dicentang
+const showDeleteConfirm = ref(false);  // modal konfirmasi hapus
+const deleteTarget      = ref(null);   // null = hapus yg dipilih, id = hapus satu
+
+// ── Modal sukses custom ──
+const showSuccessModal = ref(false);
+const successMessage   = ref("");
 
 const fetchStats = async () => {
     try {
@@ -200,12 +204,12 @@ const toggleSelectAll = () => {
 const askDelete = (e, id) => {
     e.stopPropagation();
     closeMenu();
-    deleteTarget.value   = id;   // hapus satu
+    deleteTarget.value      = id;   // hapus satu
     showDeleteConfirm.value = true;
 };
 
 const askDeleteSelected = () => {
-    deleteTarget.value   = null; // hapus yang dipilih
+    deleteTarget.value      = null; // hapus yang dipilih
     showDeleteConfirm.value = true;
 };
 
@@ -226,13 +230,9 @@ const proceedDelete = async () => {
         }
         await fetchNotifications(currentPage.value);
         await fetchStats();
-        Swal.fire({
-            icon: "success",
-            title: "Berhasil Dihapus!",
-            text: "Notifikasi berhasil dihapus.",
-            timer: 1500,
-            showConfirmButton: false,
-        });
+        // Modal sukses custom (menggantikan Swal success)
+        successMessage.value   = "Notifikasi berhasil dihapus.";
+        showSuccessModal.value = true;
     } catch (err) {
         console.error(err);
         Swal.fire({
@@ -245,6 +245,11 @@ const proceedDelete = async () => {
     } finally {
         deleteTarget.value = null;
     }
+};
+
+const closeSuccessModal = () => {
+    showSuccessModal.value = false;
+    successMessage.value   = "";
 };
 
 // Tutup menu saat klik di luar
@@ -379,11 +384,7 @@ watch(showDetailModal, async () => {
                 </label>
             </div>
             <div class="bulk-bar-right">
-                <button
-                    v-if="selectedIds.length > 0"
-                    @click="askDeleteSelected"
-                    class="bulk-delete-btn"
-                >
+                <button v-if="selectedIds.length > 0" @click="askDeleteSelected" class="bulk-delete-btn">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
                         <polyline points="3 6 5 6 21 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -466,10 +467,7 @@ watch(showDetailModal, async () => {
                                     <transition name="dropdown-fade">
                                         <div v-if="openMenuId === notification.id" class="kebab-dropdown">
                                             <!-- Tandai dibaca -->
-                                            <button
-                                                class="kebab-item"
-                                                @click="markAsRead($event)"
-                                            >
+                                            <button class="kebab-item" @click="markAsRead($event)">
                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                                                     <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                                     <polyline points="22 4 12 14.01 9 11.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -478,10 +476,7 @@ watch(showDetailModal, async () => {
                                             </button>
 
                                             <!-- Pilih semua -->
-                                            <button
-                                                class="kebab-item"
-                                                @click="toggleSelectMode($event)"
-                                            >
+                                            <button class="kebab-item" @click="toggleSelectMode($event)">
                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                                                     <rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/>
                                                     <rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/>
@@ -494,10 +489,7 @@ watch(showDetailModal, async () => {
                                             <div class="kebab-divider"></div>
 
                                             <!-- Hapus -->
-                                            <button
-                                                class="kebab-item kebab-item--danger"
-                                                @click="askDelete($event, notification.id)"
-                                            >
+                                            <button class="kebab-item kebab-item--danger" @click="askDelete($event, notification.id)">
                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                                                     <polyline points="3 6 5 6 21 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                                     <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -579,6 +571,33 @@ watch(showDetailModal, async () => {
                         <div class="confirm-actions">
                             <button @click="cancelDelete" class="btn-confirm-cancel">Tidak</button>
                             <button @click="proceedDelete" class="btn-confirm-yes btn-confirm-yes--red">Ya, Hapus!</button>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+        </teleport>
+
+        <!-- ── Modal Sukses Custom ── -->
+        <teleport to="body">
+            <transition name="confirm-fade">
+                <div v-if="showSuccessModal" class="modal-overlay">
+                    <div class="confirm-modal-box">
+                        <div class="confirm-icon-wrap">
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
+                                <circle cx="50" cy="50" r="46" stroke="#16a34a" stroke-width="4"
+                                    stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            </svg>
+                            <div class="confirm-icon-inner">
+                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none"
+                                    stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h2 class="confirm-title">Berhasil!</h2>
+                        <p class="confirm-text">{{ successMessage }}</p>
+                        <div class="confirm-actions confirm-actions--center">
+                            <button @click="closeSuccessModal" class="btn-confirm-yes btn-confirm-yes--green">OK</button>
                         </div>
                     </div>
                 </div>
@@ -771,14 +790,11 @@ watch(showDetailModal, async () => {
 .kebab-wrap { position: relative; }
 .kebab-btn { width: 28px; height: 28px; border: none; background: transparent; color: #94a3b8; border-radius: 7px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s, color 0.15s; }
 .kebab-btn:hover, .kebab-btn--active { background: #f1f5f9; color: #475569; }
-
 .kebab-dropdown { position: absolute; right: 0; top: calc(100% + 6px); background: white; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); min-width: 170px; z-index: 1000; overflow: hidden; }
-
 .kebab-item { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 14px; background: none; border: none; font-size: 13px; color: #374151; cursor: pointer; text-align: left; transition: background 0.12s, color 0.12s; white-space: nowrap; }
 .kebab-item:hover { background: #f8fafc; color: #0f172a; }
 .kebab-item--danger { color: #dc2626; }
 .kebab-item--danger:hover { background: #fef2f2; color: #b91c1c; }
-
 .kebab-divider { height: 1px; background: #f1f5f9; margin: 3px 0; }
 
 /* Dropdown transition */
@@ -813,8 +829,10 @@ watch(showDetailModal, async () => {
 .page-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; }
 .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
-/* ===== Modal Konfirmasi Hapus ===== */
+/* ===== Modal Overlay ===== */
 .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
+
+/* ===== Modal Konfirmasi ===== */
 .confirm-modal-box { background: white; border-radius: 16px; width: 100%; max-width: 380px; padding: 40px 28px 32px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.18); animation: modalIn 0.25s ease; }
 @keyframes modalIn { from { opacity: 0; transform: translateY(-10px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .confirm-icon-wrap { position: relative; width: 90px; height: 90px; margin: 0 auto 20px; }
@@ -828,11 +846,14 @@ watch(showDetailModal, async () => {
 .confirm-text { font-size: 14px; color: #64748b; margin: 0 0 28px; animation: fadeUp 0.3s ease forwards 0.5s; opacity: 0; transform: translateY(8px); }
 @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
 .confirm-actions { display: flex; gap: 10px; justify-content: center; animation: fadeUp 0.3s ease forwards 0.55s; opacity: 0; transform: translateY(8px); }
+.confirm-actions--center { justify-content: center; }
 .btn-confirm-cancel { flex: 1; padding: 11px 0; background: #64748b; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
 .btn-confirm-cancel:hover { background: #475569; }
-.btn-confirm-yes { flex: 1; padding: 11px 0; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
-.btn-confirm-yes--red { background: #ef4444; }
+.btn-confirm-yes { flex: 1; padding: 11px 0; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.btn-confirm-yes--red   { background: #ef4444; }
 .btn-confirm-yes--red:hover { background: #dc2626; }
+.btn-confirm-yes--green { background: #16a34a; min-width: 100px; max-width: 140px; flex: none; padding: 11px 32px; }
+.btn-confirm-yes--green:hover { background: #15803d; }
 
 /* ===== Modal Detail ===== */
 .modal-box { background: white; border-radius: 16px; width: 100%; max-width: 560px; max-height: 90vh; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.18); display: flex; flex-direction: column; animation: modalIn 0.2s ease; }
@@ -873,7 +894,7 @@ watch(showDetailModal, async () => {
 .btn-submit { padding: 10px 18px; background: #1d4ed8; color: white; border: none; border-radius: 9px; font-size: 13.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 7px; transition: background 0.2s; }
 .btn-submit:hover { background: #1e40af; }
 
-/* Transition konfirmasi */
+/* ===== Transisi ===== */
 .confirm-fade-enter-active { transition: opacity 0.2s ease; }
 .confirm-fade-leave-active { transition: opacity 0.15s ease; }
 .confirm-fade-enter-from, .confirm-fade-leave-to { opacity: 0; }

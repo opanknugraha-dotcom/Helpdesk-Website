@@ -2,10 +2,15 @@
     import logo from "@/images/svaraiconsatu.png";
     import { ref, onMounted } from "vue";
     import { useAuthStore } from "@/stores/auth";
+    import { useNotificationStore } from "@/stores/notification"; // sesuaikan path store notifikasi kamu
+    import { storeToRefs } from "pinia";
     import feather from "feather-icons";
 
     const authStore = useAuthStore();
     const { logout } = authStore;
+
+    const notificationStore = useNotificationStore();
+    const { unreadCount } = storeToRefs(notificationStore);
 
     const handleLogout = async () => {
         await logout();
@@ -15,6 +20,7 @@
 
     onMounted(() => {
         feather.replace();
+        notificationStore.fetchUnreadCount(); // panggil fetch unread count dari store
     });
 </script>
 
@@ -87,6 +93,9 @@
                 >
                     <i data-feather="bell" class="w-5 h-5 mr-3"></i>
                     Notifikasi
+                    <span v-if="unreadCount > 0" class="notif-badge">
+                        {{ unreadCount > 99 ? '99+' : unreadCount }}
+                    </span>
                 </RouterLink>
 
                 <!-- Knowledge Base -->
@@ -210,6 +219,30 @@
     background: rgba(255, 255, 255, 0.1);
     border-left-color: rgba(255, 255, 255, 0.4);
     color: white;
+}
+
+/* ===== Notification Badge ===== */
+.notif-badge {
+    margin-left: auto;
+    background: rgba(96, 165, 250, 0.35);
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    border: 1px solid rgba(147, 197, 253, 0.4);
+    animation: badgePop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes badgePop {
+    from { transform: scale(0.4); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
 }
 
 /* ===== Modal Logout ===== */

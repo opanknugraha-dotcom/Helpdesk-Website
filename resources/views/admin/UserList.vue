@@ -31,6 +31,10 @@ const showCancelEditModal    = ref(false);
 const confirmDeleteTarget    = ref(null);
 const deleteLoading          = ref(false);
 
+// Modal sukses custom
+const showSuccessModal = ref(false);
+const successMessage   = ref("");
+
 const newUser = ref({
     name: "",
     email: "",
@@ -136,13 +140,8 @@ const proceedAddSave = async () => {
     try {
         await userStore.createUser(newUser.value);
         await fetchUsers();
-        Swal.fire({
-            icon: "success",
-            title: "Berhasil!",
-            text: "User berhasil ditambahkan",
-            timer: 1500,
-            showConfirmButton: false,
-        });
+        successMessage.value   = "User berhasil ditambahkan.";
+        showSuccessModal.value = true;
     } catch (err) {
         const errorMsg = err.response?.data?.message || "Terjadi kesalahan sistem.";
         Swal.fire({ icon: "error", title: "Gagal Menyimpan", text: errorMsg });
@@ -162,13 +161,8 @@ const proceedEditSave = async () => {
         await userStore.updateUser(editUser.value.id, editUser.value);
         showEditModal.value = false;
         await fetchUsers();
-        Swal.fire({
-            icon: "success",
-            title: "Berhasil!",
-            text: "User berhasil diperbarui",
-            timer: 1500,
-            showConfirmButton: false,
-        });
+        successMessage.value   = "User berhasil diperbarui.";
+        showSuccessModal.value = true;
     } catch (err) {
         const errorMsg = err.response?.data?.message || "Terjadi kesalahan sistem.";
         Swal.fire({ icon: "error", title: "Gagal Menyimpan", text: errorMsg });
@@ -191,18 +185,18 @@ const doDelete = async () => {
         showConfirmDeleteModal.value = false;
         confirmDeleteTarget.value    = null;
         await fetchUsers();
-        Swal.fire({
-            icon: "success",
-            title: "Terhapus!",
-            text: "User berhasil dihapus.",
-            timer: 1500,
-            showConfirmButton: false,
-        });
+        successMessage.value   = "User berhasil dihapus.";
+        showSuccessModal.value = true;
     } catch (err) {
         Swal.fire({ icon: "error", title: "Gagal!", text: "Gagal menghapus data." });
     } finally {
         deleteLoading.value = false;
     }
+};
+
+const closeSuccessModal = () => {
+    showSuccessModal.value = false;
+    successMessage.value   = "";
 };
 
 const togglePasswordVisibility = (userId) => {
@@ -322,19 +316,17 @@ watch(perPage,     () => { currentPage.value = 1; });
                                                 : "••••••••"
                                         }}
                                     </span>
-
-                                    <!-- ✅ PERBAIKAN: Icon mata lengkap (eye / eye-off) -->
                                     <button
                                         @click="togglePasswordVisibility(user.id)"
                                         class="eye-btn"
                                         type="button"
                                     >
-                                        <!-- Eye (tampilkan) -->
+                                        <!-- Eye -->
                                         <svg v-if="!visiblePasswords[user.id]" width="15" height="15" viewBox="0 0 24 24" fill="none">
                                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                             <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
                                         </svg>
-                                        <!-- Eye-off (sembunyikan) -->
+                                        <!-- Eye-off -->
                                         <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none">
                                             <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                             <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -346,31 +338,15 @@ watch(perPage,     () => { currentPage.value = 1; });
                             <td>
                                 <div class="action-cell">
                                     <div class="action-buttons">
-                                        <button
-                                            @click="openEditModal(user)"
-                                            class="btn-edit"
-                                        >
-                                            Edit
-                                        </button>
-
-                                        <button
-                                            @click="confirmDelete(user)"
-                                            class="btn-delete"
-                                        >
-                                            Hapus
-                                        </button>
+                                        <button @click="openEditModal(user)" class="btn-edit">Edit</button>
+                                        <button @click="confirmDelete(user)" class="btn-delete">Hapus</button>
                                     </div>
-
                                     <div class="meta-info">
                                         <span class="meta-label">
                                             Dibuat oleh
-                                            <strong>
-                                                {{ user.created_by?.name || "Sistem" }}
-                                            </strong>
+                                            <strong>{{ user.created_by?.name || "Sistem" }}</strong>
                                         </span>
-                                        <span class="meta-date">
-                                            {{ formatDate(user.created_at) }}
-                                        </span>
+                                        <span class="meta-date">{{ formatDate(user.created_at) }}</span>
                                     </div>
                                 </div>
                             </td>
@@ -386,52 +362,29 @@ watch(perPage,     () => { currentPage.value = 1; });
             </div>
 
             <!-- Pagination -->
-            <div
-                v-if="filteredUsers.length > 0"
-                class="pagination-bar"
-            >
+            <div v-if="filteredUsers.length > 0" class="pagination-bar">
                 <div class="per-page-wrap">
                     <span>Tampilkan</span>
-
                     <select v-model="perPage" class="per-page-select">
                         <option value="10">10</option>
                         <option value="20">20</option>
                         <option value="50">50</option>
                     </select>
-
                     <span>data per halaman</span>
                 </div>
-
                 <div class="page-nav">
-                    <button
-                        @click="currentPage--"
-                        :disabled="currentPage === 1"
-                        class="page-btn"
-                    >
-                        ‹
-                    </button>
-
+                    <button @click="currentPage--" :disabled="currentPage === 1" class="page-btn">‹</button>
                     <span class="page-info">
-                        Halaman
-                        <strong>{{ currentPage }}</strong>
-                        dari
-                        <strong>{{ totalPages || 1 }}</strong>
+                        Halaman <strong>{{ currentPage }}</strong> dari <strong>{{ totalPages || 1 }}</strong>
                     </span>
-
-                    <button
-                        @click="currentPage++"
-                        :disabled="
-                            currentPage === totalPages || totalPages === 0
-                        "
-                        class="page-btn"
-                    >
-                        ›
-                    </button>
+                    <button @click="currentPage++" :disabled="currentPage === totalPages || totalPages === 0" class="page-btn">›</button>
                 </div>
             </div>
         </div>
 
-        <!-- MODAL: Tambah Pengguna -->
+        <!-- =============================================
+             MODAL: Tambah Pengguna
+             ============================================= -->
         <Teleport to="body">
             <div v-if="showAddModal" class="modal-overlay">
                 <div class="modal-box">
@@ -477,12 +430,10 @@ watch(perPage,     () => { currentPage.value = 1; });
                                     placeholder="Masukkan kata sandi"
                                 />
                                 <button type="button" @click="showNewPassword = !showNewPassword" class="toggle-pass">
-                                    <!-- Eye -->
                                     <svg v-if="!showNewPassword" width="16" height="16" viewBox="0 0 24 24" fill="none">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                         <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
                                     </svg>
-                                    <!-- Eye-off -->
                                     <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none">
                                         <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                         <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -550,12 +501,10 @@ watch(perPage,     () => { currentPage.value = 1; });
                                     placeholder="Kosongkan jika tidak ingin mengubah"
                                 />
                                 <button type="button" @click="showEditPassword = !showEditPassword" class="toggle-pass">
-                                    <!-- Eye -->
                                     <svg v-if="!showEditPassword" width="16" height="16" viewBox="0 0 24 24" fill="none">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                         <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
                                     </svg>
-                                    <!-- Eye-off -->
                                     <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none">
                                         <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                         <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -738,6 +687,35 @@ watch(perPage,     () => { currentPage.value = 1; });
             </Transition>
         </Teleport>
 
+        <!-- =============================================
+             MODAL: Sukses Custom
+             ============================================= -->
+        <Teleport to="body">
+            <Transition name="confirm-fade">
+                <div v-if="showSuccessModal" class="modal-overlay">
+                    <div class="confirm-modal-box">
+                        <div class="confirm-icon-wrap">
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
+                                <circle cx="50" cy="50" r="46" stroke="#16a34a" stroke-width="4"
+                                    stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            </svg>
+                            <div class="confirm-icon-inner">
+                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none"
+                                    stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h2 class="confirm-title">Berhasil!</h2>
+                        <p class="confirm-text">{{ successMessage }}</p>
+                        <div class="confirm-actions confirm-actions--center">
+                            <button @click="closeSuccessModal" class="btn-confirm-yes btn-confirm-yes--green">OK</button>
+                        </div>
+                    </div>
+                </div>
+            </Transition>
+        </Teleport>
+
     </div>
 </template>
 
@@ -791,29 +769,14 @@ watch(perPage,     () => { currentPage.value = 1; });
 .user-role { font-size: 11.5px; color: #94a3b8; }
 .password-cell { display: flex; align-items: center; gap: 8px; }
 .password-text { font-family: monospace; font-size: 14px; color: #475569; letter-spacing: 0.05em; }
-.eye-btn {
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    color: #94a3b8; /* abu default */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 4px;
-    transition: color 0.2s ease;
-}
-
-.eye-btn:hover {
-    color: #3b82f6; /* biru tema */
-}
+.eye-btn { background: transparent; border: none; cursor: pointer; color: #94a3b8; display: flex; align-items: center; justify-content: center; padding: 4px; transition: color 0.2s ease; }
+.eye-btn:hover { color: #3b82f6; }
 .action-cell { display: flex; flex-direction: column; gap: 8px; }
 .action-buttons { display: flex; gap: 6px; }
 .btn-edit { display: flex; align-items: center; gap: 5px; padding: 5px 10px; background: #fef9c3; color: #854d0e; border: 1px solid #fde68a; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
 .btn-edit:hover { background: #fde047; border-color: #facc15; }
 .btn-delete { display: flex; align-items: center; gap: 5px; padding: 5px 10px; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
 .btn-delete:hover { background: #fee2e2; border-color: #fca5a5; }
-.meta-text { font-size: 11px; color: #94a3b8; line-height: 1.5; }
-.meta-text strong { color: #64748b; }
 .meta-info { display: flex; flex-direction: column; gap: 2px; }
 .meta-label { font-size: 11.5px; color: #64748b; }
 .meta-label strong { color: #374151; font-weight: 600; }
@@ -878,6 +841,7 @@ watch(perPage,     () => { currentPage.value = 1; });
 .confirm-text { font-size: 14px; color: #64748b; margin: 0 0 28px; animation: fadeUp 0.3s ease forwards 0.5s; opacity: 0; transform: translateY(8px); }
 @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
 .confirm-actions { display: flex; gap: 10px; justify-content: center; animation: fadeUp 0.3s ease forwards 0.55s; opacity: 0; transform: translateY(8px); }
+.confirm-actions--center { justify-content: center; }
 .btn-confirm-cancel { flex: 1; padding: 11px 0; background: #64748b; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
 .btn-confirm-cancel:hover { background: #475569; }
 .btn-confirm-yes { flex: 1; padding: 11px 0; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
@@ -887,6 +851,8 @@ watch(perPage,     () => { currentPage.value = 1; });
 .btn-confirm-yes--yellow:hover { background: #b45309; }
 .btn-confirm-yes--red    { background: #ef4444; }
 .btn-confirm-yes--red:hover:not(:disabled)    { background: #dc2626; }
+.btn-confirm-yes--green  { background: #16a34a; min-width: 100px; max-width: 140px; flex: none; padding: 11px 32px; }
+.btn-confirm-yes--green:hover { background: #15803d; }
 .btn-confirm-yes:disabled { opacity: 0.6; cursor: not-allowed; }
 
 /* ===== Transisi ===== */
