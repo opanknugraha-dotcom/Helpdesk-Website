@@ -97,7 +97,21 @@ onMounted(async () => {
                 </div>
             </div>
 
-            <!-- Lampiran (preview ditampilkan di atas deskripsi) -->
+        
+            <!-- Deskripsi -->
+            <div>
+                <label for="description" class="block text-sm font-medium text-gray-700 mb-2">Deskripsi
+                    Masalah</label>
+                <textarea id="description" v-model="form.description" rows="6"
+                    placeholder="Jelaskan masalah Anda secara detail. Sertakan informasi seperti:&#10;- Kapan masalah mulai terjadi&#10;- Apa yang sudah Anda coba&#10;- Dampak masalah terhadap pekerjaan"
+                    class="w-full px-4 py-3 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    :class="{ 'border-red-500': error?.description }"></textarea>
+                <div v-if="error?.description" class="flex items-center mt-2">
+                    <p class="text-xs text-red-500">{{ Array.isArray(error.description) ? error.description[0] : error.description }}</p>
+                </div>
+            </div>
+
+              <!-- Lampiran (preview ditampilkan di atas deskripsi) -->
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-2">Lampiran</label>
                 <div class="flex items-center space-x-4">
@@ -133,21 +147,6 @@ onMounted(async () => {
                     <p class="text-xs text-red-500">{{ Array.isArray(error.attachments) ? error.attachments[0] : error.attachments }}</p>
                 </div>
             </div>
-
-            <!-- Deskripsi -->
-            <div>
-                <label for="description" class="block text-sm font-medium text-gray-700 mb-2">Deskripsi
-                    Masalah</label>
-                <textarea id="description" v-model="form.description" rows="6"
-                    placeholder="Jelaskan masalah Anda secara detail. Sertakan informasi seperti:&#10;- Kapan masalah mulai terjadi&#10;- Apa yang sudah Anda coba&#10;- Dampak masalah terhadap pekerjaan"
-                    class="w-full px-4 py-3 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                    :class="{ 'border-red-500': error?.description }"></textarea>
-                <div v-if="error?.description" class="flex items-center mt-2">
-                    <p class="text-xs text-red-500">{{ Array.isArray(error.description) ? error.description[0] : error.description }}</p>
-                </div>
-            </div>
-
-            
 
             <!-- Prioritas -->
             <div>

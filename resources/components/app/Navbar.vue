@@ -5,9 +5,9 @@ import { storeToRefs } from 'pinia';
 const authStore = useAuthStore();
 const { user } = storeToRefs(authStore);
 </script>
-
+ 
 <template>
-    <nav class="bg-white shadow-sm sticky top-0 z-40">
+   <nav class="bg-white shadow-sm sticky top-0 z-40" >
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16">
                 <div class="flex items-center">
@@ -17,7 +17,7 @@ const { user } = storeToRefs(authStore);
                     </router-link>
                 </div>
 
-                <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-4"> 
                     <button class="relative p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-full transition-colors">
                         <i data-feather="bell" class="w-6 h-6"></i>
                         <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>

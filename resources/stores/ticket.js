@@ -13,7 +13,19 @@ export const useTicketStore = defineStore('ticket', {
     async fetchTickets(params = {}) {
       this.loading = true
       try {
-        const res = await axiosInstance.get('/tickets', { params })
+        const res = await axiosInstance.get('/ticket', { params })
+        this.tickets = res.data.data
+      } catch (e) {
+        this.error = e.response?.data?.message || e.message
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async fetchUserTickets(params = {}) {
+      this.loading = true
+      try {
+        const res = await axiosInstance.get('/user/tickets', { params })
         this.tickets = res.data.data
       } catch (e) {
         this.error = e.response?.data?.message || e.message

@@ -26,6 +26,7 @@ import KnowledgeForm from '@/views/admin/pages/KnowledgeForm.vue'
 
 // APP USER AREA
 import AppDashboard from '@/views/admin/app/Dashboard.vue'
+import AppTicketList from '@/views/admin/app/AppTicketList.vue'
 import AppTicketDetail from '@/views/admin/app/TicketDetail.vue'
 import AppTicketCreate from '@/views/admin/app/TicketCreate.vue'
 import AppKnowledgeList from '@/views/admin/app/KnowledgeList.vue'
@@ -41,6 +42,7 @@ const router = createRouter({
       component: App,
       children: [
         { path: '', name: 'app.dashboard', component: AppDashboard, meta: { requiresAuth: true, title: 'Dashboard' } },
+        { path: 'tickets', name: 'app.tickets', component: AppTicketList, meta: { requiresAuth: true, title: 'My Tickets' } },
         { path: 'profile', name: 'app.profile', component: AdminProfile, meta: { requiresAuth: true, title: 'Profile' } },
         { path: 'ticket/:code', name: 'app.ticket.detail', component: AppTicketDetail, meta: { requiresAuth: true, title: 'Ticket Detail' } },
         { path: 'ticket/create', name: 'app.ticket.create', component: AppTicketCreate, meta: { requiresAuth: true, title: 'Create Ticket' } },
