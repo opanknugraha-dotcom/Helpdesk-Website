@@ -206,9 +206,21 @@ export default {
                 this.showDeleteModal = false;
                 this.deleteTargetId = null;
                 this.getKaryawanData();
-                Swal.fire("Terhapus!", "Karyawan berhasil dihapus.", "success");
+                Swal.fire({
+                    icon: "success",
+                    title: "Terhapus!",
+                    text: "Karyawan berhasil dihapus.",
+                    timer: 1500,
+                    showConfirmButton: false,
+                });
             } catch (error) {
-                Swal.fire("Gagal!", "Gagal menghapus data.", "error");
+                Swal.fire({
+                    icon: "error",
+                    title: "Gagal!",
+                    text: "Gagal menghapus data.",
+                    timer: 1500,
+                    showConfirmButton: false,
+                });
             } finally {
                 this.deleteLoading = false;
             }
@@ -310,7 +322,6 @@ export default {
 
                     <div class="modal-divider"></div>
 
-                    <!-- ✅ PERBAIKAN: @submit.prevent memanggil saveStaff (bukan saveKaryawan) -->
                     <form @submit.prevent="saveStaff" class="modal-body">
                         <div class="field-group">
                             <label class="field-label">Nama <span class="required">*</span></label>

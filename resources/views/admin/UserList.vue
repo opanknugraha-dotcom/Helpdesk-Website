@@ -26,8 +26,8 @@ const perPage     = ref(10);
 const showConfirmAddModal    = ref(false);
 const showConfirmEditModal   = ref(false);
 const showConfirmDeleteModal = ref(false);
-const showCancelAddModal     = ref(false);   // ← BARU: konfirmasi Batal (Tambah)
-const showCancelEditModal    = ref(false);   // ← BARU: konfirmasi Batal (Edit)
+const showCancelAddModal     = ref(false);
+const showCancelEditModal    = ref(false);
 const confirmDeleteTarget    = ref(null);
 const deleteLoading          = ref(false);
 
@@ -259,8 +259,6 @@ watch(perPage,     () => { currentPage.value = 1; });
                     class="search-input"
                 />
             </div>
-
-            <!-- ✅ HANYA INI YANG DIUBAH: dari Tailwind inline ke class .btn-add -->
             <button @click="openAddModal" class="btn-add">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
                     <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
@@ -325,23 +323,21 @@ watch(perPage,     () => { currentPage.value = 1; });
                                         }}
                                     </span>
 
+                                    <!-- ✅ PERBAIKAN: Icon mata lengkap (eye / eye-off) -->
                                     <button
                                         @click="togglePasswordVisibility(user.id)"
                                         class="eye-btn"
+                                        type="button"
                                     >
-                                        <svg
-                                            width="15"
-                                            height="15"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                        >
-                                            <circle
-                                                cx="12"
-                                                cy="12"
-                                                r="3"
-                                                stroke="currentColor"
-                                                stroke-width="2"
-                                            />
+                                        <!-- Eye (tampilkan) -->
+                                        <svg v-if="!visiblePasswords[user.id]" width="15" height="15" viewBox="0 0 24 24" fill="none">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
+                                        </svg>
+                                        <!-- Eye-off (sembunyikan) -->
+                                        <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none">
+                                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                                         </svg>
                                     </button>
                                 </div>
@@ -456,7 +452,6 @@ watch(perPage,     () => { currentPage.value = 1; });
                                 <p class="modal-subtitle">Isi formulir berikut untuk menambahkan pengguna baru</p>
                             </div>
                         </div>
-                        <!-- Tombol X dihapus -->
                     </div>
                     <div class="modal-divider"></div>
                     <form @submit.prevent="handleAddUser" class="modal-body" autocomplete="off">
@@ -484,10 +479,12 @@ watch(perPage,     () => { currentPage.value = 1; });
                                     placeholder="Masukkan kata sandi"
                                 />
                                 <button type="button" @click="showNewPassword = !showNewPassword" class="toggle-pass">
+                                    <!-- Eye -->
                                     <svg v-if="!showNewPassword" width="16" height="16" viewBox="0 0 24 24" fill="none">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                         <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
                                     </svg>
+                                    <!-- Eye-off -->
                                     <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none">
                                         <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                         <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -497,7 +494,6 @@ watch(perPage,     () => { currentPage.value = 1; });
                         </div>
                         <div class="modal-divider"></div>
                         <div class="modal-footer">
-                            <!-- Tombol Batal menampilkan konfirmasi -->
                             <button type="button" @click="confirmCancelAdd" class="btn-cancel">Batal</button>
                             <button type="submit" :disabled="loading" class="btn-submit">
                                 <svg v-if="loading" class="btn-spinner" width="15" height="15" viewBox="0 0 24 24" fill="none">
@@ -530,7 +526,6 @@ watch(perPage,     () => { currentPage.value = 1; });
                                 <p class="modal-subtitle">Perbarui informasi pengguna</p>
                             </div>
                         </div>
-                        <!-- Tombol X dihapus -->
                     </div>
                     <div class="modal-divider"></div>
                     <form @submit.prevent="handleEditUser" class="modal-body" autocomplete="off">
@@ -557,10 +552,12 @@ watch(perPage,     () => { currentPage.value = 1; });
                                     placeholder="Kosongkan jika tidak ingin mengubah"
                                 />
                                 <button type="button" @click="showEditPassword = !showEditPassword" class="toggle-pass">
+                                    <!-- Eye -->
                                     <svg v-if="!showEditPassword" width="16" height="16" viewBox="0 0 24 24" fill="none">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                         <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
                                     </svg>
+                                    <!-- Eye-off -->
                                     <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none">
                                         <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                         <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -571,7 +568,6 @@ watch(perPage,     () => { currentPage.value = 1; });
                         </div>
                         <div class="modal-divider"></div>
                         <div class="modal-footer">
-                            <!-- Tombol Batal menampilkan konfirmasi -->
                             <button type="button" @click="confirmCancelEdit" class="btn-cancel">Batal</button>
                             <button type="submit" :disabled="loading" class="btn-submit btn-submit--yellow">
                                 <svg v-if="loading" class="btn-spinner" width="15" height="15" viewBox="0 0 24 24" fill="none">
@@ -586,14 +582,14 @@ watch(perPage,     () => { currentPage.value = 1; });
         </Teleport>
 
         <!-- =============================================
-             MODAL: Konfirmasi Batal Tambah (BARU)
+             MODAL: Konfirmasi Batal Tambah
              ============================================= -->
         <Teleport to="body">
             <Transition name="confirm-fade">
                 <div v-if="showCancelAddModal" class="modal-overlay">
                     <div class="confirm-modal-box">
                         <div class="confirm-icon-wrap">
-                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
                                 <circle cx="50" cy="50" r="46" stroke="#64748b" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
                             </svg>
                             <div class="confirm-icon-inner">
@@ -616,14 +612,14 @@ watch(perPage,     () => { currentPage.value = 1; });
         </Teleport>
 
         <!-- =============================================
-             MODAL: Konfirmasi Batal Edit (BARU)
+             MODAL: Konfirmasi Batal Edit
              ============================================= -->
         <Teleport to="body">
             <Transition name="confirm-fade">
                 <div v-if="showCancelEditModal" class="modal-overlay">
                     <div class="confirm-modal-box">
                         <div class="confirm-icon-wrap">
-                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
                                 <circle cx="50" cy="50" r="46" stroke="#64748b" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
                             </svg>
                             <div class="confirm-icon-inner">
@@ -653,7 +649,7 @@ watch(perPage,     () => { currentPage.value = 1; });
                 <div v-if="showConfirmAddModal" class="modal-overlay" @click.self="cancelConfirmAdd">
                     <div class="confirm-modal-box">
                         <div class="confirm-icon-wrap">
-                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
                                 <circle cx="50" cy="50" r="46" stroke="#1d4ed8" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
                             </svg>
                             <div class="confirm-icon-inner">
@@ -689,7 +685,7 @@ watch(perPage,     () => { currentPage.value = 1; });
                 <div v-if="showConfirmEditModal" class="modal-overlay" @click.self="cancelConfirmEdit">
                     <div class="confirm-modal-box">
                         <div class="confirm-icon-wrap">
-                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
                                 <circle cx="50" cy="50" r="46" stroke="#d97706" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
                             </svg>
                             <div class="confirm-icon-inner">
@@ -718,7 +714,7 @@ watch(perPage,     () => { currentPage.value = 1; });
                 <div v-if="showConfirmDeleteModal" class="modal-overlay" @click.self="cancelConfirmDelete">
                     <div class="confirm-modal-box">
                         <div class="confirm-icon-wrap">
-                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
                                 <circle cx="50" cy="50" r="46" stroke="#ef4444" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
                             </svg>
                             <div class="confirm-icon-inner">
@@ -769,7 +765,7 @@ watch(perPage,     () => { currentPage.value = 1; });
 .search-input { width: 100%; padding: 10px 14px 10px 38px; border: 1px solid #e2e8f0; border-radius: 9px; font-size: 13.5px; color: #1e293b; background: white; outline: none; transition: border-color 0.2s, box-shadow 0.2s; box-sizing: border-box; }
 .search-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
 
-/* ===== Tombol Tambah — sama dengan StaffAdmin ===== */
+/* ===== Tombol Tambah ===== */
 .btn-add { display: flex; align-items: center; gap: 7px; padding: 10px 18px; background: #1d4ed8; color: white; border: none; border-radius: 9px; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background 0.2s, box-shadow 0.2s; white-space: nowrap; box-shadow: 0 2px 8px rgba(29, 78, 216, 0.2); }
 .btn-add:hover { background: #1e40af; box-shadow: 0 4px 14px rgba(29, 78, 216, 0.3); }
 
@@ -812,7 +808,6 @@ watch(perPage,     () => { currentPage.value = 1; });
 .meta-label strong { color: #374151; font-weight: 600; }
 .meta-date { font-size: 11px; color: #94a3b8; }
 .empty-state { padding: 60px 20px; text-align: center; color: #94a3b8; font-size: 14px; }
-.empty-icon { margin: 0 auto 12px; display: block; opacity: 0.35; }
 
 /* ===== Pagination ===== */
 .pagination-bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: 1px solid #f1f5f9; flex-wrap: wrap; gap: 12px; }
@@ -834,8 +829,6 @@ watch(perPage,     () => { currentPage.value = 1; });
 .modal-icon { width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .modal-icon--blue { background: #dbeafe; color: #1d4ed8; }
 .modal-icon--yellow { background: #fef9c3; color: #92400e; }
-.modal-close { background: none; border: none; cursor: pointer; color: #94a3b8; padding: 4px; border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: color 0.15s, background 0.15s; flex-shrink: 0; margin-top: 2px; }
-.modal-close:hover { color: #475569; background: #f1f5f9; }
 .modal-title { font-size: 17px; font-weight: 700; color: #0f172a; margin: 0; }
 .modal-subtitle { font-size: 12.5px; color: #64748b; margin: 2px 0 0; }
 .modal-divider { height: 1px; background: #f1f5f9; margin: 20px 0 0; }
@@ -861,17 +854,8 @@ watch(perPage,     () => { currentPage.value = 1; });
 .btn-submit--yellow:hover:not(:disabled) { background: #b45309; }
 .btn-spinner { animation: spin 0.8s linear infinite; }
 
-/* ===== Modal Konfirmasi (Tambah / Edit / Hapus / Batal) ===== */
-.confirm-modal-box {
-    background: white;
-    border-radius: 16px;
-    width: 100%;
-    max-width: 380px;
-    padding: 40px 28px 32px;
-    text-align: center;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
-    animation: modalIn 0.25s ease;
-}
+/* ===== Modal Konfirmasi ===== */
+.confirm-modal-box { background: white; border-radius: 16px; width: 100%; max-width: 380px; padding: 40px 28px 32px; text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18); animation: modalIn 0.25s ease; }
 .confirm-icon-wrap { position: relative; width: 90px; height: 90px; margin: 0 auto 20px; }
 .confirm-icon-circle { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .circle-draw { animation: drawCircle 0.5s ease forwards 0.1s; }
