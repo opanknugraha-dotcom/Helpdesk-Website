@@ -27,7 +27,7 @@ class TicketStatusUpdated extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'admin.emails.ticket_status',
+            view: 'emails.ticket_status',
         );
     }
 }

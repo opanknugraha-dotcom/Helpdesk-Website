@@ -27,7 +27,7 @@ class VerificationController extends Controller
     }
 
     // Memproses verifikasi setuju atau tolak.
-    public function verify(Request $request, $id)
+        public function verify(Request $request, $id)
     {
         $request->validate([
             'status' => 'required|in:approved,rejected'
@@ -36,53 +36,55 @@ class VerificationController extends Controller
         try {
             $user = User::findOrFail($id);
 
-            // Simpan status baru
-            $user->status = $request->status;
+            if ($request->status === 'rejected') {
+                // 1. Kirim Email pemberitahuan penolakan sebelum data dihapus
+                try {
+                    Mail::to($user->email)->send(new UserVerificationStatus($user, 'rejected'));
+                } catch (\Exception $mailError) {
+                    Log::error("Gagal kirim email penolakan: " . $mailError->getMessage());
+                }
+
+                // 2. Hapus data user dari database
+                $user->delete();
+
+                return response()->json([
+                    'message' => 'User telah ditolak dan data berhasil dihapus dari sistem',
+                    'data' => null
+                ], 200);
+            }
+
+            // --- Logika untuk APPROVED (tetap seperti semula) ---
+            $user->status = 'approved';
             $user->save();
 
-            // Buat notifikasi untuk user
-            $title = $request->status === 'approved'
-                ? 'Akun Anda Telah Diverifikasi'
-                : 'Registrasi Anda Ditolak';
-
-            $message = $request->status === 'approved'
-                ? 'Selamat! Akun Anda telah diverifikasi dan dapat digunakan untuk login.'
-                : 'Mohon maaf, registrasi Anda tidak dapat disetujui saat ini.';
-
+            // Buat notifikasi sistem
             Notification::create([
                 'user_id' => $user->id,
                 'sender_id' => Auth::id(),
                 'type' => 'verification',
-                'title' => $title,
-                'message' => $message,
+                'title' => 'Akun Anda Telah Diverifikasi',
+                'message' => 'Selamat! Akun Anda telah diverifikasi dan dapat digunakan untuk login.',
                 'related_type' => 'App\Models\User',
                 'related_id' => $user->id,
             ]);
 
-            // Kirim email ke user
+            // Kirim email persetujuan
             try {
-                Mail::to($user->email)->send(new UserVerificationStatus($user, $request->status));
-                Log::info("✓ Email verifikasi berhasil dikirim ke: " . $user->email);
+                Mail::to($user->email)->send(new UserVerificationStatus($user, 'approved'));
             } catch (\Exception $mailError) {
-                Log::error("✗ Gagal mengirim email verifikasi ke: " . $user->email . " Error: " . $mailError->getMessage());
+                Log::error("Gagal kirim email persetujuan: " . $mailError->getMessage());
             }
 
-            // Notif ke admin lain jika status disetujui
-            if ($request->status === 'approved') {
-                $this->notifyAdminsVerificationApproved($user);
-            }
+            $this->notifyAdminsVerificationApproved($user);
 
             return response()->json([
-                'message' => 'User berhasil di' . ($request->status === 'approved' ? 'setujui' : 'tolak'),
+                'message' => 'User berhasil disetujui',
                 'data' => $user
             ], 200);
-        } catch (\Exception $e) {
-            Log::error("Error pada proses verifikasi user ID {$id}: " . $e->getMessage());
 
-            return response()->json([
-                'message' => 'Terjadi kesalahan pada server',
-                'error' => $e->getMessage()
-            ], 500);
+        } catch (\Exception $e) {
+            Log::error("Error verifikasi user ID {$id}: " . $e->getMessage());
+            return response()->json(['message' => 'Terjadi kesalahan server'], 500);
         }
     }
 

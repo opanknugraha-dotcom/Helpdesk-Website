@@ -17,19 +17,38 @@ const pagination = ref({});
 const selectedNotification = ref(null);
 const showDetailModal = ref(false);
 
+// Stats global (selalu fetch tanpa filter)
+const stats = ref({ total: 0, read: 0, unread: 0 });
+
+const fetchStats = async () => {
+    try {
+        // Gunakan endpoint stats khusus agar total konsisten untuk semua admin
+        const res = await axios.get("/notifications/stats");
+        stats.value = res.data.data;
+    } catch (e) {
+        console.error("Failed to fetch stats:", e);
+    }
+};
+
 const fetchNotifications = async (page = 1) => {
     loading.value = true;
     try {
+
+        let typeParam = typeFilter.value;
+        
+
         const params = {
             page,
             per_page: perPage.value,
             search: searchQuery.value,
-            type: typeFilter.value,
+            type: typeParam,
             date_filter: dateFilter.value,
         };
 
         const response = await axios.get("/notifications", { params });
-        notifications.value = response.data.data.data;
+        let data = response.data.data.data;
+
+        notifications.value = data;
         pagination.value = {
             current_page: response.data.data.current_page,
             last_page: response.data.data.last_page,
@@ -53,6 +72,7 @@ const viewNotification = async (notification) => {
         selectedNotification.value = response.data.data;
         showDetailModal.value = true;
         await fetchNotifications(currentPage.value);
+        await fetchStats();
     } catch (error) {
         console.error("Failed to view notification:", error);
     }
@@ -75,33 +95,35 @@ const formatDate = (date) => {
 
 const getTypeLabel = (type) => {
     const labels = {
-        new_ticket: "Tiket Baru",
-        ticket_reply: "Balasan Tiket",
-        ticket_status: "Update Status",
-        verification: "Verifikasi Akun",
-        new_user: "User Baru",
+        new_ticket:       "Tiket Baru",
+        ticket_reply:     "Balasan Tiket",
+        new_user:         "Pendaftaran & Verifikasi",
+        verification:     "Pendaftaran & Verifikasi",
+        password_changed: "Perubahan Sandi Akun",
     };
     return labels[type] || type;
 };
 
 const getTypeIcon = (type) => {
     const icons = {
-        new_user: "user-plus",
-        new_ticket: "file-text",
-        ticket_reply: "message-square",
-        ticket_status: "refresh-cw",
-        verification: "check-circle",
+        new_ticket:       "file-text",
+        ticket_reply:     "message-square",
+        ticket_status:    "refresh-cw",
+        new_user:         "user-check",
+        verification:     "user-check",
+        password_changed: "lock",
     };
     return icons[type] || "bell";
 };
 
 const getTypeBadgeClass = (type) => {
     const map = {
-        new_ticket:    "badge--blue",
-        ticket_reply:  "badge--purple",
-        ticket_status: "badge--yellow",
-        verification:  "badge--green",
-        new_user:      "badge--indigo",
+        new_ticket:       "badge--blue",
+        ticket_reply:     "badge--purple",
+        ticket_status:    "badge--yellow",
+        new_user:         "badge--teal",
+        verification:     "badge--teal",
+        password_changed: "badge--orange",
     };
     return map[type] || "badge--gray";
 };
@@ -109,11 +131,12 @@ const getTypeBadgeClass = (type) => {
 const getNotifIconClass = (type, unread) => {
     if (!unread) return "notif-icon notif-icon--read";
     const map = {
-        new_ticket:    "notif-icon notif-icon--blue",
-        ticket_reply:  "notif-icon notif-icon--purple",
-        ticket_status: "notif-icon notif-icon--yellow",
-        verification:  "notif-icon notif-icon--green",
-        new_user:      "notif-icon notif-icon--indigo",
+        new_ticket:       "notif-icon notif-icon--blue",
+        ticket_reply:     "notif-icon notif-icon--purple",
+        ticket_status:    "notif-icon notif-icon--yellow",
+        new_user:         "notif-icon notif-icon--teal",
+        verification:     "notif-icon notif-icon--teal",
+        password_changed: "notif-icon notif-icon--orange",
     };
     return map[type] || "notif-icon notif-icon--blue";
 };
@@ -130,6 +153,7 @@ watch([searchQuery, typeFilter, dateFilter, perPage], () => {
 
 onMounted(() => {
     fetchNotifications();
+    fetchStats();
     feather.replace();
 });
 
@@ -156,8 +180,49 @@ watch(showDetailModal, async () => {
                     <p class="page-subtitle">Kelola semua notifikasi sistem dari user</p>
                 </div>
             </div>
-            <div v-if="pagination.total > 0" class="total-badge">
-                {{ pagination.total }} notifikasi
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="notif-stats-row">
+            <!-- Total -->
+            <div class="notif-scard notif-scard--total">
+                <div>
+                    <div class="notif-scard__label">TOTAL NOTIFIKASI</div>
+                    <div class="notif-scard__val">{{ stats.total }}</div>
+                </div>
+                <div class="notif-scard__icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+            </div>
+            <!-- Belum Dibaca -->
+            <div class="notif-scard notif-scard--unread">
+                <div>
+                    <div class="notif-scard__label">BELUM DIBACA</div>
+                    <div class="notif-scard__val">{{ stats.unread }}</div>
+                </div>
+                <div class="notif-scard__icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                        <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
+                        <line x1="12" y1="8" x2="12" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="12" y1="16" x2="12.01" y2="16" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                    </svg>
+                </div>
+            </div>
+            <!-- Sudah Dibaca -->
+            <div class="notif-scard notif-scard--read">
+                <div>
+                    <div class="notif-scard__label">SUDAH DIBACA</div>
+                    <div class="notif-scard__val">{{ stats.read }}</div>
+                </div>
+                <div class="notif-scard__icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <polyline points="22 4 12 14.01 9 11.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
             </div>
         </div>
 
@@ -185,11 +250,10 @@ watch(showDetailModal, async () => {
                     </svg>
                     <select v-model="typeFilter" class="filter-select">
                         <option value="">Semua Tipe</option>
-                        <option value="new_user">User Baru</option>
+                        <option value="pendaftaran_verifikasi">Pendaftaran & Verifikasi</option>
                         <option value="new_ticket">Tiket Baru</option>
-                        <option value="verification">Verifikasi Akun</option>
                         <option value="ticket_reply">Balasan Tiket</option>
-                        <option value="ticket_status">Update Status</option>
+                        <option value="password_changed">Perubahan Sandi Akun</option>
                     </select>
                 </div>
 
@@ -260,11 +324,9 @@ watch(showDetailModal, async () => {
                             <span :class="['badge', getTypeBadgeClass(notification.type)]">
                                 {{ getTypeLabel(notification.type) }}
                             </span>
+                            <!-- HANYA tampilkan pengirim (dari), tidak tampilkan "untuk (admin)" -->
                             <span v-if="notification.sender" class="meta-text">
                                 dari <strong>{{ notification.sender.name }}</strong>
-                            </span>
-                            <span v-if="notification.user && notification.user.id !== notification.sender?.id" class="meta-text">
-                                untuk <strong>{{ notification.user.name }}</strong>
                             </span>
                             <span v-if="!notification.read_at" class="unread-dot"></span>
                         </div>
@@ -328,22 +390,14 @@ watch(showDetailModal, async () => {
                     <!-- Modal Body -->
                     <div class="modal-body">
 
-                        <!-- Sender / User Info -->
-                        <div class="info-block">
-                            <div v-if="selectedNotification.sender" class="info-row">
+                        <!-- Hanya tampilkan info pengirim (sender), hapus bagian "Untuk" -->
+                        <div class="info-block" v-if="selectedNotification.sender">
+                            <div class="info-row">
                                 <div class="info-avatar">{{ selectedNotification.sender.name?.charAt(0).toUpperCase() }}</div>
                                 <div>
                                     <p class="info-label">Dari</p>
                                     <p class="info-name">{{ selectedNotification.sender.name }}</p>
                                     <p class="info-email">{{ selectedNotification.sender.email }}</p>
-                                </div>
-                            </div>
-                            <div v-if="selectedNotification.user && selectedNotification.user.id !== selectedNotification.sender?.id" class="info-row">
-                                <div class="info-avatar info-avatar--gray">{{ selectedNotification.user.name?.charAt(0).toUpperCase() }}</div>
-                                <div>
-                                    <p class="info-label">Untuk</p>
-                                    <p class="info-name">{{ selectedNotification.user.name }}</p>
-                                    <p class="info-email">{{ selectedNotification.user.email }}</p>
                                 </div>
                             </div>
                         </div>
@@ -435,6 +489,50 @@ watch(showDetailModal, async () => {
     max-width: 1400px;
     margin: 0 auto;
 }
+
+/* ===== Notif Stats Cards ===== */
+.notif-stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+}
+@media (max-width: 600px) { .notif-stats-row { grid-template-columns: 1fr; } }
+
+.notif-scard {
+    border-radius: 10px;
+    padding: 18px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: filter 0.15s, transform 0.15s;
+}
+.notif-scard:hover {
+    filter: brightness(1.07);
+    transform: translateY(-2px);
+}
+
+.notif-scard--total   { background: linear-gradient(180deg, #1d4ed8 0%, #60a5fa 100%); }
+.notif-scard--unread  { background: linear-gradient(180deg, #991b1b 0%, #fca5a5 100%); }
+.notif-scard--read    { background: linear-gradient(180deg, #065f46 0%, #6ee7b7 100%); }
+
+.notif-scard__label {
+    font-size: 10px; font-weight: 800;
+    letter-spacing: 0.6px; color: rgba(255,255,255,0.85);
+    margin-bottom: 8px;
+}
+.notif-scard__val {
+    font-size: 36px; font-weight: 900; color: white; line-height: 1;
+}
+.notif-scard__icon {
+    width: 44px; height: 44px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    color: rgba(255,255,255,0.9);
+}
+
 
 /* ===== Page Header ===== */
 .page-header {
@@ -564,8 +662,8 @@ watch(showDetailModal, async () => {
 .notif-icon--blue    { background: #dbeafe; color: #1d4ed8; }
 .notif-icon--purple  { background: #ede9fe; color: #6d28d9; }
 .notif-icon--yellow  { background: #fef9c3; color: #92400e; }
-.notif-icon--green   { background: #dcfce7; color: #166534; }
-.notif-icon--indigo  { background: #e0e7ff; color: #3730a3; }
+.notif-icon--teal    { background: #ccfbf1; color: #0f766e; }
+.notif-icon--orange  { background: #ffedd5; color: #c2410c; }
 
 /* Notif Content */
 .notif-content { flex: 1; min-width: 0; }
@@ -596,8 +694,8 @@ watch(showDetailModal, async () => {
 .badge--blue   { background: #dbeafe; color: #1d4ed8; }
 .badge--purple { background: #ede9fe; color: #6d28d9; }
 .badge--yellow { background: #fef9c3; color: #92400e; }
-.badge--green  { background: #dcfce7; color: #166534; }
-.badge--indigo { background: #e0e7ff; color: #3730a3; }
+.badge--teal   { background: #ccfbf1; color: #0f766e; }
+.badge--orange { background: #ffedd5; color: #c2410c; }
 .badge--gray   { background: #f1f5f9; color: #475569; }
 
 /* ===== Pagination ===== */
@@ -654,8 +752,8 @@ watch(showDetailModal, async () => {
 .modal-icon--blue   { background: #dbeafe; color: #1d4ed8; }
 .modal-icon--purple { background: #ede9fe; color: #6d28d9; }
 .modal-icon--yellow { background: #fef9c3; color: #92400e; }
-.modal-icon--green  { background: #dcfce7; color: #166534; }
-.modal-icon--indigo { background: #e0e7ff; color: #3730a3; }
+.modal-icon--teal   { background: #ccfbf1; color: #0f766e; }
+.modal-icon--orange { background: #ffedd5; color: #c2410c; }
 .modal-icon--gray   { background: #f1f5f9; color: #475569; }
 .modal-title { font-size: 15.5px; font-weight: 700; color: #0f172a; margin: 0; }
 .modal-subtitle { font-size: 12px; color: #64748b; margin: 2px 0 0; }

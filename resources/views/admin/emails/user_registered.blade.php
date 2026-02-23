@@ -8,38 +8,38 @@
             display: inline-block; padding: 5px 15px; border-radius: 20px; 
             font-weight: bold; text-transform: uppercase; font-size: 0.85em;
         }
-        .status-approved { background-color: #d1fae5; color: #065f46; }
-        .status-rejected { background-color: #fee2e2; color: #991b1b; }
+        /* Badge biru untuk menandakan akun baru yang dibuat admin */
+        .status-new { background-color: #dbeafe; color: #1e40af; }
+        
         .info-box { background: #f9fafb; padding: 20px; border-radius: 8px; border: 1px solid #f3f4f6; }
+        .info-box ul { list-style: none; padding: 0; margin: 10px 0 0 0; }
+        .info-box li { margin-bottom: 5px; }
+        
         .footer { font-size: 12px; color: #9ca3af; margin-top: 30px; border-top: 1px solid #eee; padding-top: 10px; }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="header">
-            <h2>Status Verifikasi Akun</h2>
+            <h2>Pendaftaran Akun Baru</h2>
         </div>
         
         <p>Halo <strong>{{ $user->name }}</strong>,</p>
         
-        @if($status === 'approved')
-            <p>Kabar baik! Registrasi Anda telah **DISETUJUI**. Sekarang Anda dapat masuk ke dalam Website Svara Helpdesk menggunakan email Anda.</p>
-        @else
-            <p>Kami telah meninjau permohonan registrasi Anda, dan mohon maaf saat ini kami **BELUM DAPAT MENYETUJUI** akun Anda.</p>
-        @endif
+        <p>Admin telah mendaftarkan akun Anda pada <strong>Website Svara Helpdesk</strong>. Sekarang Anda sudah bisa mengakses layanan kami menggunakan detail login berikut:</p>
         
         <div class="info-box">
-            <strong>Status Akun:</strong> 
-            <span class="status-badge {{ $status === 'approved' ? 'status-approved' : 'status-rejected' }}">
-                {{ $status === 'approved' ? 'Terverifikasi' : 'Ditolak' }}
-            </span>
+            <strong>Detail Login:</strong> 
+            <span class="status-badge status-new">Akun Aktif</span>
+            <ul>
+                <li><strong>Email:</strong> {{ $user->email }}</li>
+                <li><strong>Password:</strong> {{ $password }}</li>
+            </ul>
         </div>
 
-        @if($status === 'approved')
-            <p>Silakan klik tombol login pada website Svara Helpdesk.</p>
-        @else
-            <p>Jika Anda merasa ini adalah kesalahan, silakan hubungi tim administrasi kami.</p>
-        @endif
+        <p>Demi keamanan akun Anda, silakan login dan segera **ubah password** Anda pada menu profil setelah masuk ke sistem.</p>
+        
+        <p>Silakan klik tombol login pada website Svara Helpdesk untuk memulai.</p>
         
         <div class="footer">
             <p>Email ini dikirim secara otomatis oleh sistem <strong>Svara Helpdesk</strong>.</p>

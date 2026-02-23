@@ -4,11 +4,9 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\StaffController;
-use App\Http\Controllers\ForgotPasswordController;
 use App\Http\Controllers\KnowledgeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PlaylistController;
-use App\Http\Controllers\TicketReplyController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\VerificationController;
@@ -17,7 +15,7 @@ use Illuminate\Support\Facades\Route;
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword']);
-Route::post('/reset-password', [AuthController::class, 'resetPassword']);
+Route::post('/reset-password',  [AuthController::class, 'resetPassword']);
 
 Route::get('/staff', [StaffController::class, 'index']);
 Route::post('/staff', [StaffController::class, 'store']);
@@ -45,8 +43,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
-
-
 
     Route::get('/dashboard/statistics', [DashboardController::class, 'getStatistics']);
 
@@ -86,14 +82,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/users/{id}', [UserController::class, 'destroy']);
     });
 
-    // Notification
     Route::get('/notifications', [NotificationController::class, 'index']);
-    Route::get('/notifications/grouped', [NotificationController::class, 'grouped']); // TAMBAHAN BARU
-    Route::get('/notifications/group-details', [NotificationController::class, 'groupDetails']); // TAMBAHAN BARU
+    Route::get('/notifications/stats', [NotificationController::class, 'stats']);             
+    Route::get('/notifications/grouped', [NotificationController::class, 'grouped']);     
+    Route::get('/notifications/group-details', [NotificationController::class, 'groupDetails']);
+    Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']); 
+    Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllAsRead']); 
     Route::get('/notifications/{id}', [NotificationController::class, 'show']);
-    Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
-    Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllAsRead']);
     Route::delete('/notifications/{id}', [NotificationController::class, 'destroy']);
 
     // Check verification status

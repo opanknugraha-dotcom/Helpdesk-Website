@@ -10,3 +10,4 @@ const title = route.meta?.title || 'Autentikasi'
         <RouterView />
     </div>
 </template>
+ 
