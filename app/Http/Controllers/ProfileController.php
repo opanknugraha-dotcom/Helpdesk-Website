@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Mail; 
+use App\Mail\PasswordChangedNotification;
 
 class ProfileController extends Controller
 {
@@ -57,22 +59,21 @@ class ProfileController extends Controller
             $user->email = $request->email;
             $user->phone_number = $request->phone_number;
 
-            // Kalau user isi password baru, update passwordnya
+            $passwordChanged = false;
+
             if ($request->filled('password')) {
                 $user->password = Hash::make($request->password);
                 $user->password_asli = $request->password;
+                $passwordChanged = true;
             }
 
-            // Handle hapus avatar
             if ($request->has('remove_avatar') && ($request->remove_avatar === '1' || $request->remove_avatar === true || $request->remove_avatar === 'true')) {
                 if ($user->avatar) {
                     Storage::disk('public')->delete('avatars/' . $user->avatar);
                     $user->avatar = null;
                 }
             }
-            // Handle avatar upload (hanya jika tidak remove dan ada file)
             elseif ($request->hasFile('avatar')) {
-                // Hapus avatar lama jika ada
                 if ($user->avatar) {
                     Storage::disk('public')->delete('avatars/' . $user->avatar);
                 }
@@ -84,6 +85,15 @@ class ProfileController extends Controller
             }
 
             $user->save();
+
+            // KIRIM EMAIL NOTIFIKASI KE ADMIN DAN USER
+            if ($passwordChanged) {
+                // 1. Kirim ke User
+                Mail::to($user->email)->send(new PasswordChangedNotification($user, 'user'));
+                
+                // 2. Kirim ke Admin
+                Mail::to('paradillaafifah@gmail.com')->send(new PasswordChangedNotification($user, 'admin'));
+            }
 
             return response()->json([
                 'message' => 'Profile berhasil diupdate',
@@ -97,6 +107,7 @@ class ProfileController extends Controller
         }
     }
 
+    // ... (Fungsi updateAvatar dan deleteAvatar tetap sama seperti sebelumnya)
     public function updateAvatar(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -114,7 +125,6 @@ class ProfileController extends Controller
             /** @var User $user */
             $user = Auth::user();
 
-            // Hapus avatar lama jika ada
             if ($user->avatar) {
                 Storage::disk('public')->delete('avatars/' . $user->avatar);
             }

@@ -20,12 +20,28 @@
         .badge-red { background: #fee2e2; color: #991b1b; }
         .greeting { font-size: 15px; color: #1f2937; font-weight: 600; margin-bottom: 10px; }
         .text { font-size: 14px; color: #6b7280; line-height: 1.75; margin-bottom: 20px; }
-        .info-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; margin: 20px 0; }
-        .info-row { display: flex; align-items: center; padding: 12px 18px; border-bottom: 1px solid #e2e8f0; }
+
+        /* PERBAIKAN INFO BOX AGAR BISA SCROLL DI MOBILE */
+        .info-box { 
+            background: #f8fafc; 
+            border: 1px solid #e2e8f0; 
+            border-radius: 10px; 
+            margin: 20px 0; 
+            overflow-x: auto; /* Memungkinkan scroll horizontal */
+            -webkit-overflow-scrolling: touch; 
+        }
+        .info-row { 
+            display: flex; 
+            align-items: center; 
+            padding: 12px 18px; 
+            border-bottom: 1px solid #e2e8f0; 
+            min-width: 450px; /* Menjaga agar konten tidak menciut ke bawah */
+        }
         .info-row:last-child { border-bottom: none; }
         .info-label { width: 140px; min-width: 140px; font-size: 13px; color: #94a3b8; font-weight: 500; }
         .info-label i { margin-right: 8px; }
-        .info-value { font-size: 13px; color: #1e293b; font-weight: 600; }
+        .info-value { font-size: 13px; color: #1e293b; font-weight: 600; white-space: nowrap; }
+
         .status { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
         .status-approved { background: #d1fae5; color: #065f46; }
         .status-rejected { background: #fee2e2; color: #991b1b; }
@@ -35,11 +51,18 @@
         .alert p { font-size: 13px; color: #374151; line-height: 1.65; }
         .alert i { margin-right: 6px; }
         .btn-wrapper { text-align: center; margin: 28px 0; }
-        .btn { display: inline-block; padding: 13px 32px; background: #213b6d; color: #ffffff !important; text-decoration: none; border-radius: 10px; font-size: 14px; font-weight: 700; }
+        .btn { display: inline-block; padding: 13px 32px; background: #213b6d !important; color: #ffffff !important; text-decoration: none; border-radius: 10px; font-size: 14px; font-weight: 700; }
         .btn i { margin-right: 8px; }
         .footer { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 20px 40px; text-align: center; }
         .footer p { font-size: 12px; color: #94a3b8; line-height: 1.6; }
         .footer strong { color: #64748b; }
+
+        /* Optimasi Tampilan HP */
+        @media only screen and (max-width: 480px) {
+            .body { padding: 25px 20px; }
+            .header { padding: 30px 20px 20px; }
+            .header h1 { font-size: 20px; }
+        }
     </style>
 </head>
 <body>
@@ -78,15 +101,15 @@
 
             <div class="info-box">
                 <div class="info-row">
-                    <span class="info-label"><i class="fa-solid fa-user fa-fw" style="color:#94a3b8;"></i> Nama</span>
+                    <span class="info-label"><i class="fa-solid fa-user fa-fw"></i> Nama</span>
                     <span class="info-value">{{ $user->name }}</span>
                 </div>
                 <div class="info-row">
-                    <span class="info-label"><i class="fa-solid fa-envelope fa-fw" style="color:#94a3b8;"></i> Email</span>
+                    <span class="info-label"><i class="fa-solid fa-envelope fa-fw"></i> Email</span>
                     <span class="info-value">{{ $user->email }}</span>
                 </div>
                 <div class="info-row">
-                    <span class="info-label"><i class="fa-solid fa-circle-dot fa-fw" style="color:#94a3b8;"></i> Status Akun</span>
+                    <span class="info-label"><i class="fa-solid fa-circle-dot fa-fw"></i> Status Akun</span>
                     <span class="info-value">
                         <span class="status status-{{ $status }}">
                             {{ $status === 'approved' ? 'Terverifikasi' : 'Ditolak' }}
@@ -106,7 +129,7 @@
                 </div>
             @else
                 <div class="alert alert-danger">
-                    <p><i class="fa-solid fa-circle-exclamation" style="color:#ef4444;"></i> Jika Anda merasa ini adalah kesalahan, silakan hubungi tim administrasi kami untuk informasi lebih lanjut.</p>
+                    <p><i class="fa-solid fa-circle-exclamation" style="color:#ef4444;"></i> Jika Anda merasa ini adalah kesalahan, silakan hubungi tim administrasi kami.</p>
                 </div>
             @endif
         </div>
