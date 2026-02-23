@@ -137,9 +137,9 @@ onMounted(async () => {
                     </svg>
                     <select v-model="filters.priority" class="filter-select">
                         <option value="">Semua Prioritas</option>
-                        <option value="high">Sulit</option>
-                        <option value="medium">Sedang</option>
-                        <option value="low">Mudah</option>
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
                     </select>
                 </div>
 
@@ -270,13 +270,13 @@ onMounted(async () => {
 
                                     <div class="action-meta">
                                         <p v-if="ticket.status === 'resolved' && ticket.completed_by" class="meta-resolved">
-                                            Diselesaikan oleh {{ ticket.completed_by.name }}
+                                            Resolved by {{ ticket.completed_by.name }}
                                         </p>
                                         <p v-else-if="ticket.status === 'rejected' && ticket.completed_by" class="meta-rejected">
                                             Dibatalkan oleh {{ ticket.completed_by.name }}
                                         </p>
                                         <p v-else-if="ticket.status === 'on_progress' && ticket.completed_by" class="meta-progress">
-                                            Diproses oleh {{ ticket.completed_by.name }}
+                                            Progress by {{ ticket.completed_by.name }}
                                         </p>
                                         <p v-else-if="ticket.ticket_replies?.length > 0" class="meta-reply">
                                             Balasan terakhir oleh {{ ticket.ticket_replies[ticket.ticket_replies.length - 1].user.name }}

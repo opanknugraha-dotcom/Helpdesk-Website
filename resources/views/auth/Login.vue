@@ -4,6 +4,7 @@ import { storeToRefs } from "pinia";
 import { ref, computed, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import feather from "feather-icons";
+import logo from "@/images/svaraiconsatu.png";
 
 const authStore = useAuthStore();
 const route = useRoute();
@@ -61,8 +62,9 @@ onMounted(() => {
                     </button>
                     
                     <div class="text-center text-white flex-1 flex flex-col justify-center items-center z-10">
+                        <!-- ✅ Diganti pakai logo custom -->
                         <div class="w-20 h-20 bg-white/10 rounded-3xl flex items-center justify-center backdrop-blur-md mb-8 border border-white/20 shadow-lg">
-                            <i data-feather="activity" class="w-10 h-10 text-blue-200"></i>
+                            <img :src="logo" alt="Svara Logo" class="w-12 h-12 object-contain" />
                         </div>
                         
                         <h1 class="text-4xl font-extrabold mb-4 leading-tight tracking-tight">
@@ -96,7 +98,7 @@ onMounted(() => {
                         
                         <form class="space-y-6" @submit.prevent="handleSubmit">
                             <div class="space-y-2">
-                                <label class="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Email Address</label>
+                                <label class="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Alamat Email</label>
                                 <div class="relative">
                                     <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                                         <i data-feather="mail" class="w-5 h-5 text-gray-400"></i>
@@ -135,7 +137,19 @@ onMounted(() => {
                                             @click="togglePassword"
                                             class="text-gray-400 hover:text-gray-600 transition-colors focus:outline-none"
                                         >
-                                            <i :data-feather="showPassword ? 'eye-off' : 'eye'" class="w-5 h-5"></i>
+                                            <!-- ✅ SVG inline agar toggle eye berfungsi tanpa feather.replace() -->
+                                            <svg v-if="!showPassword" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5"
+                                                viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                                <circle cx="12" cy="12" r="3"/>
+                                            </svg>
+                                            <svg v-else xmlns="http://www.w3.org/2000/svg" class="w-5 h-5"
+                                                viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                                                <line x1="1" y1="1" x2="23" y2="23"/>
+                                            </svg>
                                         </button>
                                     </div>
                                 </div>
@@ -174,7 +188,7 @@ onMounted(() => {
                                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
                                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                                         </svg>
-                                        Mengotentikasi...
+                                        Mengautentikasi...
                                     </span>
                                 </button>
                             </div>

@@ -1,4 +1,5 @@
 <script setup>
+import logo from "@/images/svaraiconsatu.png";
 import { useRouter } from "vue-router";
 import feather from "feather-icons";
 import { onMounted } from "vue";
@@ -23,7 +24,7 @@ onMounted(() => {
         
         <div class="text-center mb-10 text-white drop-shadow-lg">
             <div class="flex justify-center items-center gap-3 mb-1">
-                <i data-feather="activity" class="w-12 h-12 text-blue-200"></i>
+                <img :src="logo" alt="Logo Svara" class="w-12 h-12 object-contain" />
                 <h1 class="text-5xl font-extrabold tracking-tight">Svara <span class="font-normal">Helpdesk</span></h1>
             </div>
             <p class="text-blue-100/80 text-sm tracking-widest uppercase font-medium">Sistem Layanan dan Bantuan Terpadu</p>

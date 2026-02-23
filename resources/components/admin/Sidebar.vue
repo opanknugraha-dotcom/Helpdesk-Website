@@ -90,6 +90,7 @@
                     :to="{ name: 'admin.notifications' }"
                     class="sidebar-link"
                     :class="{ 'sidebar-link--active': $route.name === 'admin.notifications' }"
+                    @click="notificationStore.markAllRead()"
                 >
                     <i data-feather="bell" class="w-5 h-5 mr-3"></i>
                     Notifikasi
