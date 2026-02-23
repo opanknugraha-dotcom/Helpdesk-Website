@@ -23,6 +23,6 @@ class UserRegisteredMail extends Mailable implements ShouldQueue
     public function build()
     {
         return $this->subject('Akun Anda Telah Dibuat')
-                    ->view('admin.emails.user_registered'); // Menunjuk ke file blade
+                    ->view('emails.user_registered'); // Menunjuk ke file blade
     }
 }
