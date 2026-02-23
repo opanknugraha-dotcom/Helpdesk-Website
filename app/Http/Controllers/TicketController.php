@@ -146,7 +146,7 @@ class TicketController extends Controller
                 $reply = TicketReply::create([
                     'ticket_id' => $ticket->id,
                     'user_id' => $user->id,
-                    'content' => 'Lampiran tiket baru',
+                    'content' => null, 
                 ]);
 
                 foreach ($request->file('attachments') as $file) {

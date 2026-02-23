@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted, computed, nextTick } from "vue";
+import { ref, onMounted, computed, nextTick, watch } from "vue";
 import { useTicketStore } from "@/stores/ticket";
 import { useAuthStore } from "@/stores/auth";
 import { storeToRefs } from "pinia";
@@ -101,6 +101,30 @@ const doUpdateStatus = async () => {
     }
 };
 
+// Filter reply sistem (lampiran awal tanpa konten)
+const discussionReplies = computed(() => {
+    if (!ticket.value.ticket_replies?.length) return [];
+    
+    const ownerId = ticket.value.user?.id;
+    if (!ownerId) return ticket.value.ticket_replies;
+    
+    const ownerReplies = ticket.value.ticket_replies
+        .filter(r => r.user?.id === ownerId)
+        .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    
+    const firstOwnerReply = ownerReplies[0];
+    const isSystemReply = (reply) =>
+        firstOwnerReply &&
+        reply.id === firstOwnerReply.id &&
+        (!reply.content || reply.content.trim() === '' || reply.content === 'Lampiran tiket baru');
+    
+    return ticket.value.ticket_replies.filter(reply => !isSystemReply(reply));
+});
+
+// Tentukan apakah reply ini dari sisi admin (tampil di kanan) berdasarkan ROLE, bukan user ID
+// Sehingga semua admin, apapun akunnya, balasannya tampil di kanan
+const isAdminReply = (reply) => reply.user?.role === 'admin';
+
 const previewFiles = computed(() =>
     replyAttachments.value.map((file) => ({ file, url: URL.createObjectURL(file) })),
 );
@@ -194,7 +218,7 @@ onMounted(() => {
 <template>
     <div class="p-6">
 
-        <!-- ── TOMBOL KEMBALI (style sama seperti profil) ── -->
+        <!-- ── TOMBOL KEMBALI ── -->
         <button @click="goBack" class="td-back-btn">
             <i data-feather="arrow-left" class="td-back-btn__icon"></i>
             Kembali ke Daftar Tiket
@@ -224,7 +248,7 @@ onMounted(() => {
                                         <polyline points="12 6 12 12 16 14"/>
                                     </template>
                                     <template v-else>
-                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/>
                                         <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
                                     </template>
                                 </svg>
@@ -299,9 +323,14 @@ onMounted(() => {
             </div>
 
             <div ref="chatContainer" class="px-6 py-4 space-y-4 max-h-[500px] overflow-y-auto bg-gray-80">
-                <div v-for="reply in ticket.ticket_replies" :key="reply.id" class="flex" :class="reply.user.id === authStore.user?.id ? 'justify-end' : 'justify-start'">
-
-                    <template v-if="reply.user.id !== authStore.user?.id">
+                <div
+                    v-for="reply in discussionReplies"
+                    :key="reply.id"
+                    class="flex"
+                    :class="isAdminReply(reply) ? 'justify-end' : 'justify-start'"
+                >
+                    <!-- Pesan dari USER (kiri) -->
+                    <template v-if="!isAdminReply(reply)">
                         <div class="flex items-start space-x-3 max-w-[75%]">
                             <img :src="`https://ui-avatars.com/api/?name=${reply.user.name}&background=0D8ABC&color=fff`" class="w-8 h-8 rounded-full flex-shrink-0" />
                             <div class="flex-1">
@@ -334,6 +363,7 @@ onMounted(() => {
                         </div>
                     </template>
 
+                    <!-- Pesan dari ADMIN (kanan) — berdasarkan role, bukan ID akun yang login -->
                     <template v-else>
                         <div class="flex items-start flex-row-reverse space-x-3 space-x-reverse max-w-[75%]">
                             <img :src="`https://ui-avatars.com/api/?name=${reply.user.name}&background=0D8ABC&color=fff`" class="w-8 h-8 rounded-full flex-shrink-0" />
@@ -434,7 +464,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* ===== TOMBOL KEMBALI (sama persis dengan profil) ===== */
+/* ===== TOMBOL KEMBALI ===== */
 .td-back-btn {
     display: inline-flex;
     align-items: center;

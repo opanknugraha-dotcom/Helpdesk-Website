@@ -28,7 +28,7 @@ class AdminNotification extends Mailable
     public function build()
     {
         $email = $this->subject('Notifikasi Admin - ' . $this->title)
-            ->view('admin.emails.admin_notification');
+            ->view('emails.admin_notification');
 
         if ($this->replyToEmail) {
             $email->replyTo($this->replyToEmail, $this->replyToName ?? $this->replyToEmail);

@@ -435,9 +435,7 @@ watch(perPage,     () => { currentPage.value = 1; });
             </div>
         </div>
 
-        <!-- =============================================
-             MODAL: Tambah Pengguna
-             ============================================= -->
+        <!-- MODAL: Tambah Pengguna -->
         <Teleport to="body">
             <div v-if="showAddModal" class="modal-overlay">
                 <div class="modal-box">
@@ -797,8 +795,21 @@ watch(perPage,     () => { currentPage.value = 1; });
 .user-role { font-size: 11.5px; color: #94a3b8; }
 .password-cell { display: flex; align-items: center; gap: 8px; }
 .password-text { font-family: monospace; font-size: 14px; color: #475569; letter-spacing: 0.05em; }
-.eye-btn { background: none; border: none; cursor: pointer; color: #94a3b8; display: flex; align-items: center; padding: 3px; border-radius: 4px; transition: color 0.15s; }
-.eye-btn:hover { color: #475569; }
+.eye-btn {
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: #94a3b8; /* abu default */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    transition: color 0.2s ease;
+}
+
+.eye-btn:hover {
+    color: #3b82f6; /* biru tema */
+}
 .action-cell { display: flex; flex-direction: column; gap: 8px; }
 .action-buttons { display: flex; gap: 6px; }
 .btn-edit { display: flex; align-items: center; gap: 5px; padding: 5px 10px; background: #fef9c3; color: #854d0e; border: 1px solid #fde68a; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
