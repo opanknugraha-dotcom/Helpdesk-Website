@@ -26,6 +26,7 @@ export default {
             showCancelModal: false,
             deleteTargetId: null,
             deleteLoading: false,
+            showPasswordInput: false
         };
     },
 
@@ -100,9 +101,9 @@ export default {
                     name: "",
                     email: "",
                     phone_number: "",
-                    password: "",
+                    password: "Svara123#", 
                     role: "admin",
-                };
+                };                      
             }
         },
 
@@ -310,11 +311,6 @@ export default {
 
                     <div class="modal-divider"></div>
 
-<<<<<<< HEAD
-                    <!-- Form -->
-=======
-                    <!-- ✅ PERBAIKAN: @submit.prevent memanggil saveStaff (bukan saveKaryawan) -->
->>>>>>> e6da8ed599a65290bded930800b7beac82f9b0af
                     <form @submit.prevent="saveStaff" class="modal-body">
                         <div class="field-group">
                             <label class="field-label">Nama <span class="required">*</span></label>
@@ -332,8 +328,32 @@ export default {
                         </div>
 
                         <div v-if="!isEdit" class="field-group">
-                            <label class="field-label">Kata Sandi <span class="required">*</span></label>
-                            <input v-model="form.password" type="password" required placeholder="Min. 6 karakter" class="field-input"/>
+                            <label class="field-label">
+                                Kata Sandi <span class="required">*</span>
+                                <span class="field-hint">Default: Svara123#</span>
+                            </label>
+                            <div class="password-field-wrap">
+                                <input
+                                    v-model="form.password"
+                                    :type="showPasswordInput ? 'text' : 'password'"
+                                    required
+                                    placeholder="Min. 6 karakter"
+                                    class="field-input password-field-input"
+                                />
+                                <button type="button" class="password-eye-btn" @click="showPasswordInput = !showPasswordInput">
+                                    <!-- icon mata tertutup (password tersembunyi) -->
+                                    <svg v-if="!showPasswordInput" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                    <!-- icon mata dicoret (password terlihat) -->
+                                    <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                                        <line x1="1" y1="1" x2="23" y2="23"/>
+                                    </svg>
+                                </button>
+                            </div>
                         </div>
 
                         <div class="modal-divider"></div>
@@ -637,7 +657,12 @@ export default {
 .modal-divider { height: 1px; background: #f1f5f9; margin: 18px 0 0; }
 .modal-body { padding: 18px 22px 0; display: flex; flex-direction: column; gap: 14px; }
 .field-group { display: flex; flex-direction: column; gap: 5px; }
-.field-label { font-size: 13px; font-weight: 600; color: #374151; }
+.field-label { font-size: 13px; font-weight: 600; color: #374151; display: flex; align-items: center; justify-content: space-between; }
+.field-hint { font-size: 11px; font-weight: 500; color: #94a3b8; background: #f1f5f9; padding: 2px 8px; border-radius: 20px; }
+.password-field-wrap { position: relative; display: flex; align-items: center; }
+.password-field-input { padding-right: 40px !important; }
+.password-eye-btn { position: absolute; right: 11px; background: none; border: none; cursor: pointer; color: #94a3b8; display: flex; align-items: center; padding: 0; transition: color 0.15s; }
+.password-eye-btn:hover { color: #475569; }
 .required { color: #ef4444; }
 .field-input { width: 100%; padding: 10px 13px; border: 1px solid #e2e8f0; border-radius: 9px; font-size: 13.5px; color: #1e293b; outline: none; background: white; transition: border-color 0.2s, box-shadow 0.2s; box-sizing: border-box; }
 .field-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
