@@ -4,6 +4,7 @@ import axios from "@/plugins/axios";
 import { DateTime } from "luxon";
 import { useRouter } from "vue-router";
 import feather from "feather-icons";
+import Swal from "sweetalert2";
 
 const router = useRouter();
 const notifications = ref([]);
@@ -155,12 +156,13 @@ const toggleMenu = (e, id) => {
 
 const closeMenu = () => { openMenuId.value = null; };
 
-// ── Tandai dibaca ──
-const markAsRead = async (e, id) => {
+// ── Tandai semua dibaca ──
+const markAsRead = async (e) => {
     e.stopPropagation();
     closeMenu();
     try {
-        await axios.get(`/notifications/${id}`);
+        const unread = notifications.value.filter(n => !n.read_at);
+        await Promise.all(unread.map(n => axios.get(`/notifications/${n.id}`)));
         await fetchNotifications(currentPage.value);
         await fetchStats();
     } catch (err) {
@@ -216,18 +218,30 @@ const proceedDelete = async () => {
     showDeleteConfirm.value = false;
     try {
         if (deleteTarget.value !== null) {
-            // hapus satu
             await axios.delete(`/notifications/${deleteTarget.value}`);
         } else {
-            // hapus semua yang dipilih
             await Promise.all(selectedIds.value.map(id => axios.delete(`/notifications/${id}`)));
             selectedIds.value = [];
             selectMode.value  = false;
         }
         await fetchNotifications(currentPage.value);
         await fetchStats();
+        Swal.fire({
+            icon: "success",
+            title: "Berhasil Dihapus!",
+            text: "Notifikasi berhasil dihapus.",
+            timer: 1500,
+            showConfirmButton: false,
+        });
     } catch (err) {
         console.error(err);
+        Swal.fire({
+            icon: "error",
+            title: "Gagal!",
+            text: "Gagal menghapus notifikasi.",
+            timer: 1500,
+            showConfirmButton: false,
+        });
     } finally {
         deleteTarget.value = null;
     }
@@ -454,7 +468,7 @@ watch(showDetailModal, async () => {
                                             <!-- Tandai dibaca -->
                                             <button
                                                 class="kebab-item"
-                                                @click="markAsRead($event, notification.id)"
+                                                @click="markAsRead($event)"
                                             >
                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                                                     <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>

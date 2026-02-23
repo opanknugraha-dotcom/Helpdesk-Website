@@ -26,7 +26,7 @@ export default {
             showCancelModal: false,
             deleteTargetId: null,
             deleteLoading: false,
-            showPasswordInput: false
+            showPasswordInput: false,
         };
     },
 
@@ -101,9 +101,9 @@ export default {
                     name: "",
                     email: "",
                     phone_number: "",
-                    password: "Svara123#", 
+                    password: "",
                     role: "admin",
-                };                      
+                };
             }
         },
 
@@ -207,9 +207,21 @@ export default {
                 this.showDeleteModal = false;
                 this.deleteTargetId = null;
                 this.getKaryawanData();
-                Swal.fire("Terhapus!", "Karyawan berhasil dihapus.", "success");
+                Swal.fire({
+                    icon: "success",
+                    title: "Terhapus!",
+                    text: "Karyawan berhasil dihapus.",
+                    timer: 1500,
+                    showConfirmButton: false,
+                });
             } catch (error) {
-                Swal.fire("Gagal!", "Gagal menghapus data.", "error");
+                Swal.fire({
+                    icon: "error",
+                    title: "Gagal!",
+                    text: "Gagal menghapus data.",
+                    timer: 1500,
+                    showConfirmButton: false,
+                });
             } finally {
                 this.deleteLoading = false;
             }
@@ -328,10 +340,13 @@ export default {
                         </div>
 
                         <div v-if="!isEdit" class="field-group">
-                            <label class="field-label">
-                                Kata Sandi <span class="required">*</span>
+                            <div class="field-label-row">
+                                <span class="field-label-left">
+                                    <span class="field-label-text">Kata Sandi</span>
+                                    <span class="required">*</span>
+                                </span>
                                 <span class="field-hint">Default: Svara123#</span>
-                            </label>
+                            </div>
                             <div class="password-field-wrap">
                                 <input
                                     v-model="form.password"
@@ -341,12 +356,10 @@ export default {
                                     class="field-input password-field-input"
                                 />
                                 <button type="button" class="password-eye-btn" @click="showPasswordInput = !showPasswordInput">
-                                    <!-- icon mata tertutup (password tersembunyi) -->
                                     <svg v-if="!showPasswordInput" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
                                         <circle cx="12" cy="12" r="3"/>
                                     </svg>
-                                    <!-- icon mata dicoret (password terlihat) -->
                                     <svg v-else width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                         <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
                                         <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
@@ -657,11 +670,13 @@ export default {
 .modal-divider { height: 1px; background: #f1f5f9; margin: 18px 0 0; }
 .modal-body { padding: 18px 22px 0; display: flex; flex-direction: column; gap: 14px; }
 .field-group { display: flex; flex-direction: column; gap: 5px; }
-.field-label { font-size: 13px; font-weight: 600; color: #374151; display: flex; align-items: center; justify-content: space-between; }
+.field-label-row { display: flex; align-items: center; justify-content: space-between; }
+.field-label-left { display: inline-flex; align-items: center; gap: 3px; }
+.field-label-text { font-size: 13px; font-weight: 600; color: #374151; }
 .field-hint { font-size: 11px; font-weight: 500; color: #94a3b8; background: #f1f5f9; padding: 2px 8px; border-radius: 20px; }
-.password-field-wrap { position: relative; display: flex; align-items: center; }
-.password-field-input { padding-right: 40px !important; }
-.password-eye-btn { position: absolute; right: 11px; background: none; border: none; cursor: pointer; color: #94a3b8; display: flex; align-items: center; padding: 0; transition: color 0.15s; }
+.password-field-wrap { position: relative; }
+.password-field-input { padding-right: 42px !important; }
+.password-eye-btn { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #94a3b8; display: flex; align-items: center; justify-content: center; padding: 0; transition: color 0.15s; }
 .password-eye-btn:hover { color: #475569; }
 .required { color: #ef4444; }
 .field-input { width: 100%; padding: 10px 13px; border: 1px solid #e2e8f0; border-radius: 9px; font-size: 13.5px; color: #1e293b; outline: none; background: white; transition: border-color 0.2s, box-shadow 0.2s; box-sizing: border-box; }
