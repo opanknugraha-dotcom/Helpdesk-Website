@@ -116,7 +116,6 @@ const fetchTicketDetail = async () => {
   }
 }
 
-// Compute last updated time: prefer latest reply.created_at, otherwise ticket.updated_at
 const lastUpdatedIso = computed(() => {
   if (!ticket.value) return null
   let last = ticket.value.updated_at || ticket.value.created_at || null
@@ -132,7 +131,6 @@ const lastUpdatedIso = computed(() => {
   return last
 })
 
-// Attachments uploaded at ticket creation are saved on the initial reply; derive them here
 const ticketAttachments = computed(() => {
   if (!ticket.value) return []
   const owner = ticket.value.user

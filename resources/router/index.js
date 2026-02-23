@@ -6,9 +6,15 @@ import Admin from '@/layouts/Admin.vue'
 import Auth from '@/layouts/Auth.vue'
 import App from '@/layouts/App.vue'
 
-// AUTH AREA (Pastikan path ini benar sesuai folder Anda)
+// LANDING PAGE
+import LandingPage from '@/views/LandingPage.vue'
+
+// AUTH AREA
 import Login from '@/views/auth/Login.vue'
 import Register from '@/views/auth/Register.vue'
+import WaitingVerification from '@/views/auth/WaitingVerification.vue'
+import ForgotPassword from '@/views/auth/ForgotPassword.vue'
+import ResetPassword from '@/views/auth/ResetPassword.vue'
 
 // ADMIN AREA
 import Dashboard from '@/views/admin/Dashboard.vue'
@@ -25,100 +31,222 @@ import KnowledgeList from '@/views/admin/pages/KnowledgeList.vue'
 import KnowledgeForm from '@/views/admin/pages/KnowledgeForm.vue'
 
 // APP USER AREA
-import AppDashboard from '@/views/admin/app/Dashboard.vue'
-import AppTicketList from '@/views/admin/app/AppTicketList.vue'
-import AppTicketDetail from '@/views/admin/app/TicketDetail.vue'
-import AppTicketCreate from '@/views/admin/app/TicketCreate.vue'
-import AppKnowledgeList from '@/views/admin/app/KnowledgeList.vue'
+import AppDashboard from '@/views/app/Dashboard.vue'
+import AppTicketDetail from '@/views/app/TicketDetail.vue'
+import AppTicketCreate from '@/views/app/TicketCreate.vue'
+import AppKnowledgeList from '@/views/app/KnowledgeList.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    // ======================
-    // APP USER AREA
-    // ======================
+    {
+      path: '/landing',
+      name: 'landing',
+      component: LandingPage,
+      meta: { title: 'Selamat  Datang di Svara Helpdesk' }
+    },
+
     {
       path: '/',
       component: App,
+      meta: { requiresAuth: true, role: 'user' },
       children: [
-        { path: '', name: 'app.dashboard', component: AppDashboard, meta: { requiresAuth: true, title: 'Dashboard' } },
-        { path: 'tickets', name: 'app.tickets', component: AppTicketList, meta: { requiresAuth: true, title: 'My Tickets' } },
-        { path: 'profile', name: 'app.profile', component: AdminProfile, meta: { requiresAuth: true, title: 'Profile' } },
-        { path: 'ticket/:code', name: 'app.ticket.detail', component: AppTicketDetail, meta: { requiresAuth: true, title: 'Ticket Detail' } },
-        { path: 'ticket/create', name: 'app.ticket.create', component: AppTicketCreate, meta: { requiresAuth: true, title: 'Create Ticket' } },
-        { path: 'knowledge', name: 'app.knowledge.list', component: AppKnowledgeList, meta: { requiresAuth: true, title: 'Knowledge Base' } },
+        { 
+          path: 'dashboard',
+          name: 'app.dashboard',
+          component: AppDashboard
+        },
+        { 
+          path: 'profile', 
+          name: 'app.profile', 
+          component: AdminProfile, 
+          meta: { requiresAuth: true, role: 'user', title: 'Profile' } 
+        },
+        { 
+          path: 'ticket/:code', 
+          name: 'app.ticket.detail', 
+          component: AppTicketDetail, 
+          meta: { requiresAuth: true, role: 'user', title: 'Ticket Detail' } 
+        },
+        { 
+          path: 'ticket/create', 
+          name: 'app.ticket.create', 
+          component: AppTicketCreate, 
+          meta: { requiresAuth: true, role: 'user', title: 'Create Ticket' } 
+        },
+        { 
+          path: 'knowledge', 
+          name: 'app.knowledge.list', 
+          component: AppKnowledgeList, 
+          meta: { requiresAuth: true, role: 'user', title: 'Knowledge Base' } 
+        },
+        {
+          path: 'notifications',
+          name: 'app.notifications',
+          component: () => import('@/views/app/Notifications.vue'),
+          meta: { requiresAuth: true, role: 'user', title: 'Notifikasi' }
+        }
       ],
     },
 
-    // ======================
     // ADMIN AREA
-    // ======================
     {
       path: '/admin',
       component: Admin,
+      meta: { requiresAuth: true, role: 'admin' },
       children: [
-        { path: 'dashboard', name: 'admin.dashboard', component: Dashboard, meta: { requiresAuth: true, title: 'Dashboard' } },
-        { path: 'profile', name: 'admin.profile', component: AdminProfile, meta: { requiresAuth: true, title: 'Profile' } },
-        { path: 'ticket', name: 'admin.ticket', component: TicketList, meta: { requiresAuth: true, title: 'Ticket' } },
-        { path: 'ticket/:code', name: 'admin.ticket.detail', component: TicketDetail, meta: { requiresAuth: true, title: 'Ticket Detail' } },
-        { path: 'knowledge', name: 'admin.knowledge.list', component: KnowledgeList, meta: { requiresAuth: true, title: 'Knowledge Base' } },
-        { path: 'knowledge/create', name: 'admin.knowledge.create', component: KnowledgeForm, meta: { requiresAuth: true, title: 'Upload Tutor' } },
-        { path: 'knowledge/edit/:id', name: 'admin.knowledge.edit', component: KnowledgeForm, meta: { requiresAuth: true, title: 'Edit Tutor' } },
-        { path: 'staff', name: 'admin.staff', component: Staff, meta: { requiresAuth: true, title: 'Staff' } },
-        { path: 'user', name: 'admin.user', component: User, meta: { requiresAuth: true, title: 'User' } },
-        { path: 'users', name: 'admin.users', component: UserList, meta: { requiresAuth: true, title: 'Manajemen Users' } },
-        { path: 'verification', name: 'admin.verification', component: AdminVerification, meta: { requiresAuth: true, title: 'Verifikasi User' } },
+        { 
+          path: 'dashboard', 
+          name: 'admin.dashboard', 
+          component: Dashboard, 
+          meta: { requiresAuth: true, role: 'admin', title: 'Beranda' } 
+        },
+        { 
+          path: 'profile', 
+          name: 'admin.profile', 
+          component: AdminProfile, 
+          meta: { requiresAuth: true, role: 'admin', title: 'Profil' } 
+        },
+        { 
+          path: 'ticket', 
+          name: 'admin.ticket', 
+          component: TicketList, 
+          meta: { requiresAuth: true, role: 'admin', title: 'Tiket' } 
+        },
+        { 
+          path: 'ticket/:code', 
+          name: 'admin.ticket.detail', 
+          component: TicketDetail, 
+          meta: { requiresAuth: true, role: 'admin', title: 'Ticket Detail' } 
+        },
+        
+        // KNOWLEDGE BASE AREA
+        { 
+          path: 'knowledge', 
+          name: 'admin.knowledge.list', 
+          component: KnowledgeList, 
+          meta: { requiresAuth: true, role: 'admin', title: 'Panduan & Bantuan' } 
+        },
+        { 
+          path: 'knowledge/create', 
+          name: 'admin.knowledge.create', 
+          component: KnowledgeForm, 
+          meta: { requiresAuth: true, role: 'admin', title: 'Upload Tutorial' } 
+        },
+        { 
+          path: 'knowledge/edit/:id', 
+          name: 'admin.knowledge.edit', 
+          component: KnowledgeForm, 
+          meta: { requiresAuth: true, role: 'admin', title: 'Edit Tutorial' } 
+        },
+        
+        { 
+          path: 'staff', 
+          name: 'admin.staff', 
+          component: Staff, 
+          meta: { requiresAuth: true, role: 'admin', title: 'Karyawan' } 
+        },
+        { 
+          path: 'user', 
+          name: 'admin.user', 
+          component: User, 
+          meta: { requiresAuth: true, role: 'admin', title: 'Pengguna' } 
+        },
+        { 
+          path: 'users', 
+          name: 'admin.users', 
+          component: UserList, 
+          meta: { requiresAuth: true, role: 'admin', title: 'Manajemen Pengguna' } 
+        },
+        { 
+          path: 'verification', 
+          name: 'admin.verification', 
+          component: AdminVerification, 
+          meta: { requiresAuth: true, role: 'admin', title: 'Verifikasi Pengguna' } 
+        },
+        { 
+          path: 'notifications', 
+          name: 'admin.notifications', 
+          component: () => import('@/views/admin/Notifications.vue'),
+          meta: { requiresAuth: true, role: 'admin', title: 'Notifikasi' } 
+        },
       ],
     },
 
-    // ======================
     // AUTH AREA
-    // ======================
     {
       path: '/auth',
       component: Auth,
       children: [
-        { path: 'login', name: 'login', component: Login, meta: { title: 'Masuk' } },
-        { path: 'register', name: 'register', component: Register, meta: { title: 'Daftar' } },
+        { 
+          path: 'login', 
+          name: 'login', 
+          component: Login, 
+          meta: { title: 'Masuk' } 
+        },
+        { 
+          path: 'register', 
+          name: 'register', 
+          component: Register, 
+          meta: { title: 'Daftar' } 
+        },
+        { 
+          path: 'waiting-verification', 
+          name: 'waiting-verification', 
+          component: WaitingVerification, 
+          meta: { title: 'Menunggu Verifikasi' } 
+        },
+        {
+            path: 'forgot-password',
+            name: 'forgot-password',
+            component: ForgotPassword,
+            meta: { title: 'Lupa Kata Sandi' }
+        },
+        {
+            path: 'reset-password',
+            name: 'reset-password',
+            component: ResetPassword,
+            meta: { title: 'Reset Kata Sandi' }
+        },
       ],
     },
   ],
 })
 
-// AUTH GUARD
 router.beforeEach(async (to, from, next) => {
   const authStore = useAuthStore()
+
+  if (to.name === 'landing') return next()
   
-  if (to.meta.requiresAuth) {
-    if (authStore.token) {
-      try {
-        if (!authStore.user) await authStore.checkAuth()
-        
-        // Pengecekan role untuk admin routes
-        if (to.path.startsWith('/admin')) {
-          if (authStore.user?.role !== 'admin') {
-            // User bukan admin, redirect ke user dashboard
-            return next({ name: 'app.dashboard' })
-          }
-        }
-        
-        // Pengecekan role untuk user routes (optional, tapi untuk keamanan)
-        if (to.path === '/' || to.path.startsWith('/ticket') || to.path.startsWith('/profile')) {
-          if (authStore.user?.role === 'admin') {
-            // Admin mencoba akses user route, redirect ke admin
-            return next({ name: 'admin.dashboard' })
-          }
-        }
-        
-        next()
-      } catch (error) {
-        next({ name: 'login' })
-      }
-    } else {
-      next({ name: 'login' })
+  if (!to.meta.requiresAuth) return next()
+  
+  if (!authStore.token) return next({ name: 'landing' })
+
+  try {
+    if (!authStore.user) {
+      await authStore.checkAuth()
     }
-  } else {
+    
+    const role = authStore.user?.role
+
+    if (!role) {
+      return next({ name: 'landing' })
+    }
+
+    if (to.meta.role === 'user' && role === 'admin') {
+      return next({ name: 'admin.dashboard' })
+    }
+
+    if (to.meta.role === 'admin' && role === 'user') {
+      return next({ name: 'app.dashboard' })
+    }
+
     next()
+    
+  } catch (error) {
+    console.error('Router guard error:', error)
+    sessionStorage.removeItem('token')
+    next({ name: 'landing' })
   }
 })
 

@@ -47,33 +47,32 @@ export const useTicketStore = defineStore('ticket', {
     },
 
     async updateTicketStatus(code, status) {
-        this.loading = true
-        try {
-            console.log('Sending update request:', { code, status })
-            
-            const res = await axiosInstance.put(`/ticket/${code}/status`, { status })
-            
-            console.log('Update response:', res.data)
+      this.loading = true
+      try {
+        console.log('Sending update request:', { code, status })
+        
+        const res = await axiosInstance.put(`/ticket/${code}/status`, { status })
+        
+        console.log('Update response:', res.data)
 
-            this.success = res.data.message
+        this.success = res.data.message
 
-            if (res.data.data) {
-                this.updateTicketInList(res.data.data)
-                return res.data.data
-            }
-            
-        } catch (e) {
-            console.error('Store update error:', e.response?.data || e.message)
-            this.error = e.response?.data?.message || e.message
-            
-            // Tampilkan error spesifik dari backend
-            if (e.response?.data?.error) {
-                throw new Error(e.response.data.message + ': ' + e.response.data.error)
-            }
-            throw e
-        } finally {
-            this.loading = false
+        if (res.data.data) {
+          this.updateTicketInList(res.data.data)
+          return res.data.data
         }
+        
+      } catch (e) {
+        console.error('Store update error:', e.response?.data || e.message)
+        this.error = e.response?.data?.message || e.message
+        
+        if (e.response?.data?.error) {
+          throw new Error(e.response.data.message + ': ' + e.response.data.error)
+        }
+        throw e
+      } finally {
+        this.loading = false
+      }
     },
 
     updateTicketInList(updatedTicket) {
@@ -115,7 +114,6 @@ export const useTicketStore = defineStore('ticket', {
         } else {
           res = await axiosInstance.post('/ticket', data)
         }
-        this.success = res.data.message
         return res.data.data
       } catch (e) {
         this.error = e.response?.data?.errors || { message: e.response?.data?.message || e.message }

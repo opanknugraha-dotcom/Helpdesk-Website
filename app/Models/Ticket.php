@@ -10,18 +10,18 @@ class Ticket extends Model
     use HasFactory;
 
     protected $fillable = [
-        'user_id', 
-        'title', 
-        'description', 
-        'priority', 
-        'status', 
+        'user_id',
+        'title',
+        'description',
+        'priority',
+        'status',
         'completed_by',
         'completed_at',
         'code'
     ];
 
     protected $attributes = [
-        'status' => 'pending', 
+        'status' => 'pending',
     ];
 
     protected $casts = [
@@ -30,15 +30,23 @@ class Ticket extends Model
         'updated_at' => 'datetime',
     ];
 
-    public function user() {
-        return $this->belongsTo(User::class);
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 
-    public function completedBy() {
+    public function completedBy()
+    {
         return $this->belongsTo(User::class, 'completed_by');
     }
 
-    public function ticketReplies() {
+    public function ticketReplies()
+    {
         return $this->hasMany(TicketReply::class);
+    }
+
+    public function replies()
+    {
+        return $this->ticketReplies();
     }
 }

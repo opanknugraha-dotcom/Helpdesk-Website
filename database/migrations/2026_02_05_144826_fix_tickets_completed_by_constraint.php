@@ -9,10 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('tickets', function (Blueprint $table) {
-            // Drop foreign key jika ada masalah
             $table->dropForeign(['completed_by']);
-            
-            // Tambahkan ulang dengan constraint yang benar
             $table->foreign('completed_by')
                 ->references('id')
                 ->on('users')

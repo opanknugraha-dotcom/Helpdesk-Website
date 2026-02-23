@@ -15,6 +15,8 @@ class TicketReply extends Model
         'content',
     ];
 
+    protected $with = ['user', 'attachments'];
+
     public function ticket()
     {
         return $this->belongsTo(Ticket::class);
@@ -22,11 +24,11 @@ class TicketReply extends Model
 
     public function user()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function attachments()
     {
-        return $this->hasMany(\App\Models\Attachment::class, 'ticket_reply_id');
+        return $this->hasMany(Attachment::class, 'ticket_reply_id');
     }
 }

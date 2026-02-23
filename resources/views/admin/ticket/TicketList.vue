@@ -1,101 +1,157 @@
 <script setup>
-import { onMounted, ref, watch } from 'vue'
-import { useTicketStore } from '@/stores/ticket'
-import { storeToRefs } from 'pinia'
-import { capitalize, debounce } from 'lodash'
-import feather from 'feather-icons'
-import { DateTime } from 'luxon'
+import { onMounted, ref, watch } from "vue";
+import { useTicketStore } from "@/stores/ticket";
+import { storeToRefs } from "pinia";
+import { capitalize, debounce } from "lodash";
+import feather from "feather-icons";
+import { DateTime } from "luxon";
 
-const ticketStore = useTicketStore()
-// Ambil tickets DAN loading dari store
-const { tickets, loading } = storeToRefs(ticketStore) 
+const ticketStore = useTicketStore();
+const { tickets, loading } = storeToRefs(ticketStore);
 
 const filters = ref({
-    search: '',
-    status: '',
-    priority: '',
-    date: '', 
-})
+    search: "",
+    status: "",
+    priority: "",
+    date: "",
+});
 
 const formatStatus = (status) => {
     const statusMap = {
-        'pending': 'Pending',
-        'on_progress': 'On Progress',
-        'resolved': 'Resolved',
-        'rejected': 'Rejected'
-    }
-    return statusMap[status] || status
-}
+        pending: "Menunggu",
+        on_progress: "Diproses",
+        resolved: "Diselesaikan",
+        rejected: "Dibatalkan",
+    };
+    return statusMap[status] || status;
+};
+
+const formatPriority = (priority) => {
+    const priorityMap = {
+        high: "Tinggi",
+        medium: "Sedang",
+        low: "Mudah",
+    };
+    return priorityMap[priority] || priority;
+};
 
 const buildDateParams = (dateFilter) => {
-    if (!dateFilter) return {}
-    const now = DateTime.now()
-    let start_date = null
-    let end_date = null
+    if (!dateFilter) return {};
+    const now = DateTime.now();
+    let start_date = null;
+    let end_date = null;
 
-    if (dateFilter === 'today') {
-        start_date = now.startOf('day')
-        end_date = now.endOf('day')
+    if (dateFilter === "today") {
+        start_date = now.startOf("day");
+        end_date = now.endOf("day");
     }
-    if (dateFilter === 'week') {
-        start_date = now.startOf('week')
-        end_date = now.endOf('week')
+    if (dateFilter === "week") {
+        start_date = now.startOf("week");
+        end_date = now.endOf("week");
     }
-    if (dateFilter === 'month') {
-        start_date = now.startOf('month')
-        end_date = now.endOf('month')
+    if (dateFilter === "month") {
+        start_date = now.startOf("month");
+        end_date = now.endOf("month");
     }
 
     return {
         start_date: start_date.toISO(),
         end_date: end_date.toISO(),
-    }
-}
+    };
+};
 
 watch(
     filters,
     debounce(async () => {
-        const dateParams = buildDateParams(filters.value.date)
+        const dateParams = buildDateParams(filters.value.date);
         await ticketStore.fetchTickets({
             search: filters.value.search,
             status: filters.value.status,
             priority: filters.value.priority,
             ...dateParams,
-        })
+        });
     }, 300),
-    { deep: true }
-)
+    { deep: true },
+);
 
 onMounted(async () => {
-    await ticketStore.fetchTickets()
-    feather.replace()
-})
+    await ticketStore.fetchTickets();
+    feather.replace();
+});
 </script>
 
 <template>
-    <div class="p-6">
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 mb-6">
-            <div class="p-6">
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                    <div class="relative">
-                        <input type="text" v-model="filters.search" placeholder="Cari tiket..."
-                            class="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
-                        <i data-feather="search" class="w-4 h-4 text-gray-400 absolute left-3 top-2.5"></i>
-                    </div>
-                    <select v-model="filters.status" class="border border-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-blue-500">
+    <div class="page-wrap">
+
+        <!-- Page Header -->
+        <div class="page-header">
+            <div class="page-header-left">
+                <div class="page-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="page-title">Manajemen Tiket</h1>
+                    <p class="page-subtitle">Kelola dan tanggapi tiket dukungan pengguna</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Card -->
+        <div class="filter-card">
+            <div class="filter-grid">
+                <!-- Search -->
+                <div class="search-wrap">
+                    <svg class="search-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none">
+                        <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/>
+                        <path d="m21 21-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <input
+                        type="text"
+                        v-model="filters.search"
+                        placeholder="Cari tiket..."
+                        class="filter-input filter-input--search"
+                    />
+                </div>
+
+                <!-- Status -->
+                <div class="select-wrap">
+                    <svg class="select-icon" width="14" height="14" viewBox="0 0 24 24" fill="none">
+                        <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
+                        <path d="M12 8v4M12 16h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <select v-model="filters.status" class="filter-select">
                         <option value="">Semua Status</option>
                         <option value="pending">Pending</option>
                         <option value="on_progress">On Progress</option>
                         <option value="resolved">Resolved</option>
                         <option value="rejected">Rejected</option>
                     </select>
-                    <select v-model="filters.priority" class="border border-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+
+                <!-- Priority -->
+                <div class="select-wrap">
+                    <svg class="select-icon" width="14" height="14" viewBox="0 0 24 24" fill="none">
+                        <path d="M4 6h16M4 12h10M4 18h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <select v-model="filters.priority" class="filter-select">
                         <option value="">Semua Prioritas</option>
                         <option value="high">High</option>
                         <option value="medium">Medium</option>
                         <option value="low">Low</option>
                     </select>
-                    <select v-model="filters.date" class="border border-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:border-blue-500">
+                </div>
+
+                <!-- Date -->
+                <div class="select-wrap">
+                    <svg class="select-icon" width="14" height="14" viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" stroke="currentColor" stroke-width="2"/>
+                        <line x1="16" y1="2" x2="16" y2="6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="8" y1="2" x2="8" y2="6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                        <line x1="3" y1="10" x2="21" y2="10" stroke="currentColor" stroke-width="2"/>
+                    </svg>
+                    <select v-model="filters.date" class="filter-select">
                         <option value="">Semua Tanggal</option>
                         <option value="today">Hari Ini</option>
                         <option value="week">Minggu Ini</option>
@@ -105,98 +161,127 @@ onMounted(async () => {
             </div>
         </div>
 
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100">
-            <div class="overflow-x-auto">
-                <table class="w-full">
-                    <thead class="bg-gray-50">
+        <!-- Table Card -->
+        <div class="table-card">
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
                         <tr>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ID Tiket</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Judul</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Pelapor</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Prioritas</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tanggal</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Aksi</th>
+                            <th>ID Tiket</th>
+                            <th>Judul</th>
+                            <th>Pelapor</th>
+                            <th>Status</th>
+                            <th>Prioritas</th>
+                            <th>Tanggal</th>
+                            <th>Aksi</th>
                         </tr>
                     </thead>
 
-                    <tbody v-if="loading" class="bg-white">
+                    <!-- Loading -->
+                    <tbody v-if="loading">
                         <tr>
-                            <td colspan="7" class="px-6 py-10 text-center text-sm text-gray-500">
-                                <div class="flex justify-center items-center space-x-2">
-                                    <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                            <td colspan="7" class="loading-cell">
+                                <div class="loading-inner">
+                                    <div class="spinner"></div>
                                     <span>Memuat data tiket...</span>
                                 </div>
                             </td>
                         </tr>
                     </tbody>
 
-                    <tbody v-else-if="tickets.length === 0" class="bg-white">
+                    <!-- Empty -->
+                    <tbody v-else-if="tickets.length === 0">
                         <tr>
-                            <td colspan="7" class="px-6 py-10 text-center text-sm text-gray-500">
-                                Tidak ada tiket ditemukan.
+                            <td colspan="7" class="empty-state">
+                                <svg width="38" height="38" viewBox="0 0 24 24" fill="none" class="empty-icon">
+                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                <p>Tidak ada tiket ditemukan</p>
                             </td>
                         </tr>
                     </tbody>
 
-                    <tbody v-else class="bg-white divide-y divide-gray-100">
-                        <tr v-for="ticket in tickets" :key="ticket.code" class="hover:bg-gray-50">
-                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-blue-600">#{{ ticket.code }}</td>
-                            <td class="px-6 py-4">
-                                <div class="text-sm text-gray-800">{{ ticket.title }}</div>
+                    <!-- Data -->
+                    <tbody v-else>
+                        <tr v-for="ticket in tickets" :key="ticket.code" class="table-row">
+
+                            <!-- ID Tiket -->
+                            <td>
+                                <span class="ticket-code">#{{ ticket.code }}</span>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center">
-                                    <img :src="`https://ui-avatars.com/api/?name=${ticket.user?.name}&background=0D8ABC&color=fff`"
-                                        class="w-6 h-6 rounded-full">
-                                    <span class="ml-2 text-sm text-gray-800">{{ ticket.user?.name || 'Unknown' }}</span>
+
+                            <!-- Judul -->
+                            <td>
+                                <span class="ticket-title">{{ ticket.title }}</span>
+                            </td>
+
+                            <!-- Pelapor -->
+                            <td>
+                                <div class="reporter-cell">
+                                    <img
+                                        :src="`https://ui-avatars.com/api/?name=${ticket.user?.name}&background=0D8ABC&color=fff`"
+                                        class="reporter-avatar"
+                                        alt="avatar"
+                                    />
+                                    <span class="reporter-name">{{ ticket.user?.name || "Unknown" }}</span>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <span class="px-3 py-1 text-xs font-medium rounded-full" :class="{
-                                    'text-blue-700 bg-blue-100': ticket.status === 'pending',
-                                    'text-yellow-700 bg-yellow-100': ticket.status === 'on_progress',
-                                    'text-green-700 bg-green-100': ticket.status === 'resolved',
-                                    'text-red-700 bg-red-100': ticket.status === 'rejected'
+
+                            <!-- Status -->
+                            <td>
+                                <span class="badge" :class="{
+                                    'badge--blue':   ticket.status === 'pending',
+                                    'badge--yellow': ticket.status === 'on_progress',
+                                    'badge--green':  ticket.status === 'resolved',
+                                    'badge--red':    ticket.status === 'rejected',
                                 }">
                                     {{ formatStatus(ticket.status) }}
                                 </span>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <span class="px-3 py-1 text-xs font-medium rounded-full" :class="{
-                                    'text-red-700 bg-red-100': ticket.priority === 'high',
-                                    'text-yellow-700 bg-yellow-100': ticket.priority === 'medium',
-                                    'text-green-700 bg-green-100': ticket.priority === 'low'
+
+                            <!-- Prioritas -->
+                            <td>
+                                <span class="badge" :class="{
+                                    'badge--red':    ticket.priority === 'high',
+                                    'badge--yellow': ticket.priority === 'medium',
+                                    'badge--green':  ticket.priority === 'low',
                                 }">
-                                    {{ capitalize(ticket.priority) }}
+                                    {{ formatPriority(ticket.priority) }}
                                 </span>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                                {{ DateTime.fromISO(ticket.created_at).toFormat('dd LLL yyyy HH:mm') }}
+
+                            <!-- Tanggal -->
+                            <td class="cell-date">
+                                {{ DateTime.fromISO(ticket.created_at).toFormat("dd LLL yyyy HH:mm") }}
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm">
-                                <RouterLink :to="{ name: 'admin.ticket.detail', params: { code: ticket.code } }"
-                                    class="inline-flex items-center px-3 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 transition">
-                                    <i data-feather="message-square" class="w-4 h-4 mr-2"></i>
-                                    Jawab
-                                </RouterLink>
 
-                                <div class="mt-2 text-[10px] text-gray-500 leading-tight">
-                                    <p v-if="ticket.status === 'resolved' && ticket.completed_by" class="text-green-600 font-medium">
-                                        Resolved by {{ ticket.completed_by.name }}
-                                    </p>
-                                    
-                                    <p v-else-if="ticket.status === 'rejected' && ticket.completed_by" class="text-red-600 font-medium">
-                                        Rejected by {{ ticket.completed_by.name }}
-                                    </p>
+                            <!-- Aksi -->
+                            <td>
+                                <div class="action-cell">
+                                    <RouterLink
+                                        :to="{ name: 'admin.ticket.detail', params: { code: ticket.code } }"
+                                        class="btn-answer"
+                                    >
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        </svg>
+                                        Jawab
+                                    </RouterLink>
 
-                                    <p v-else-if="ticket.status === 'on_progress' && ticket.completed_by" class="text-yellow-600 font-medium">
-                                        Progress by {{ ticket.completed_by.name }}
-                                    </p>
-                                    
-                                    <p v-else-if="ticket.ticket_replies?.length > 0" class="italic">
-                                        Last reply: {{ ticket.ticket_replies[ticket.ticket_replies.length - 1].user.name }}
-                                    </p>
+                                    <div class="action-meta">
+                                        <p v-if="ticket.status === 'resolved' && ticket.completed_by" class="meta-resolved">
+                                            Resolved by {{ ticket.completed_by.name }}
+                                        </p>
+                                        <p v-else-if="ticket.status === 'rejected' && ticket.completed_by" class="meta-rejected">
+                                            Dibatalkan oleh {{ ticket.completed_by.name }}
+                                        </p>
+                                        <p v-else-if="ticket.status === 'on_progress' && ticket.completed_by" class="meta-progress">
+                                            Progress by {{ ticket.completed_by.name }}
+                                        </p>
+                                        <p v-else-if="ticket.ticket_replies?.length > 0" class="meta-reply">
+                                            Balasan terakhir oleh {{ ticket.ticket_replies[ticket.ticket_replies.length - 1].user.name }}
+                                        </p>
+                                    </div>
                                 </div>
                             </td>
                         </tr>
@@ -204,5 +289,275 @@ onMounted(async () => {
                 </table>
             </div>
         </div>
+
     </div>
 </template>
+
+<style scoped>
+/* ===== Base ===== */
+.page-wrap {
+    padding: 32px;
+    font-family: "Inter", "Segoe UI", sans-serif;
+    color: #1e293b;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+/* ===== Page Header ===== */
+.page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+}
+.page-header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.page-icon {
+    width: 46px;
+    height: 46px;
+    background: #1d4ed8;
+    color: white;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+}
+.page-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+    line-height: 1.2;
+}
+.page-subtitle {
+    font-size: 13px;
+    color: #64748b;
+    margin: 3px 0 0;
+}
+
+/* ===== Filter Card ===== */
+.filter-card {
+    background: white;
+    border: 1px solid #e8edf3;
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+.filter-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 12px;
+}
+@media (max-width: 900px) {
+    .filter-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) {
+    .filter-grid { grid-template-columns: 1fr; }
+}
+
+.search-wrap {
+    position: relative;
+}
+.search-icon-svg {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    pointer-events: none;
+}
+.filter-input {
+    width: 100%;
+    padding: 9px 13px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    font-size: 13.5px;
+    color: #1e293b;
+    background: white;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-sizing: border-box;
+}
+.filter-input--search { padding-left: 34px; }
+.filter-input:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.select-wrap { position: relative; }
+.select-icon {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    pointer-events: none;
+    z-index: 1;
+}
+.filter-select {
+    width: 100%;
+    padding: 9px 13px 9px 32px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    font-size: 13.5px;
+    color: #1e293b;
+    background: white;
+    outline: none;
+    appearance: none;
+    cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    box-sizing: border-box;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 13px;
+}
+.filter-select:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* ===== Table Card ===== */
+.table-card {
+    background: white;
+    border-radius: 14px;
+    border: 1px solid #e8edf3;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+.table-wrap { overflow-x: auto; }
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+}
+.data-table thead tr {
+    background: #f8fafc;
+    border-bottom: 1px solid #e8edf3;
+}
+.data-table th {
+    padding: 13px 18px;
+    text-align: left;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #64748b;
+    white-space: nowrap;
+}
+.table-row { border-bottom: 1px solid #f1f5f9; transition: background 0.15s; }
+.table-row:last-child { border-bottom: none; }
+.table-row:hover { background: #f8fafc; }
+.data-table td { padding: 14px 18px; vertical-align: middle; }
+
+/* ===== Loading ===== */
+.loading-cell { padding: 48px 20px; text-align: center; }
+.loading-inner {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #64748b;
+    font-size: 13.5px;
+}
+.spinner {
+    width: 20px; height: 20px;
+    border: 2px solid #e2e8f0;
+    border-top-color: #1d4ed8;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ===== Empty ===== */
+.empty-state { padding: 60px 20px; text-align: center; color: #94a3b8; font-size: 14px; }
+.empty-icon { margin: 0 auto 12px; display: block; opacity: 0.3; }
+
+/* ===== Cells ===== */
+.ticket-code {
+    font-weight: 700;
+    font-size: 13px;
+    color: #1d4ed8;
+    font-family: monospace;
+    letter-spacing: 0.02em;
+}
+.ticket-title {
+    color: #0f172a;
+    font-weight: 500;
+    font-size: 13.5px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    max-width: 220px;
+}
+.reporter-cell { display: flex; align-items: center; gap: 9px; }
+.reporter-avatar {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1.5px solid #e8edf3;
+}
+.reporter-name { font-size: 13.5px; color: #374151; font-weight: 500; }
+.cell-date { color: #64748b; font-size: 13px; white-space: nowrap; }
+
+/* ===== Badges ===== */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.badge--blue   { background: #dbeafe; color: #1d4ed8; }
+.badge--yellow { background: #fef9c3; color: #92400e; }
+.badge--green  { background: #dcfce7; color: #166534; }
+.badge--red    { background: #fee2e2; color: #991b1b; }
+
+.data-table th:last-child,
+.data-table td:last-child {
+    width: 200px;
+    min-width: 200px;
+    max-width: 220px;
+}
+
+/* ===== Action Cell ===== */
+.action-cell { display: flex; flex-direction: column; gap: 7px; }
+.btn-answer {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    background: #1d4ed8;
+    color: white;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.15s, box-shadow 0.15s;
+    white-space: nowrap;
+    width: fit-content;
+    align-self: flex-start; /* penting */
+}
+.btn-answer:hover { background: #1e40af; box-shadow: 0 3px 10px rgba(29, 78, 216, 0.3); }
+
+.action-meta {
+    font-size: 11px;
+    line-height: 1.4;
+    white-space: normal;       
+    word-break: break-word;   
+}
+.meta-resolved { color: #16a34a; font-weight: 600; }
+.meta-rejected { color: #dc2626; font-weight: 600; }
+.meta-progress { color: #d97706; font-weight: 600; }
+.meta-reply    { color: #64748b; font-style: italic; }
+</style>

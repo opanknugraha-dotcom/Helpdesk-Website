@@ -13,7 +13,7 @@ const avatarUrl = computed(() => {
     if (user.value?.avatar_url) {
         return user.value.avatar_url
     }
-    return 'https://ui-avatars.com/api/?name=' + encodeURIComponent(user.value?.name || 'User') + '&background=3B82F6&color=fff'
+    return 'https://ui-avatars.com/api/?name=' + encodeURIComponent(user.value?.name || 'Pengguna') + '&background=3B82F6&color=fff'
 })
 
 const goToProfile = () => {
@@ -27,41 +27,29 @@ onMounted(() => {
 </script>
 
 <template>
-    <header class="bg-white px-6 py-3">
-  <div class="flex items-center justify-between">
-    <div class="flex items-center space-x-4">
-      <h1 class="text-lg font-semibold text-gray-900">
-        {{ $route.meta.title || 'Dashboard' }}
-      </h1>
-    </div>
+    <header class="bg-white border-b border-gray-200 px-6 py-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <h1 class="text-xl font-semibold text-gray-800">{{ $route.meta.title || 'Dasbor' }}</h1>
+            </div>
 
-    <div class="flex items-center space-x-4">
-      <!-- Bell -->
-      <button class="relative p-2 text-gray-600 rounded-full">
-        <i data-feather="bell" class="w-5 h-5"></i>
-        <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
-      </button>
+            <div class="flex items-center space-x-4">
 
-      <!-- Profile -->
-      <button
-        @click="goToProfile"
-        class="flex items-center space-x-2 bg-gray-100 rounded-full px-3 py-2"
-      >
-        <img
-          :src="avatarUrl"
-          :alt="user?.name"
-          class="w-8 h-8 rounded-full"
-        />
-        <span class="text-sm font-medium text-gray-800">
-          {{ user?.name }}
-        </span>
-        <i data-feather="chevron-down" class="w-4 h-4 text-gray-500"></i>
-      </button>
-    </div>
-  </div>
-
-  <!-- 🔹 Garis tidak full -->
-  <div class="border-b border-gray-200 mt-3"></div>
-</header>
-
+                <!-- Tombol Profil -->
+                <button
+                    @click="goToProfile"
+                    class="flex items-center space-x-3 p-2 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer">
+                    <img
+                        :src="avatarUrl"
+                        :alt="user?.name"
+                        class="w-8 h-8 rounded-full object-cover border-2 border-gray-200"
+                    >
+                    <div class="text-left hidden sm:block">
+                        <p class="text-sm font-medium text-gray-800">{{ user?.name }}</p>
+                        <p class="text-xs text-gray-500">{{ user?.role === 'admin' ? 'Admin' : 'Pengguna' }}</p>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </header>
 </template>

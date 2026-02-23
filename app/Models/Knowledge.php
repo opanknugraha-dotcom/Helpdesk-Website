@@ -11,7 +11,8 @@ class Knowledge extends Model
 
     protected $fillable = ['title', 'description', 'attachment', 'playlist_id'];
 
-    public function playlist() {
+    public function playlist()
+    {
         return $this->belongsTo(Playlist::class);
     }
 }
