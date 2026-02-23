@@ -384,6 +384,14 @@ watch(showDetailModal, async () => {
                 </label>
             </div>
             <div class="bulk-bar-right">
+                <!-- Tandai Dibaca button (selalu tampil saat select mode) -->
+                <button @click="markAsRead($event)" class="bulk-read-btn">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <polyline points="22 4 12 14.01 9 11.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    Tandai Dibaca
+                </button>
                 <button v-if="selectedIds.length > 0" @click="askDeleteSelected" class="bulk-delete-btn">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
                         <polyline points="3 6 5 6 21 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -466,15 +474,6 @@ watch(showDetailModal, async () => {
                                     <!-- Dropdown -->
                                     <transition name="dropdown-fade">
                                         <div v-if="openMenuId === notification.id" class="kebab-dropdown">
-                                            <!-- Tandai dibaca -->
-                                            <button class="kebab-item" @click="markAsRead($event)">
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                                    <polyline points="22 4 12 14.01 9 11.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                                </svg>
-                                                Tandai Dibaca
-                                            </button>
-
                                             <!-- Pilih semua -->
                                             <button class="kebab-item" @click="toggleSelectMode($event)">
                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
@@ -738,8 +737,16 @@ watch(showDetailModal, async () => {
 .bulk-checkbox { width: 16px; height: 16px; accent-color: #1d4ed8; cursor: pointer; }
 .bulk-checkbox-label { font-size: 13px; font-weight: 600; color: #1d4ed8; }
 .bulk-bar-right { display: flex; align-items: center; gap: 8px; }
-.bulk-delete-btn { display: flex; align-items: center; gap: 6px; padding: 7px 14px; background: #ef4444; color: white; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
-.bulk-delete-btn:hover { background: #dc2626; }
+.bulk-read-btn { display: flex; align-items: center; gap: 6px; padding: 7px 14px; background: #0f766e; color: white; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background 0.2s, box-shadow 0.2s, transform 0.15s; position: relative; overflow: hidden; }
+.bulk-read-btn::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,0); transition: background 0.2s; border-radius: 8px; }
+.bulk-read-btn:hover { background: #0d9488; box-shadow: 0 4px 14px rgba(13, 148, 136, 0.45); transform: translateY(-1px); }
+.bulk-read-btn:hover::after { background: rgba(255,255,255,0.08); }
+.bulk-read-btn:active { transform: translateY(0); box-shadow: 0 2px 6px rgba(13, 148, 136, 0.3); }
+.bulk-delete-btn { display: flex; align-items: center; gap: 6px; padding: 7px 14px; background: #ef4444; color: white; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background 0.2s, box-shadow 0.2s, transform 0.15s; position: relative; overflow: hidden; }
+.bulk-delete-btn::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,0); transition: background 0.2s; border-radius: 8px; }
+.bulk-delete-btn:hover { background: #f87171; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.45); transform: translateY(-1px); }
+.bulk-delete-btn:hover::after { background: rgba(255,255,255,0.08); }
+.bulk-delete-btn:active { transform: translateY(0); box-shadow: 0 2px 6px rgba(239, 68, 68, 0.3); }
 .bulk-cancel-btn { padding: 7px 14px; background: white; color: #475569; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
 .bulk-cancel-btn:hover { background: #f8fafc; border-color: #cbd5e1; }
 
