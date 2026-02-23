@@ -96,7 +96,7 @@ onMounted(() => {
                         
                         <form class="space-y-6" @submit.prevent="handleSubmit">
                             <div class="space-y-2">
-                                <label class="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Email Address</label>
+                                <label class="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Alamat Email</label>
                                 <div class="relative">
                                     <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
                                         <i data-feather="mail" class="w-5 h-5 text-gray-400"></i>
@@ -113,7 +113,7 @@ onMounted(() => {
 
                             <div class="space-y-2">
                                 <div class="flex justify-between items-center ml-1">
-                                    <label class="text-xs font-bold text-gray-500 uppercase tracking-wider">Password</label>
+                                    <label class="text-xs font-bold text-gray-500 uppercase tracking-wider">Kata Sandi</label>
                                     <a href="#" class="text-[11px] font-bold text-blue-600 hover:text-blue-800 transition-colors uppercase tracking-tighter">Lupa Kata Sandi?</a>
                                 </div>
                                 <div class="relative">

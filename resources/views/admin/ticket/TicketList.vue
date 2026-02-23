@@ -18,10 +18,10 @@ const filters = ref({
 
 const formatStatus = (status) => {
     const statusMap = {
-        pending: "Menunggu",
-        on_progress: "Diproses",
-        resolved: "Diselesaikan",
-        rejected: "Ditolak",
+        pending: "Pending",
+        on_progress: "On Progress",
+        resolved: "Resolved",
+        rejected: "Rejected",
     };
     return statusMap[status] || status;
 };
@@ -128,9 +128,9 @@ onMounted(async () => {
                     </svg>
                     <select v-model="filters.priority" class="filter-select">
                         <option value="">Semua Prioritas</option>
-                        <option value="high">Sulit</option>
-                        <option value="medium">Sedang</option>
-                        <option value="low">Mudah</option>
+                        <option value="high">High</option>
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
                     </select>
                 </div>
 
@@ -233,9 +233,9 @@ onMounted(async () => {
                             <!-- Prioritas -->
                             <td>
                                 <span class="badge" :class="{
-                                    'badge--red':    ticket.priority === 'Sulit',
-                                    'badge--yellow': ticket.priority === 'Sedang',
-                                    'badge--green':  ticket.priority === 'Mudah',
+                                    'badge--red':    ticket.priority === 'high',
+                                    'badge--yellow': ticket.priority === 'medium',
+                                    'badge--green':  ticket.priority === 'low',
                                 }">
                                     {{ capitalize(ticket.priority) }}
                                 </span>
@@ -261,16 +261,16 @@ onMounted(async () => {
 
                                     <div class="action-meta">
                                         <p v-if="ticket.status === 'resolved' && ticket.completed_by" class="meta-resolved">
-                                            Diselesaikan oleh {{ ticket.completed_by.name }}
+                                            Resolved by {{ ticket.completed_by.name }}
                                         </p>
                                         <p v-else-if="ticket.status === 'rejected' && ticket.completed_by" class="meta-rejected">
-                                            Ditolak oleh {{ ticket.completed_by.name }}
+                                            Rejected by {{ ticket.completed_by.name }}
                                         </p>
                                         <p v-else-if="ticket.status === 'on_progress' && ticket.completed_by" class="meta-progress">
-                                            Diproses oleh {{ ticket.completed_by.name }}
+                                            Progress by {{ ticket.completed_by.name }}
                                         </p>
                                         <p v-else-if="ticket.ticket_replies?.length > 0" class="meta-reply">
-                                            Balasan terakhir: {{ ticket.ticket_replies[ticket.ticket_replies.length - 1].user.name }}
+                                            Last reply: {{ ticket.ticket_replies[ticket.ticket_replies.length - 1].user.name }}
                                         </p>
                                     </div>
                                 </div>

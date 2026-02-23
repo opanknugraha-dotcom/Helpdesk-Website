@@ -302,13 +302,16 @@ onMounted(async () => {
                     <div class="pf-info-item">
                         <div class="pf-info-item__icon"><i data-feather="lock"></i></div>
                         <div class="pf-info-item__content">
-                            <span class="pf-info-item__label">Password Asli</span>
+                            <span class="pf-info-item__label">Password</span>
                             <div class="pf-password-row">
                                 <span class="pf-info-item__value">
                                     {{ showRealPassword ? (profile?.password_asli || 'Data Kosong') : '••••••••' }}
                                 </span>
-                                <button @click="showRealPassword = !showRealPassword; setTimeout(() => feather.replace(), 0)" class="pf-eye-btn">
-                                    <i :data-feather="!showRealPassword ? 'eye' : 'eye-off'" style="width:14px;height:14px;"></i>
+                                <button 
+                                    @click="showRealPassword = !showRealPassword; $nextTick(() => feather.replace())" 
+                                    class="pf-eye-btn"
+        >
+                                    <i :data-feather="showRealPassword ? 'eye-off' : 'eye'"></i>
                                 </button>
                             </div>
                         </div>
