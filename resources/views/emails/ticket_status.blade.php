@@ -18,12 +18,29 @@
         .badge i { margin-right: 5px; }
         .greeting { font-size: 15px; color: #1f2937; font-weight: 600; margin-bottom: 10px; }
         .text { font-size: 14px; color: #6b7280; line-height: 1.75; margin-bottom: 20px; }
-        .info-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; margin: 20px 0; }
-        .info-row { display: flex; align-items: center; padding: 12px 18px; border-bottom: 1px solid #e2e8f0; }
+
+        /* BAGIAN YANG DIUBAH AGAR BISA SCROLL KE SAMPING */
+        .info-box { 
+            background: #f8fafc; 
+            border: 1px solid #e2e8f0; 
+            border-radius: 10px; 
+            margin: 20px 0;
+            overflow-x: auto; /* Aktifkan scroll horizontal */
+            -webkit-overflow-scrolling: touch;
+        }
+        .info-row { 
+            display: flex; 
+            align-items: center; 
+            padding: 12px 18px; 
+            border-bottom: 1px solid #e2e8f0; 
+            min-width: 480px; /* Memaksa lebar minimal agar bisa di-scroll */
+        }
         .info-row:last-child { border-bottom: none; }
         .info-label { width: 160px; min-width: 160px; font-size: 13px; color: #94a3b8; font-weight: 500; }
         .info-label i { margin-right: 8px; }
-        .info-value { font-size: 13px; color: #1e293b; font-weight: 600; }
+        .info-value { font-size: 13px; color: #1e293b; font-weight: 600; white-space: nowrap; }
+        /* --------------------------------------------- */
+
         .status { display: inline-block; padding: 3px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
         .status-pending { background: #dbeafe; color: #1e40af; }
         .status-on_progress { background: #fef3c7; color: #92400e; }
