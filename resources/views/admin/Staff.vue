@@ -310,7 +310,11 @@ export default {
 
                     <div class="modal-divider"></div>
 
+<<<<<<< HEAD
+                    <!-- Form -->
+=======
                     <!-- ✅ PERBAIKAN: @submit.prevent memanggil saveStaff (bukan saveKaryawan) -->
+>>>>>>> e6da8ed599a65290bded930800b7beac82f9b0af
                     <form @submit.prevent="saveStaff" class="modal-body">
                         <div class="field-group">
                             <label class="field-label">Nama <span class="required">*</span></label>
