@@ -3,7 +3,6 @@ import { ref, onMounted, computed, nextTick, watch } from "vue";
 import { useTicketStore } from "@/stores/ticket";
 import { useAuthStore } from "@/stores/auth";
 import { storeToRefs } from "pinia";
-import Swal from "sweetalert2";
 import { DateTime } from "luxon";
 import { useRoute, useRouter } from "vue-router";
 import feather from "feather-icons";
@@ -28,23 +27,25 @@ const statusForm = ref({ status: "" });
 const replyForm = ref({ content: "" });
 const replyAttachments = ref([]);
 
-// ── Modal loading & sukses custom ──
+// ── Modal loading, sukses, error & peringatan custom ──
 const showLoadingModal   = ref(false);
 const loadingMessage     = ref("Mohon tunggu...");
 const showSuccessModal   = ref(false);
 const successMessage     = ref("");
 const showErrorModal     = ref(false);
 const errorMessage       = ref("");
+const showWarningModal   = ref(false);
+const warningMessage     = ref("");
 
 const closeSuccessModal = () => {
     showSuccessModal.value = false;
-    // Jika sukses update status → kembali ke daftar tiket
     if (_pendingRedirect.value) {
         _pendingRedirect.value = false;
         router.push({ name: "admin.ticket" });
     }
 };
-const closeErrorModal = () => { showErrorModal.value = false; };
+const closeErrorModal   = () => { showErrorModal.value   = false; };
+const closeWarningModal = () => { showWarningModal.value = false; };
 
 // flag untuk redirect setelah sukses status
 const _pendingRedirect = ref(false);
@@ -201,7 +202,8 @@ const handleReplySubmit = async () => {
     const hasContent = replyForm.value.content && replyForm.value.content.trim();
     const hasAttachments = replyAttachments.value.length > 0;
     if (!hasContent && !hasAttachments) {
-        Swal.fire("Peringatan", "Silakan isi pesan atau lampirkan file", "warning");
+        warningMessage.value = "Silakan isi pesan atau lampirkan file terlebih dahulu.";
+        showWarningModal.value = true;
         return;
     }
     const formData = new FormData();
@@ -326,7 +328,7 @@ onMounted(() => {
             </transition>
         </teleport>
 
-        <!-- ── Modal Error ── -->
+        <!-- ── Modal Gagal ── -->
         <teleport to="body">
             <transition name="confirm-fade">
                 <div v-if="showErrorModal" class="modal-overlay">
@@ -337,9 +339,8 @@ onMounted(() => {
                             </svg>
                             <div class="confirm-icon-inner">
                                 <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="12" cy="12" r="10"/>
-                                    <line x1="15" y1="9" x2="9" y2="15"/>
-                                    <line x1="9" y1="9" x2="15" y2="15"/>
+                                    <line x1="18" y1="6" x2="6" y2="18"/>
+                                    <line x1="6" y1="6" x2="18" y2="18"/>
                                 </svg>
                             </div>
                         </div>
@@ -347,6 +348,35 @@ onMounted(() => {
                         <p class="confirm-text">{{ errorMessage }}</p>
                         <div class="confirm-actions confirm-actions--center">
                             <button @click="closeErrorModal" class="btn-confirm-yes btn-confirm-yes--red">OK</button>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+        </teleport>
+
+        <!-- ── Modal Peringatan ── -->
+        <teleport to="body">
+            <transition name="confirm-fade">
+                <div v-if="showWarningModal" class="modal-overlay">
+                    <div class="confirm-modal-box">
+                        <div class="confirm-icon-wrap">
+                            <!-- Lingkaran animasi kuning/oranye -->
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
+                                <circle cx="50" cy="50" r="46" stroke="#d97706" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            </svg>
+                            <!-- Icon segitiga peringatan dengan animasi pop -->
+                            <div class="confirm-icon-inner">
+                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                                    <line x1="12" y1="9" x2="12" y2="13"/>
+                                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h2 class="confirm-title">Peringatan!</h2>
+                        <p class="confirm-text">{{ warningMessage }}</p>
+                        <div class="confirm-actions confirm-actions--center">
+                            <button @click="closeWarningModal" class="btn-confirm-yes btn-confirm-yes--warning">OK</button>
                         </div>
                     </div>
                 </div>
@@ -672,10 +702,11 @@ onMounted(() => {
     font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s;
     display: flex; align-items: center; justify-content: center; gap: 6px;
 }
-.btn-confirm-yes--blue   { background: #1d4ed8; } .btn-confirm-yes--blue:hover:not(:disabled)   { background: #1e40af; }
-.btn-confirm-yes--green  { background: #16a34a; min-width: 120px; } .btn-confirm-yes--green:hover:not(:disabled)  { background: #15803d; }
-.btn-confirm-yes--yellow { background: #d97706; } .btn-confirm-yes--yellow:hover:not(:disabled) { background: #b45309; }
-.btn-confirm-yes--red    { background: #ef4444; min-width: 120px; } .btn-confirm-yes--red:hover:not(:disabled)    { background: #dc2626; }
+.btn-confirm-yes--blue    { background: #1d4ed8; }  .btn-confirm-yes--blue:hover:not(:disabled)    { background: #1e40af; }
+.btn-confirm-yes--green   { background: #16a34a; min-width: 120px; } .btn-confirm-yes--green:hover:not(:disabled)   { background: #15803d; }
+.btn-confirm-yes--yellow  { background: #d97706; }  .btn-confirm-yes--yellow:hover:not(:disabled)  { background: #b45309; }
+.btn-confirm-yes--red     { background: #ef4444; min-width: 120px; } .btn-confirm-yes--red:hover:not(:disabled)     { background: #dc2626; }
+.btn-confirm-yes--warning { background: #d97706; min-width: 120px; } .btn-confirm-yes--warning:hover                { background: #b45309; }
 .btn-confirm-yes:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .confirm-fade-enter-active { transition: opacity 0.2s ease; }

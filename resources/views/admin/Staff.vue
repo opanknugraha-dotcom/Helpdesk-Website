@@ -1,6 +1,5 @@
 <script>
 import axios from "@/plugins/axios";
-import Swal from "sweetalert2";
 
 export default {
     data() {
@@ -30,6 +29,9 @@ export default {
             // Modal sukses custom
             showSuccessModal: false,
             successMessage: "",
+            // Modal gagal custom
+            showErrorModal: false,
+            errorMessage: "",
         };
     },
 
@@ -174,7 +176,6 @@ export default {
                     await axios.post("/staff", data, config);
                 }
 
-                // Modal sukses custom (menggantikan Swal)
                 this.successMessage = "Data karyawan telah disimpan.";
                 this.showSuccessModal = true;
 
@@ -183,7 +184,8 @@ export default {
             } catch (error) {
                 const errorMsg =
                     error.response?.data?.message || "Terjadi kesalahan sistem.";
-                Swal.fire({ icon: "error", title: "Gagal Menyimpan", text: errorMsg });
+                this.errorMessage = errorMsg;
+                this.showErrorModal = true;
             } finally {
                 this.loading = false;
             }
@@ -207,17 +209,12 @@ export default {
                 this.deleteTargetId = null;
                 this.getKaryawanData();
 
-                // Modal sukses custom (menggantikan Swal)
                 this.successMessage = "Karyawan berhasil dihapus.";
                 this.showSuccessModal = true;
             } catch (error) {
-                Swal.fire({
-                    icon: "error",
-                    title: "Gagal!",
-                    text: "Gagal menghapus data.",
-                    timer: 1500,
-                    showConfirmButton: false,
-                });
+                this.showDeleteModal = false;
+                this.errorMessage = "Gagal menghapus data karyawan.";
+                this.showErrorModal = true;
             } finally {
                 this.deleteLoading = false;
             }
@@ -226,6 +223,11 @@ export default {
         closeSuccessModal() {
             this.showSuccessModal = false;
             this.successMessage = "";
+        },
+
+        closeErrorModal() {
+            this.showErrorModal = false;
+            this.errorMessage = "";
         },
 
         formatDateTime(dateString) {
@@ -547,6 +549,36 @@ export default {
             </transition>
         </teleport>
 
+        <!-- ───── Modal Gagal Custom ───── -->
+        <teleport to="body">
+            <transition name="confirm-fade">
+                <div v-if="showErrorModal" class="modal-overlay">
+                    <div class="confirm-modal-box">
+                        <div class="confirm-icon-wrap">
+                            <!-- Lingkaran animasi merah -->
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
+                                <circle cx="50" cy="50" r="46" stroke="#ef4444" stroke-width="4"
+                                    stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            </svg>
+                            <!-- Icon X dengan animasi pop — identik dengan sukses -->
+                            <div class="confirm-icon-inner">
+                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none"
+                                    stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="18" y1="6" x2="6" y2="18"/>
+                                    <line x1="6" y1="6" x2="18" y2="18"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h2 class="confirm-title">Gagal!</h2>
+                        <p class="confirm-text">{{ errorMessage }}</p>
+                        <div class="confirm-actions confirm-actions--center">
+                            <button @click="closeErrorModal" class="btn-confirm-yes btn-confirm-yes--errored">OK</button>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+        </teleport>
+
         <!-- ───── Tabel Data ───── -->
         <div class="table-card">
             <div class="table-wrap">
@@ -709,6 +741,7 @@ export default {
 .required { color: #ef4444; }
 .field-input { width: 100%; padding: 10px 13px; border: 1px solid #e2e8f0; border-radius: 9px; font-size: 13.5px; color: #1e293b; outline: none; background: white; transition: border-color 0.2s, box-shadow 0.2s; box-sizing: border-box; }
 .field-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+.field-label { font-size: 13px; font-weight: 600; color: #374151; }
 .modal-footer { display: flex; gap: 10px; padding: 18px 22px 22px; justify-content: flex-end; }
 .btn-cancel { padding: 10px 18px; border: 1px solid #e2e8f0; border-radius: 9px; background: white; color: #475569; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
 .btn-cancel:hover { background: #f8fafc; border-color: #cbd5e1; }
@@ -737,14 +770,13 @@ export default {
 .btn-confirm-cancel { flex: 1; padding: 11px 0; background: #64748b; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
 .btn-confirm-cancel:hover { background: #475569; }
 .btn-confirm-yes { flex: 1; padding: 11px 0; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
-.btn-confirm-yes--blue { background: #1d4ed8; }
-.btn-confirm-yes--blue:hover:not(:disabled) { background: #1e40af; }
-.btn-confirm-yes--yellow { background: #d97706; }
-.btn-confirm-yes--yellow:hover { background: #b45309; }
-.btn-confirm-yes--red { background: #ef4444; }
-.btn-confirm-yes--red:hover:not(:disabled) { background: #dc2626; }
-.btn-confirm-yes--green { background: #16a34a; min-width: 100px; max-width: 140px; flex: none; padding: 11px 32px; }
+.btn-confirm-yes--blue   { background: #1d4ed8; } .btn-confirm-yes--blue:hover:not(:disabled)   { background: #1e40af; }
+.btn-confirm-yes--yellow { background: #d97706; } .btn-confirm-yes--yellow:hover                { background: #b45309; }
+.btn-confirm-yes--red    { background: #ef4444; } .btn-confirm-yes--red:hover:not(:disabled)    { background: #dc2626; }
+.btn-confirm-yes--green  { background: #16a34a; min-width: 100px; max-width: 140px; flex: none; padding: 11px 32px; }
 .btn-confirm-yes--green:hover { background: #15803d; }
+.btn-confirm-yes--errored { background: #ef4444; min-width: 100px; max-width: 140px; flex: none; padding: 11px 32px; }
+.btn-confirm-yes--errored:hover { background: #dc2626; }
 .btn-confirm-yes:disabled { opacity: 0.6; cursor: not-allowed; }
 
 /* ===== Transition ===== */
