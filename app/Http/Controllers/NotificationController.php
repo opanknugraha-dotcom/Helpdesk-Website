@@ -75,20 +75,6 @@ class NotificationController extends Controller
 
         $notifications = $query->latest()->paginate($request->per_page ?? 20);
 
-        // ── Tandai read_at berdasarkan akun yang sedang login ──
-        // Karena notifikasi sekarang shared, kita pakai user_id milik admin
-        // yang login sebagai acuan read_at. Jika notifikasi dimiliki admin lain,
-        // anggap "unread" untuk admin yang login (kecuali dia yang buat/baca sendiri).
-        // 
-        // SOLUSI PALING SIMPEL tanpa migrasi tambahan:
-        // Notifikasi dianggap "sudah dibaca oleh admin yang login" 
-        // hanya jika user_id == auth()->id() DAN read_at != null.
-        // Notifikasi milik admin lain selalu tampak unread untuk admin yang login.
-        //
-        // Untuk implementasi read_at per-akun yang lebih proper, 
-        // buat tabel notification_reads(notification_id, user_id, read_at).
-        // Lihat komentar di method show() di bawah.
-
         return response()->json([
             'message' => 'Success',
             'data'    => $notifications,
@@ -100,27 +86,15 @@ class NotificationController extends Controller
         $user = Auth::user();
 
         if ($user->role === 'admin') {
-            $adminIds = $this->adminUserIds();
+            $adminIds  = $this->adminUserIds();
             $baseQuery = Notification::whereIn('user_id', $adminIds);
         } else {
             $baseQuery = Notification::where('user_id', $user->id);
         }
 
-        // Untuk admin: "sudah dibaca" = yang user_id-nya sendiri dan read_at not null
-        // Notifikasi milik admin lain dianggap unread oleh admin yang login
         $total  = (clone $baseQuery)->count();
-
-        if ($user->role === 'admin') {
-            // Sudah dibaca = notifikasi milik akun ini sendiri yang sudah dibaca
-            $read   = Notification::where('user_id', $user->id)
-                        ->whereNotNull('read_at')->count();
-            // Belum dibaca = notifikasi milik admin lain (belum pernah dbaca oleh akun ini)
-            //              + notifikasi milik akun ini yang belum dibaca
-            $unread = $total - $read;
-        } else {
-            $read   = (clone $baseQuery)->whereNotNull('read_at')->count();
-            $unread = (clone $baseQuery)->whereNull('read_at')->count();
-        }
+        $read   = (clone $baseQuery)->whereNotNull('read_at')->count();
+        $unread = (clone $baseQuery)->whereNull('read_at')->count();
 
         return response()->json([
             'message' => 'Success',
@@ -143,9 +117,8 @@ class NotificationController extends Controller
                 ->findOrFail($id);
         }
 
-        // Tandai sebagai terbaca HANYA jika notifikasi ini milik akun yang login
-        // Untuk notifikasi milik admin lain, jangan ubah read_at mereka
-        if ($notification->user_id === $user->id && !$notification->read_at) {
+        // Hapus pengecekan user_id === auth id, langsung tandai terbaca
+        if (!$notification->read_at) {
             $notification->markAsRead();
         }
 
@@ -161,15 +134,13 @@ class NotificationController extends Controller
 
         if ($user->role === 'admin') {
             $adminIds = $this->adminUserIds();
-            // Hitung notifikasi yang belum dibaca:
-            // - Milik akun ini sendiri yang belum dibaca
-            // - Ditambah notifikasi milik admin lain (belum pernah dibaca oleh akun ini)
-            $ownUnread   = Notification::where('user_id', $user->id)->whereNull('read_at')->count();
-            $othersTotal = Notification::whereIn('user_id', $adminIds)
-                ->where('user_id', '!=', $user->id)->count();
-            $count = $ownUnread + $othersTotal;
+            $count    = Notification::whereIn('user_id', $adminIds)
+                            ->whereNull('read_at')
+                            ->count();
         } else {
-            $count = Notification::where('user_id', $user->id)->whereNull('read_at')->count();
+            $count = Notification::where('user_id', $user->id)
+                        ->whereNull('read_at')
+                        ->count();
         }
 
         return response()->json([
@@ -185,14 +156,12 @@ class NotificationController extends Controller
         if ($user->role === 'admin') {
             $adminIds     = $this->adminUserIds();
             $notification = Notification::whereIn('user_id', $adminIds)->findOrFail($id);
-            // Tandai hanya jika milik akun yang login
-            if ($notification->user_id === $user->id) {
-                $notification->markAsRead();
-            }
         } else {
             $notification = Notification::where('user_id', $user->id)->findOrFail($id);
-            $notification->markAsRead();
         }
+
+        // Hapus pengecekan user_id === auth id
+        $notification->markAsRead();
 
         return response()->json([
             'message' => 'Notification marked as read',
