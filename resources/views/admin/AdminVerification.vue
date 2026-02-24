@@ -156,6 +156,8 @@ onMounted(() => {
 
         <!-- Table Card -->
         <div class="table-card">
+
+            <!-- Desktop Table -->
             <div class="table-wrap">
                 <table class="data-table">
                     <thead>
@@ -168,7 +170,6 @@ onMounted(() => {
                         </tr>
                     </thead>
                     <tbody>
-
                         <!-- Loading -->
                         <tr v-if="loading">
                             <td colspan="5" class="loading-cell">
@@ -203,7 +204,6 @@ onMounted(() => {
                             <td class="cell-date">{{ formatDate(user.created_at) }}</td>
                             <td>
                                 <div class="action-center">
-                                    <!-- Hanya @click yang diubah -->
                                     <button @click="handleVerify(user.id, 'approved')" class="btn-verify">
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                                             <polyline points="20 6 9 17 4 12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -220,9 +220,70 @@ onMounted(() => {
                                 </div>
                             </td>
                         </tr>
-
                     </tbody>
                 </table>
+            </div>
+
+            <!-- Mobile Card List -->
+            <div class="mobile-list">
+                <!-- Loading -->
+                <div v-if="loading" class="loading-cell">
+                    <div class="loading-inner">
+                        <div class="spinner"></div>
+                        <span>Menyinkronkan data...</span>
+                    </div>
+                </div>
+
+                <!-- Empty -->
+                <div v-else-if="paginatedData.length === 0" class="empty-state">
+                    <svg width="38" height="38" viewBox="0 0 24 24" fill="none" class="empty-icon">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="12" cy="7" r="4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <p>Belum ada permintaan akun baru</p>
+                </div>
+
+                <!-- Cards -->
+                <div
+                    v-else
+                    v-for="user in paginatedData"
+                    :key="'m-' + user.id"
+                    class="mobile-card"
+                >
+                    <div class="mobile-card-header">
+                        <div class="mobile-card-left">
+                            <div class="avatar">{{ user.name?.charAt(0).toUpperCase() }}</div>
+                            <div class="mobile-card-info">
+                                <span class="user-name">{{ user.name }}</span>
+                                <span class="mobile-card-email">{{ user.email }}</span>
+                            </div>
+                        </div>
+                        <span class="mobile-card-date">{{ formatDate(user.created_at) }}</span>
+                    </div>
+
+                    <div class="mobile-card-body">
+                        <div class="mobile-row">
+                            <span class="mobile-label">No. Telepon</span>
+                            <span class="mobile-value">{{ user.phone_number || "-" }}</span>
+                        </div>
+                    </div>
+
+                    <div class="mobile-card-footer">
+                        <button @click="handleVerify(user.id, 'approved')" class="btn-verify">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                                <polyline points="20 6 9 17 4 12" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Verifikasi
+                        </button>
+                        <button @click="handleVerify(user.id, 'rejected')" class="btn-reject">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                                <line x1="18" y1="6" x2="6" y2="18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                                <line x1="6" y1="6" x2="18" y2="18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                            </svg>
+                            Tolak
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <!-- Pagination -->
@@ -234,7 +295,7 @@ onMounted(() => {
                         <option value="20">20</option>
                         <option value="50">50</option>
                     </select>
-                    <span>data per halaman</span>
+                    <span class="per-page-label">data per halaman</span>
                 </div>
                 <div class="page-nav">
                     <button @click="currentPage--" :disabled="currentPage === 1" class="page-btn">
@@ -242,7 +303,7 @@ onMounted(() => {
                             <polyline points="15 18 9 12 15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </button>
-                    <span class="page-info">Halaman <strong>{{ currentPage }}</strong> dari <strong>{{ totalPages || 1 }}</strong></span>
+                    <span class="page-info"><strong>{{ currentPage }}</strong> / <strong>{{ totalPages || 1 }}</strong></span>
                     <button @click="currentPage++" :disabled="currentPage === totalPages || totalPages === 0" class="page-btn">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                             <polyline points="9 18 15 12 9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -252,12 +313,11 @@ onMounted(() => {
             </div>
         </div>
 
-        <!-- Modal Konfirmasi Verifikasi / Tolak (tambahan) -->
+        <!-- Modal Konfirmasi Verifikasi / Tolak -->
         <Teleport to="body">
             <Transition name="confirm-fade">
                 <div v-if="showConfirmModal" class="modal-overlay" @click.self="cancelConfirm">
                     <div class="confirm-modal-box">
-                        <!-- Icon lingkaran animasi -->
                         <div class="confirm-icon-wrap">
                             <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <circle
@@ -270,11 +330,9 @@ onMounted(() => {
                                 />
                             </svg>
                             <div class="confirm-icon-inner">
-                                <!-- Icon centang untuk approved -->
                                 <svg v-if="confirmType === 'approved'" class="confirm-icon-svg" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                     <polyline points="20 6 9 17 4 12"/>
                                 </svg>
-                                <!-- Icon silang untuk rejected -->
                                 <svg v-else class="confirm-icon-svg" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                     <line x1="18" y1="6" x2="6" y2="18"/>
                                     <line x1="6" y1="6" x2="18" y2="18"/>
@@ -332,7 +390,7 @@ onMounted(() => {
 .page-icon { width: 46px; height: 46px; background: #1d4ed8; color: white; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25); }
 .page-title { font-size: 22px; font-weight: 700; color: #0f172a; margin: 0; line-height: 1.2; }
 .page-subtitle { font-size: 13px; color: #64748b; margin: 3px 0 0; }
-.queue-badge { display: inline-flex; align-items: center; gap: 6px; background: #dbeafe; color: #1d4ed8; font-size: 12.5px; font-weight: 700; padding: 6px 14px; border-radius: 20px; border: 1px solid #bfdbfe; }
+.queue-badge { display: inline-flex; align-items: center; gap: 6px; background: #dbeafe; color: #1d4ed8; font-size: 12.5px; font-weight: 700; padding: 6px 14px; border-radius: 20px; border: 1px solid #bfdbfe; flex-shrink: 0; }
 
 /* ===== Filter Card ===== */
 .filter-card { background: white; border: 1px solid #e8edf3; border-radius: 14px; padding: 16px 18px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04); }
@@ -343,6 +401,8 @@ onMounted(() => {
 
 /* ===== Table Card ===== */
 .table-card { background: white; border-radius: 14px; border: 1px solid #e8edf3; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05); overflow: hidden; }
+
+/* Desktop table */
 .table-wrap { overflow-x: auto; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .data-table thead tr { background: #f8fafc; border-bottom: 1px solid #e8edf3; }
@@ -352,32 +412,35 @@ onMounted(() => {
 .table-row:hover { background: #f8fafc; }
 .data-table td { padding: 14px 18px; vertical-align: middle; }
 
-/* ===== Loading ===== */
+/* Loading */
 .loading-cell { padding: 48px 20px; text-align: center; }
 .loading-inner { display: inline-flex; align-items: center; gap: 10px; color: #64748b; font-size: 13.5px; }
 .spinner { width: 20px; height: 20px; border: 2px solid #e2e8f0; border-top-color: #1d4ed8; border-radius: 50%; animation: spin 0.8s linear infinite; flex-shrink: 0; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ===== Empty ===== */
+/* Empty */
 .empty-state { padding: 60px 20px; text-align: center; color: #94a3b8; font-size: 14px; }
 .empty-icon { margin: 0 auto 12px; display: block; opacity: 0.3; }
 
-/* ===== Cells ===== */
+/* Cells */
 .user-cell { display: flex; align-items: center; gap: 11px; }
 .avatar { width: 34px; height: 34px; background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; font-weight: 700; font-size: 13px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .user-name { font-weight: 600; color: #0f172a; font-size: 13.5px; }
 .cell-text { color: #475569; font-size: 13.5px; }
 .cell-date { color: #64748b; font-size: 13px; white-space: nowrap; }
 
-/* ===== Action ===== */
+/* Action */
 .action-center { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .btn-verify { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: #1d4ed8; color: white; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background 0.15s, box-shadow 0.15s; box-shadow: 0 1px 4px rgba(29, 78, 216, 0.2); white-space: nowrap; }
 .btn-verify:hover { background: #1e40af; box-shadow: 0 3px 10px rgba(29, 78, 216, 0.3); }
 .btn-reject { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
 .btn-reject:hover { background: #fee2e2; border-color: #fca5a5; }
 
+/* Mobile card list — hidden on desktop */
+.mobile-list { display: none; }
+
 /* ===== Pagination ===== */
-.pagination-bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: 1px solid #f1f5f9; flex-wrap: wrap; gap: 12px; }
+.pagination-bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: 1px solid #f1f5f9; flex-wrap: wrap; gap: 10px; }
 .per-page-wrap { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
 .per-page-select { padding: 5px 8px; border: 1px solid #e2e8f0; border-radius: 7px; font-size: 13px; outline: none; color: #1e293b; background: white; }
 .page-nav { display: flex; align-items: center; gap: 10px; }
@@ -388,53 +451,22 @@ onMounted(() => {
 .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* ===== Modal Overlay ===== */
-.modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px; }
 
-/* ===== Modal Konfirmasi (tambahan) ===== */
-.confirm-modal-box {
-    background: white;
-    border-radius: 16px;
-    width: 100%;
-    max-width: 380px;
-    padding: 40px 28px 32px;
-    text-align: center;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
-    animation: modalIn 0.25s ease;
-}
+/* ===== Modal Konfirmasi ===== */
+.confirm-modal-box { background: white; border-radius: 16px; width: 100%; max-width: 380px; padding: 40px 28px 32px; text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18); animation: modalIn 0.25s ease; }
 @keyframes modalIn { from { opacity: 0; transform: translateY(-12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
-
 .confirm-icon-wrap { position: relative; width: 90px; height: 90px; margin: 0 auto 20px; }
 .confirm-icon-circle { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
 .circle-draw { animation: drawCircle 0.5s ease forwards 0.1s; }
 @keyframes drawCircle { to { stroke-dashoffset: 0; } }
-
 .confirm-icon-inner { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-.confirm-icon-svg {
-    width: 34px; height: 34px;
-    animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.45s;
-    opacity: 0; transform: scale(0.4);
-}
+.confirm-icon-svg { width: 34px; height: 34px; animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.45s; opacity: 0; transform: scale(0.4); }
 @keyframes popIn { to { opacity: 1; transform: scale(1); } }
-
-.confirm-title {
-    font-size: 20px; font-weight: 700; color: #0f172a;
-    margin: 0 0 8px;
-    animation: fadeUp 0.3s ease forwards 0.4s;
-    opacity: 0; transform: translateY(8px);
-}
-.confirm-text {
-    font-size: 14px; color: #64748b;
-    margin: 0 0 28px;
-    animation: fadeUp 0.3s ease forwards 0.5s;
-    opacity: 0; transform: translateY(8px);
-}
+.confirm-title { font-size: 20px; font-weight: 700; color: #0f172a; margin: 0 0 8px; animation: fadeUp 0.3s ease forwards 0.4s; opacity: 0; transform: translateY(8px); }
+.confirm-text { font-size: 14px; color: #64748b; margin: 0 0 28px; animation: fadeUp 0.3s ease forwards 0.5s; opacity: 0; transform: translateY(8px); }
 @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
-
-.confirm-actions {
-    display: flex; gap: 10px; justify-content: center;
-    animation: fadeUp 0.3s ease forwards 0.55s;
-    opacity: 0; transform: translateY(8px);
-}
+.confirm-actions { display: flex; gap: 10px; justify-content: center; animation: fadeUp 0.3s ease forwards 0.55s; opacity: 0; transform: translateY(8px); }
 .btn-confirm-cancel { flex: 1; padding: 11px 0; background: #64748b; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
 .btn-confirm-cancel:hover { background: #475569; }
 .btn-confirm-yes { flex: 1; padding: 11px 0; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
@@ -443,11 +475,137 @@ onMounted(() => {
 .btn-confirm-yes--red { background: #ef4444; }
 .btn-confirm-yes--red:hover:not(:disabled) { background: #dc2626; }
 .btn-confirm-yes:disabled { opacity: 0.6; cursor: not-allowed; }
-
 .btn-spinner { animation: spin 0.8s linear infinite; }
 
 /* Transition */
 .confirm-fade-enter-active { transition: opacity 0.2s ease; }
 .confirm-fade-leave-active { transition: opacity 0.15s ease; }
 .confirm-fade-enter-from, .confirm-fade-leave-to { opacity: 0; }
+
+/* =======================================================
+   RESPONSIVE — Tablet & Mobile (≤ 768px)
+   ======================================================= */
+@media (max-width: 768px) {
+    .page-wrap { padding: 16px; }
+
+    .page-title { font-size: 18px; }
+    .page-subtitle { font-size: 12px; }
+    .page-header { margin-bottom: 16px; }
+    .page-icon { width: 40px; height: 40px; border-radius: 10px; }
+
+    /* Search full width */
+    .filter-card { padding: 12px 14px; margin-bottom: 14px; }
+    .search-wrap { max-width: 100%; }
+    .search-input { font-size: 13px; }
+
+    /* Hide desktop table, show mobile cards */
+    .table-wrap { display: none; }
+    .mobile-list { display: flex; flex-direction: column; }
+
+    /* Mobile card */
+    .mobile-card {
+        border-bottom: 1px solid #f1f5f9;
+        padding: 14px 16px;
+        transition: background 0.15s;
+    }
+    .mobile-card:last-child { border-bottom: none; }
+    .mobile-card:hover { background: #f8fafc; }
+
+    .mobile-card-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 8px;
+    }
+    .mobile-card-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+    .mobile-card-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+    .mobile-card-info .user-name {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .mobile-card-email {
+        font-size: 12px;
+        color: #64748b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .mobile-card-date {
+        font-size: 11px;
+        color: #94a3b8;
+        flex-shrink: 0;
+        padding-top: 2px;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .mobile-card-body {
+        margin-bottom: 12px;
+    }
+    .mobile-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+    }
+    .mobile-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #94a3b8;
+        min-width: 90px;
+        flex-shrink: 0;
+    }
+    .mobile-value {
+        font-size: 12px;
+        color: #475569;
+    }
+
+    .mobile-card-footer {
+        display: flex;
+        gap: 8px;
+    }
+    .mobile-card-footer .btn-verify,
+    .mobile-card-footer .btn-reject {
+        flex: 1;
+        justify-content: center;
+        padding: 8px 0;
+        font-size: 13px;
+        border-radius: 8px;
+    }
+
+    /* Pagination */
+    .pagination-bar { padding: 12px 16px; }
+    .per-page-label { display: none; }
+
+    /* Confirm modal full-width on mobile */
+    .confirm-modal-box { max-width: 100%; padding: 32px 20px 24px; border-radius: 16px; }
+    .confirm-icon-wrap { width: 76px; height: 76px; }
+    .confirm-title { font-size: 18px; }
+    .confirm-text { font-size: 13px; }
+}
+
+/* =======================================================
+   RESPONSIVE — Small Mobile (≤ 420px)
+   ======================================================= */
+@media (max-width: 420px) {
+    .page-icon { width: 36px; height: 36px; }
+    .page-title { font-size: 16px; }
+    .page-subtitle { display: none; }
+    .queue-badge { font-size: 11.5px; padding: 5px 10px; }
+
+    .mobile-card { padding: 12px; }
+    .mobile-label { min-width: 80px; }
+}
 </style>

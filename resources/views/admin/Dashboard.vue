@@ -53,8 +53,9 @@ const goToStaff = () => {
 };
 
 const goToTicketManagement = () => {
-    router.push({ name: "admin.ticket" }); 
+    router.push({ name: "admin.ticket" });
 };
+
 const toggleStatusFilter = (status) => {
     const index = activeStatusFilters.value.indexOf(status);
     if (index > -1) {
@@ -320,7 +321,7 @@ const timeLabel = (f) =>
                             <th>TIKET</th>
                             <th>PENGGUNA</th>
                             <th>STATUS</th>
-                            <th>TANGGAL</th>
+                            <th class="db-col-date">TANGGAL</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -337,7 +338,7 @@ const timeLabel = (f) =>
                                     {{ labelMap[ticket.status] }}
                                 </span>
                             </td>
-                            <td class="db-tkt-date">
+                            <td class="db-tkt-date db-col-date">
                                 {{ DateTime.fromISO(ticket.created_at).toFormat("dd LLL yyyy HH:mm") }}
                             </td>
                         </tr>
@@ -347,15 +348,16 @@ const timeLabel = (f) =>
                     </tbody>
                 </table>
             </div>
-                <div class="db-table-foot">
-                  <button @click="goToTicketManagement" class="db-btn-all">Lihat Semua</button>
-                </div>
+            <div class="db-table-foot">
+                <button @click="goToTicketManagement" class="db-btn-all">Lihat Semua</button>
+            </div>
         </div>
 
     </div>
 </template>
 
 <style scoped>
+/* ===== BASE ===== */
 .db-page {
     padding: 16px;
     display: flex;
@@ -364,7 +366,13 @@ const timeLabel = (f) =>
     min-height: 100%;
     background: #f9fafb;
     font-family: 'Segoe UI', sans-serif;
-    color: #e2e8f0;
+    color: #1e293b;
+
+    /* PERBAIKAN UTAMA: pastikan konten tidak overflow ke sidebar */
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow-x: hidden;
 }
 
 /* ===== STATUS CARDS ===== */
@@ -382,24 +390,17 @@ const timeLabel = (f) =>
     align-items: center;
     cursor: pointer;
     transition: filter 0.15s, transform 0.15s, box-shadow 0.15s;
+    min-width: 0; /* cegah overflow */
 }
 .db-scard:hover {
     filter: brightness(1.08);
     transform: translateY(-2px);
 }
 
-.db-scard--pending {
-    background: linear-gradient(180deg, #1d4ed8 0%, #60a5fa 100%);
-}
-.db-scard--on_progress {
-    background: linear-gradient(180deg, #b45309 0%, #fcd34d 100%);
-}
-.db-scard--rejected {
-    background: linear-gradient(180deg, #991b1b 0%, #fca5a5 100%);
-}
-.db-scard--resolved {
-    background: linear-gradient(180deg, #065f46 0%, #6ee7b7 100%);
-}
+.db-scard--pending    { background: linear-gradient(180deg, #1d4ed8 0%, #60a5fa 100%); }
+.db-scard--on_progress{ background: linear-gradient(180deg, #b45309 0%, #fcd34d 100%); }
+.db-scard--rejected   { background: linear-gradient(180deg, #991b1b 0%, #fca5a5 100%); }
+.db-scard--resolved   { background: linear-gradient(180deg, #065f46 0%, #6ee7b7 100%); }
 
 .db-scard__label {
     font-size: 10px; font-weight: 800;
@@ -409,7 +410,6 @@ const timeLabel = (f) =>
 .db-scard__val {
     font-size: 36px; font-weight: 900; color: white; line-height: 1;
 }
-
 .db-scard__icon {
     width: 44px; height: 44px;
     background: rgba(255,255,255,0.2);
@@ -433,6 +433,7 @@ const timeLabel = (f) =>
     border-radius: 10px;
     overflow: hidden;
     box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    min-width: 0;
 }
 
 .db-panel__head {
@@ -441,9 +442,10 @@ const timeLabel = (f) =>
     align-items: center;
     padding: 13px 18px;
     border-bottom: 1px solid #e5e7eb;
+    gap: 8px;
 }
 
-.db-panel__title { font-size: 13px; font-weight: 700; color: #1e293b; }
+.db-panel__title { font-size: 13px; font-weight: 700; color: #1e293b; white-space: nowrap; }
 
 /* ===== TABS ===== */
 .db-tabs {
@@ -451,6 +453,7 @@ const timeLabel = (f) =>
     background: #f1f5f9;
     border-radius: 6px;
     padding: 2px; gap: 2px;
+    flex-shrink: 0;
 }
 .db-tab {
     padding: 4px 10px;
@@ -477,6 +480,7 @@ const timeLabel = (f) =>
     display: flex; flex-direction: column; align-items: center; text-align: center;
     gap: 6px; cursor: pointer; transition: background 0.2s;
     box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    min-width: 0;
 }
 .db-statcard:hover { background: #f0f4ff; }
 .db-statcard__ico { width: 36px; height: 36px; color: #3b82f6; }
@@ -487,7 +491,7 @@ const timeLabel = (f) =>
 .db-panel--donut .db-donut-wrap { height: 195px; padding: 14px; }
 
 /* ===== TABLE ===== */
-.db-table-wrap { overflow-x: auto; }
+.db-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .db-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .db-table thead tr { background: #f8fafc; }
 .db-table th {
@@ -524,7 +528,9 @@ const timeLabel = (f) =>
 }
 .db-btn-all:hover { background: #2563eb; }
 
-/* ===== RESPONSIVE ===== */
+/* ===========================
+   RESPONSIVE
+   =========================== */
 
 /* Tablet landscape (≤1024px) */
 @media (max-width: 1024px) {
@@ -591,14 +597,22 @@ const timeLabel = (f) =>
     .db-tabs {
         flex-wrap: wrap;
     }
+    /* Sembunyikan kolom Tanggal */
+    .db-col-date {
+        display: none;
+    }
 }
 
-/* Mobile (≤480px) */
+/* Mobile (≤480px) — PERBAIKAN UTAMA */
 @media (max-width: 480px) {
     .db-page {
         padding: 10px;
         gap: 10px;
+        /* Pastikan tidak ada overflow horizontal */
+        overflow-x: hidden;
     }
+
+    /* 4 kartu status dalam 2 kolom */
     .db-status-row {
         grid-template-columns: 1fr 1fr;
         gap: 8px;
@@ -615,22 +629,28 @@ const timeLabel = (f) =>
         font-size: 24px;
     }
     .db-scard__icon {
-        width: 34px;
-        height: 34px;
+        width: 32px;
+        height: 32px;
         border-radius: 8px;
     }
     .db-scard__icon svg {
-        width: 18px;
-        height: 18px;
+        width: 16px;
+        height: 16px;
     }
+
+    /* Charts: full width, vertikal */
     .db-charts-row {
         grid-template-columns: 1fr;
     }
+
+    /* Right col: vertikal penuh */
     .db-right-col {
         display: flex;
         flex-direction: column;
         gap: 10px;
     }
+
+    /* Stat cards: 2 kolom */
     .db-stat-cards {
         grid-template-columns: 1fr 1fr;
         gap: 8px;
@@ -638,9 +658,18 @@ const timeLabel = (f) =>
     .db-statcard {
         padding: 12px 8px;
     }
+    .db-statcard__ico {
+        width: 28px;
+        height: 28px;
+    }
     .db-statcard__val {
         font-size: 18px;
     }
+    .db-statcard__lbl {
+        font-size: 8px;
+    }
+
+    /* Panel header: wrap ke bawah */
     .db-panel__head {
         flex-direction: column;
         align-items: flex-start;
@@ -650,16 +679,21 @@ const timeLabel = (f) =>
     .db-panel__title {
         font-size: 12px;
     }
+
+    /* Tabs: sejajar penuh */
     .db-tabs {
         width: 100%;
-        justify-content: space-between;
+        display: flex;
+        flex-wrap: nowrap;
     }
     .db-tab {
         flex: 1;
         text-align: center;
-        padding: 4px 6px;
+        padding: 5px 4px;
         font-size: 9px;
     }
+
+    /* Chart height lebih kecil */
     .db-chart-wrap {
         height: 180px;
         padding: 10px 12px;
@@ -669,11 +703,11 @@ const timeLabel = (f) =>
         padding: 10px;
     }
 
-    /* Sembunyikan kolom Tanggal di layar sempit */
-    .db-table th:last-child,
-    .db-table td:last-child {
+    /* Table: sembunyikan kolom Tanggal & Pengguna agar tidak tumpah */
+    .db-col-date {
         display: none;
     }
+
     .db-table th,
     .db-table td {
         padding: 8px 10px;
@@ -681,17 +715,48 @@ const timeLabel = (f) =>
     .db-tkt-subj {
         font-size: 11px;
     }
+    .db-tkt-user {
+        font-size: 11px;
+        max-width: 80px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
     .db-badge {
         padding: 2px 7px;
         font-size: 9px;
     }
+
     .db-table-foot {
         padding: 10px 14px;
     }
     .db-btn-all {
         width: 100%;
         text-align: center;
-        padding: 8px;
+        padding: 9px;
+        font-size: 13px;
+    }
+}
+
+/* Extra small (≤360px) */
+@media (max-width: 360px) {
+    .db-scard__val {
+        font-size: 20px;
+    }
+    .db-scard__label {
+        font-size: 8px;
+    }
+    .db-scard__icon {
+        display: none; /* sembunyikan icon agar nilai lebih besar */
+    }
+    .db-tab {
+        font-size: 8px;
+        padding: 4px 2px;
+    }
+    /* Sembunyikan kolom Pengguna juga di layar sangat sempit */
+    .db-table th:nth-child(2),
+    .db-table td:nth-child(2) {
+        display: none;
     }
 }
 </style>

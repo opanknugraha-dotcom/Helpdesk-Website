@@ -257,7 +257,7 @@ watch(perPage,     () => { currentPage.value = 1; });
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
                     <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
                 </svg>
-                Tambah Pengguna
+                <span class="btn-add-text">Tambah Pengguna</span>
             </button>
         </div>
 
@@ -269,6 +269,8 @@ watch(perPage,     () => { currentPage.value = 1; });
 
         <!-- Kartu Tabel -->
         <div v-else class="table-card">
+
+            <!-- Desktop Table -->
             <div class="table-wrap">
                 <table class="data-table">
                     <thead>
@@ -281,7 +283,6 @@ watch(perPage,     () => { currentPage.value = 1; });
                             <th style="width: 160px;">Aksi</th>
                         </tr>
                     </thead>
-
                     <tbody>
                         <tr
                             v-for="(user, index) in paginatedUsers"
@@ -291,7 +292,6 @@ watch(perPage,     () => { currentPage.value = 1; });
                             <td class="cell-no">
                                 {{ (currentPage - 1) * perPage + index + 1 }}
                             </td>
-
                             <td>
                                 <div class="user-cell">
                                     <div class="avatar">
@@ -303,30 +303,18 @@ watch(perPage,     () => { currentPage.value = 1; });
                                     </div>
                                 </div>
                             </td>
-
                             <td class="cell-text">{{ user.email }}</td>
                             <td class="cell-text">{{ user.phone_number }}</td>
-
                             <td>
                                 <div class="password-cell">
                                     <span class="password-text">
-                                        {{
-                                            visiblePasswords[user.id]
-                                                ? user.password_asli || "••••••••"
-                                                : "••••••••"
-                                        }}
+                                        {{ visiblePasswords[user.id] ? user.password_asli || "••••••••" : "••••••••" }}
                                     </span>
-                                    <button
-                                        @click="togglePasswordVisibility(user.id)"
-                                        class="eye-btn"
-                                        type="button"
-                                    >
-                                        <!-- Eye -->
+                                    <button @click="togglePasswordVisibility(user.id)" class="eye-btn" type="button">
                                         <svg v-if="!visiblePasswords[user.id]" width="15" height="15" viewBox="0 0 24 24" fill="none">
                                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                             <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
                                         </svg>
-                                        <!-- Eye-off -->
                                         <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none">
                                             <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                                             <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -334,7 +322,6 @@ watch(perPage,     () => { currentPage.value = 1; });
                                     </button>
                                 </div>
                             </td>
-
                             <td>
                                 <div class="action-cell">
                                     <div class="action-buttons">
@@ -351,7 +338,6 @@ watch(perPage,     () => { currentPage.value = 1; });
                                 </div>
                             </td>
                         </tr>
-
                         <tr v-if="paginatedUsers.length === 0">
                             <td colspan="6" class="empty-state">
                                 Tidak ada data ditemukan.
@@ -359,6 +345,69 @@ watch(perPage,     () => { currentPage.value = 1; });
                         </tr>
                     </tbody>
                 </table>
+            </div>
+
+            <!-- Mobile Card List -->
+            <div class="mobile-list">
+                <div v-if="paginatedUsers.length === 0" class="empty-state">
+                    Tidak ada data ditemukan.
+                </div>
+                <div
+                    v-for="(user, index) in paginatedUsers"
+                    :key="'m-' + user.id"
+                    class="mobile-card"
+                >
+                    <div class="mobile-card-header">
+                        <div class="mobile-card-left">
+                            <div class="avatar">{{ user.name.charAt(0).toUpperCase() }}</div>
+                            <div class="user-info">
+                                <span class="user-name">{{ user.name }}</span>
+                                <span class="user-role">{{ user.role }}</span>
+                            </div>
+                        </div>
+                        <span class="mobile-card-no">#{{ (currentPage - 1) * perPage + index + 1 }}</span>
+                    </div>
+
+                    <div class="mobile-card-body">
+                        <div class="mobile-row">
+                            <span class="mobile-label">Email</span>
+                            <span class="mobile-value">{{ user.email }}</span>
+                        </div>
+                        <div class="mobile-row">
+                            <span class="mobile-label">No. Telepon</span>
+                            <span class="mobile-value">{{ user.phone_number || "-" }}</span>
+                        </div>
+                        <div class="mobile-row">
+                            <span class="mobile-label">Kata Sandi</span>
+                            <div class="password-cell">
+                                <span class="password-text">
+                                    {{ visiblePasswords[user.id] ? user.password_asli || "••••••••" : "••••••••" }}
+                                </span>
+                                <button @click="togglePasswordVisibility(user.id)" class="eye-btn" type="button">
+                                    <svg v-if="!visiblePasswords[user.id]" width="15" height="15" viewBox="0 0 24 24" fill="none">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
+                                    </svg>
+                                    <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none">
+                                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="mobile-row">
+                            <span class="mobile-label">Dibuat oleh</span>
+                            <span class="mobile-value">
+                                {{ user.created_by?.name || "Sistem" }} · {{ formatDate(user.created_at) }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="mobile-card-footer">
+                        <button @click="openEditModal(user)" class="btn-edit">Edit</button>
+                        <button @click="confirmDelete(user)" class="btn-delete">Hapus</button>
+                    </div>
+                </div>
             </div>
 
             <!-- Pagination -->
@@ -370,14 +419,22 @@ watch(perPage,     () => { currentPage.value = 1; });
                         <option value="20">20</option>
                         <option value="50">50</option>
                     </select>
-                    <span>data per halaman</span>
+                    <span class="per-page-label">data per halaman</span>
                 </div>
                 <div class="page-nav">
-                    <button @click="currentPage--" :disabled="currentPage === 1" class="page-btn">‹</button>
+                    <button @click="currentPage--" :disabled="currentPage === 1" class="page-btn">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                            <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
                     <span class="page-info">
-                        Halaman <strong>{{ currentPage }}</strong> dari <strong>{{ totalPages || 1 }}</strong>
+                        <strong>{{ currentPage }}</strong> / <strong>{{ totalPages || 1 }}</strong>
                     </span>
-                    <button @click="currentPage++" :disabled="currentPage === totalPages || totalPages === 0" class="page-btn">›</button>
+                    <button @click="currentPage++" :disabled="currentPage === totalPages || totalPages === 0" class="page-btn">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                            <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
                 </div>
             </div>
         </div>
@@ -736,13 +793,13 @@ watch(perPage,     () => { currentPage.value = 1; });
 
 /* ===== Toolbar ===== */
 .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
-.search-wrap { position: relative; flex: 1; max-width: 420px; }
+.search-wrap { position: relative; flex: 1; min-width: 0; max-width: 420px; }
 .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none; }
 .search-input { width: 100%; padding: 10px 14px 10px 38px; border: 1px solid #e2e8f0; border-radius: 9px; font-size: 13.5px; color: #1e293b; background: white; outline: none; transition: border-color 0.2s, box-shadow 0.2s; box-sizing: border-box; }
 .search-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
 
 /* ===== Tombol Tambah ===== */
-.btn-add { display: flex; align-items: center; gap: 7px; padding: 10px 18px; background: #1d4ed8; color: white; border: none; border-radius: 9px; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background 0.2s, box-shadow 0.2s; white-space: nowrap; box-shadow: 0 2px 8px rgba(29, 78, 216, 0.2); }
+.btn-add { display: flex; align-items: center; gap: 7px; padding: 10px 18px; background: #1d4ed8; color: white; border: none; border-radius: 9px; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background 0.2s, box-shadow 0.2s; white-space: nowrap; flex-shrink: 0; box-shadow: 0 2px 8px rgba(29, 78, 216, 0.2); }
 .btn-add:hover { background: #1e40af; box-shadow: 0 4px 14px rgba(29, 78, 216, 0.3); }
 
 /* ===== Memuat Data ===== */
@@ -752,6 +809,8 @@ watch(perPage,     () => { currentPage.value = 1; });
 
 /* ===== Kartu Tabel ===== */
 .table-card { background: white; border-radius: 14px; border: 1px solid #e8edf3; box-shadow: 0 1px 4px rgba(0,0,0,0.05); overflow: hidden; }
+
+/* Desktop table */
 .table-wrap { overflow-x: auto; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .data-table thead tr { background: #f8fafc; border-bottom: 1px solid #e8edf3; }
@@ -773,9 +832,9 @@ watch(perPage,     () => { currentPage.value = 1; });
 .eye-btn:hover { color: #3b82f6; }
 .action-cell { display: flex; flex-direction: column; gap: 8px; }
 .action-buttons { display: flex; gap: 6px; }
-.btn-edit { display: flex; align-items: center; gap: 5px; padding: 5px 10px; background: #fef9c3; color: #854d0e; border: 1px solid #fde68a; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+.btn-edit { display: flex; align-items: center; gap: 5px; padding: 5px 10px; background: #fef9c3; color: #854d0e; border: 1px solid #fde68a; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
 .btn-edit:hover { background: #fde047; border-color: #facc15; }
-.btn-delete { display: flex; align-items: center; gap: 5px; padding: 5px 10px; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+.btn-delete { display: flex; align-items: center; gap: 5px; padding: 5px 10px; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
 .btn-delete:hover { background: #fee2e2; border-color: #fca5a5; }
 .meta-info { display: flex; flex-direction: column; gap: 2px; }
 .meta-label { font-size: 11.5px; color: #64748b; }
@@ -783,20 +842,23 @@ watch(perPage,     () => { currentPage.value = 1; });
 .meta-date { font-size: 11px; color: #94a3b8; }
 .empty-state { padding: 60px 20px; text-align: center; color: #94a3b8; font-size: 14px; }
 
+/* Mobile list — hidden on desktop */
+.mobile-list { display: none; }
+
 /* ===== Pagination ===== */
-.pagination-bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: 1px solid #f1f5f9; flex-wrap: wrap; gap: 12px; }
+.pagination-bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: 1px solid #f1f5f9; flex-wrap: wrap; gap: 10px; }
 .per-page-wrap { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
 .per-page-select { padding: 5px 8px; border: 1px solid #e2e8f0; border-radius: 7px; font-size: 13px; outline: none; color: #1e293b; background: white; }
 .page-nav { display: flex; align-items: center; gap: 10px; }
 .page-info { font-size: 13px; color: #64748b; }
 .page-info strong { color: #1e293b; }
-.page-btn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border: 1px solid #e2e8f0; border-radius: 7px; background: white; cursor: pointer; color: #475569; transition: all 0.15s; }
+.page-btn { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border: 1px solid #e2e8f0; border-radius: 7px; background: white; cursor: pointer; color: #475569; transition: all 0.15s; }
 .page-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; }
 .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* ===== Modal Dasar ===== */
-.modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
-.modal-box { background: white; border-radius: 16px; width: 100%; max-width: 480px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18); overflow: hidden; animation: modalIn 0.2s ease; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px; }
+.modal-box { background: white; border-radius: 16px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18); animation: modalIn 0.2s ease; }
 @keyframes modalIn { from { opacity: 0; transform: translateY(-12px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .modal-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 24px 24px 0; gap: 12px; }
 .modal-header-left { display: flex; align-items: center; gap: 13px; }
@@ -859,4 +921,147 @@ watch(perPage,     () => { currentPage.value = 1; });
 .confirm-fade-enter-active { transition: opacity 0.2s ease; }
 .confirm-fade-leave-active { transition: opacity 0.15s ease; }
 .confirm-fade-enter-from, .confirm-fade-leave-to { opacity: 0; }
+
+/* =======================================================
+   RESPONSIVE — Tablet & Mobile (≤ 768px)
+   ======================================================= */
+@media (max-width: 768px) {
+    .page-wrap { padding: 16px; }
+
+    .page-title { font-size: 18px; }
+    .page-subtitle { font-size: 12px; }
+    .page-header { margin-bottom: 18px; }
+    .page-icon { width: 40px; height: 40px; border-radius: 10px; }
+
+    .toolbar { flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .search-wrap { max-width: 100%; flex: 1 1 200px; }
+
+    /* Hide desktop table, show mobile cards */
+    .table-wrap { display: none; }
+    .mobile-list { display: flex; flex-direction: column; }
+
+    /* Mobile card */
+    .mobile-card {
+        border-bottom: 1px solid #f1f5f9;
+        padding: 14px 16px;
+        transition: background 0.15s;
+    }
+    .mobile-card:last-child { border-bottom: none; }
+    .mobile-card:hover { background: #f8fafc; }
+
+    .mobile-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        gap: 10px;
+    }
+    .mobile-card-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+    .mobile-card-left .user-info { min-width: 0; }
+    .mobile-card-left .user-name {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .mobile-card-no {
+        font-size: 11px;
+        font-weight: 700;
+        color: #94a3b8;
+        background: #f1f5f9;
+        border-radius: 20px;
+        padding: 2px 8px;
+        flex-shrink: 0;
+    }
+
+    .mobile-card-body {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: 12px;
+    }
+    .mobile-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+    }
+    .mobile-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #94a3b8;
+        min-width: 90px;
+        flex-shrink: 0;
+    }
+    .mobile-value {
+        font-size: 12px;
+        color: #475569;
+        line-height: 1.5;
+        min-width: 0;
+        word-break: break-word;
+    }
+
+    .mobile-card-footer {
+        display: flex;
+        gap: 8px;
+    }
+    .mobile-card-footer .btn-edit,
+    .mobile-card-footer .btn-delete {
+        flex: 1;
+        justify-content: center;
+        padding: 7px 0;
+        font-size: 13px;
+        border-radius: 8px;
+    }
+
+    /* Pagination */
+    .pagination-bar { padding: 12px 16px; }
+    .per-page-label { display: none; }
+
+    /* Modal — bottom sheet */
+    .modal-overlay { padding: 0; align-items: flex-end; }
+    .modal-box {
+        border-radius: 16px 16px 0 0;
+        max-height: 95vh;
+        animation: modalInMobile 0.25s ease;
+    }
+    @keyframes modalInMobile {
+        from { opacity: 0; transform: translateY(24px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    .modal-footer { flex-direction: row; }
+    .btn-cancel, .btn-submit { flex: 1; justify-content: center; }
+
+    /* Confirm modal */
+    .confirm-modal-box { padding: 32px 20px 24px; max-width: 100%; border-radius: 16px; }
+    .confirm-icon-wrap { width: 76px; height: 76px; }
+    .confirm-title { font-size: 18px; }
+    .confirm-text { font-size: 13px; }
+
+    /* Confirm modal overlay — center on mobile too */
+    .modal-overlay:has(.confirm-modal-box) {
+        align-items: center;
+        padding: 16px;
+    }
+}
+
+/* =======================================================
+   RESPONSIVE — Small Mobile (≤ 420px)
+   ======================================================= */
+@media (max-width: 420px) {
+    .page-icon { width: 36px; height: 36px; }
+    .page-title { font-size: 16px; }
+    .page-subtitle { display: none; }
+
+    /* Hide button text on very small screens */
+    .btn-add-text { display: none; }
+    .btn-add { padding: 10px 12px; }
+
+    .mobile-card { padding: 12px; }
+    .mobile-label { min-width: 80px; }
+}
 </style>

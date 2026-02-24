@@ -22,11 +22,11 @@ const showDetailModal = ref(false);
 const stats = ref({ total: 0, read: 0, unread: 0 });
 
 // ── Fitur baru ──
-const openMenuId        = ref(null);   // id notif yang menunya terbuka
-const selectMode        = ref(false);  // mode "pilih semua" aktif
-const selectedIds       = ref([]);     // id yang dicentang
-const showDeleteConfirm = ref(false);  // modal konfirmasi hapus
-const deleteTarget      = ref(null);   // null = hapus yg dipilih, id = hapus satu
+const openMenuId        = ref(null);
+const selectMode        = ref(false);
+const selectedIds       = ref([]);
+const showDeleteConfirm = ref(false);
+const deleteTarget      = ref(null);
 
 // ── Modal sukses custom ──
 const showSuccessModal = ref(false);
@@ -204,12 +204,12 @@ const toggleSelectAll = () => {
 const askDelete = (e, id) => {
     e.stopPropagation();
     closeMenu();
-    deleteTarget.value      = id;   // hapus satu
+    deleteTarget.value      = id;
     showDeleteConfirm.value = true;
 };
 
 const askDeleteSelected = () => {
-    deleteTarget.value      = null; // hapus yang dipilih
+    deleteTarget.value      = null;
     showDeleteConfirm.value = true;
 };
 
@@ -230,7 +230,6 @@ const proceedDelete = async () => {
         }
         await fetchNotifications(currentPage.value);
         await fetchStats();
-        // Modal sukses custom (menggantikan Swal success)
         successMessage.value   = "Notifikasi berhasil dihapus.";
         showSuccessModal.value = true;
     } catch (err) {
@@ -252,7 +251,6 @@ const closeSuccessModal = () => {
     successMessage.value   = "";
 };
 
-// Tutup menu saat klik di luar
 const handleOutsideClick = () => { closeMenu(); };
 
 watch([searchQuery, typeFilter, dateFilter, perPage], () => {
@@ -373,7 +371,7 @@ watch(showDetailModal, async () => {
             </div>
         </div>
 
-        <!-- Bulk action bar (muncul saat select mode aktif) -->
+        <!-- Bulk action bar -->
         <div v-if="selectMode" class="bulk-bar">
             <div class="bulk-bar-left">
                 <label class="bulk-checkbox-wrap" @click.stop>
@@ -384,13 +382,12 @@ watch(showDetailModal, async () => {
                 </label>
             </div>
             <div class="bulk-bar-right">
-                <!-- Tandai Dibaca button (selalu tampil saat select mode) -->
                 <button @click="markAsRead($event)" class="bulk-read-btn">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
                         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         <polyline points="22 4 12 14.01 9 11.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
-                    Tandai Dibaca
+                    <span class="bulk-btn-text">Tandai Dibaca</span>
                 </button>
                 <button v-if="selectedIds.length > 0" @click="askDeleteSelected" class="bulk-delete-btn">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
@@ -398,7 +395,8 @@ watch(showDetailModal, async () => {
                         <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
-                    Hapus ({{ selectedIds.length }})
+                    <span class="bulk-btn-text">Hapus</span>
+                    <span class="bulk-count">({{ selectedIds.length }})</span>
                 </button>
                 <button @click="selectMode = false; selectedIds = []" class="bulk-cancel-btn">Batal</button>
             </div>
@@ -453,7 +451,6 @@ watch(showDetailModal, async () => {
                                 {{ notification.title }}
                             </span>
 
-                            <!-- Tanggal + Titik 3 -->
                             <div class="notif-top-right">
                                 <span class="notif-date">{{ formatDate(notification.created_at) }}</span>
 
@@ -471,10 +468,8 @@ watch(showDetailModal, async () => {
                                         </svg>
                                     </button>
 
-                                    <!-- Dropdown -->
                                     <transition name="dropdown-fade">
                                         <div v-if="openMenuId === notification.id" class="kebab-dropdown">
-                                            <!-- Pilih semua -->
                                             <button class="kebab-item" @click="toggleSelectMode($event)">
                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                                                     <rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/>
@@ -484,10 +479,7 @@ watch(showDetailModal, async () => {
                                                 </svg>
                                                 Pilih Semua
                                             </button>
-
                                             <div class="kebab-divider"></div>
-
-                                            <!-- Hapus -->
                                             <button class="kebab-item kebab-item--danger" @click="askDelete($event, notification.id)">
                                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                                                     <polyline points="3 6 5 6 21 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -526,7 +518,7 @@ watch(showDetailModal, async () => {
                         <option value="20">20</option>
                         <option value="50">50</option>
                     </select>
-                    <span>data per halaman</span>
+                    <span class="per-page-label">data per halaman</span>
                 </div>
                 <div class="page-nav">
                     <button @click="fetchNotifications(currentPage - 1)" :disabled="currentPage === 1" class="page-btn">
@@ -534,7 +526,7 @@ watch(showDetailModal, async () => {
                             <polyline points="15 18 9 12 15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </button>
-                    <span class="page-info">Halaman <strong>{{ pagination.current_page }}</strong> dari <strong>{{ pagination.last_page }}</strong></span>
+                    <span class="page-info"><strong>{{ pagination.current_page }}</strong> / <strong>{{ pagination.last_page }}</strong></span>
                     <button @click="fetchNotifications(currentPage + 1)" :disabled="currentPage === pagination.last_page" class="page-btn">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                             <polyline points="9 18 15 12 9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -697,9 +689,15 @@ watch(showDetailModal, async () => {
 /* ===== Base ===== */
 .page-wrap { padding: 32px; font-family: "Inter", "Segoe UI", sans-serif; color: #1e293b; max-width: 1400px; margin: 0 auto; }
 
+/* ===== Page Header ===== */
+.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+.page-header-left { display: flex; align-items: center; gap: 14px; }
+.page-icon { width: 46px; height: 46px; background: #1d4ed8; color: white; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25); }
+.page-title { font-size: 22px; font-weight: 700; color: #0f172a; margin: 0; line-height: 1.2; }
+.page-subtitle { font-size: 13px; color: #64748b; margin: 3px 0 0; }
+
 /* ===== Stats ===== */
 .notif-stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
-@media (max-width: 600px) { .notif-stats-row { grid-template-columns: 1fr; } }
 .notif-scard { border-radius: 10px; padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; transition: filter 0.15s, transform 0.15s; }
 .notif-scard:hover { filter: brightness(1.07); transform: translateY(-2px); }
 .notif-scard--total  { background: linear-gradient(180deg, #1d4ed8 0%, #60a5fa 100%); }
@@ -709,17 +707,9 @@ watch(showDetailModal, async () => {
 .notif-scard__val { font-size: 36px; font-weight: 900; color: white; line-height: 1; }
 .notif-scard__icon { width: 44px; height: 44px; background: rgba(255,255,255,0.2); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: rgba(255,255,255,0.9); }
 
-/* ===== Page Header ===== */
-.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
-.page-header-left { display: flex; align-items: center; gap: 14px; }
-.page-icon { width: 46px; height: 46px; background: #1d4ed8; color: white; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25); }
-.page-title { font-size: 22px; font-weight: 700; color: #0f172a; margin: 0; line-height: 1.2; }
-.page-subtitle { font-size: 13px; color: #64748b; margin: 3px 0 0; }
-
 /* ===== Filter Card ===== */
 .filter-card { background: white; border: 1px solid #e8edf3; border-radius: 14px; padding: 16px 18px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
 .filter-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 12px; }
-@media (max-width: 700px) { .filter-grid { grid-template-columns: 1fr; } }
 .search-wrap { position: relative; }
 .search-icon-svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none; }
 .filter-input { width: 100%; padding: 9px 13px; border: 1px solid #e2e8f0; border-radius: 9px; font-size: 13.5px; color: #1e293b; background: white; outline: none; transition: border-color 0.2s, box-shadow 0.2s; box-sizing: border-box; }
@@ -731,23 +721,19 @@ watch(showDetailModal, async () => {
 .filter-select:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
 
 /* ===== Bulk Bar ===== */
-.bulk-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; }
+.bulk-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; margin-bottom: 12px; gap: 10px; flex-wrap: wrap; }
 .bulk-bar-left { display: flex; align-items: center; gap: 10px; }
 .bulk-checkbox-wrap { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
 .bulk-checkbox { width: 16px; height: 16px; accent-color: #1d4ed8; cursor: pointer; }
 .bulk-checkbox-label { font-size: 13px; font-weight: 600; color: #1d4ed8; }
-.bulk-bar-right { display: flex; align-items: center; gap: 8px; }
-.bulk-read-btn { display: flex; align-items: center; gap: 6px; padding: 7px 14px; background: #0f766e; color: white; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background 0.2s, box-shadow 0.2s, transform 0.15s; position: relative; overflow: hidden; }
-.bulk-read-btn::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,0); transition: background 0.2s; border-radius: 8px; }
-.bulk-read-btn:hover { background: #0d9488; box-shadow: 0 4px 14px rgba(13, 148, 136, 0.45); transform: translateY(-1px); }
-.bulk-read-btn:hover::after { background: rgba(255,255,255,0.08); }
-.bulk-read-btn:active { transform: translateY(0); box-shadow: 0 2px 6px rgba(13, 148, 136, 0.3); }
-.bulk-delete-btn { display: flex; align-items: center; gap: 6px; padding: 7px 14px; background: #ef4444; color: white; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background 0.2s, box-shadow 0.2s, transform 0.15s; position: relative; overflow: hidden; }
-.bulk-delete-btn::after { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,0); transition: background 0.2s; border-radius: 8px; }
-.bulk-delete-btn:hover { background: #f87171; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.45); transform: translateY(-1px); }
-.bulk-delete-btn:hover::after { background: rgba(255,255,255,0.08); }
-.bulk-delete-btn:active { transform: translateY(0); box-shadow: 0 2px 6px rgba(239, 68, 68, 0.3); }
-.bulk-cancel-btn { padding: 7px 14px; background: white; color: #475569; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+.bulk-bar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bulk-read-btn { display: flex; align-items: center; gap: 6px; padding: 7px 14px; background: #0f766e; color: white; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background 0.2s, box-shadow 0.2s, transform 0.15s; }
+.bulk-read-btn:hover { background: #0d9488; box-shadow: 0 4px 14px rgba(13,148,136,0.45); transform: translateY(-1px); }
+.bulk-read-btn:active { transform: translateY(0); }
+.bulk-delete-btn { display: flex; align-items: center; gap: 6px; padding: 7px 14px; background: #ef4444; color: white; border: none; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background 0.2s, box-shadow 0.2s, transform 0.15s; }
+.bulk-delete-btn:hover { background: #f87171; box-shadow: 0 4px 14px rgba(239,68,68,0.45); transform: translateY(-1px); }
+.bulk-delete-btn:active { transform: translateY(0); }
+.bulk-cancel-btn { padding: 7px 14px; background: white; color: #475569; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
 .bulk-cancel-btn:hover { background: #f8fafc; border-color: #cbd5e1; }
 
 /* ===== Table Card ===== */
@@ -769,12 +755,10 @@ watch(showDetailModal, async () => {
 .notif-item--unread:hover { background: #e8f0fe; }
 .notif-item--selectable { user-select: none; }
 
-/* Checkbox dalam list */
 .notif-checkbox-wrap { display: flex; align-items: center; justify-content: center; flex-shrink: 0; padding-top: 2px; }
 .notif-checkbox { width: 18px; height: 18px; border: 2px solid #cbd5e1; border-radius: 5px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; background: white; flex-shrink: 0; }
 .notif-checkbox--checked { background: #1d4ed8; border-color: #1d4ed8; }
 
-/* Notif Icon */
 .notif-icon { width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .notif-icon--read   { background: #f1f5f9; color: #64748b; }
 .notif-icon--blue   { background: #dbeafe; color: #1d4ed8; }
@@ -783,17 +767,14 @@ watch(showDetailModal, async () => {
 .notif-icon--teal   { background: #ccfbf1; color: #0f766e; }
 .notif-icon--orange { background: #ffedd5; color: #c2410c; }
 
-/* Notif Content */
 .notif-content { flex: 1; min-width: 0; }
-.notif-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 5px; }
+.notif-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
 .notif-title { font-size: 13.5px; font-weight: 500; color: #374151; line-height: 1.4; }
 .notif-title--unread { font-weight: 700; color: #0f172a; }
 
-/* Tanggal + kebab di kanan */
 .notif-top-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .notif-date { font-size: 11.5px; color: #94a3b8; white-space: nowrap; margin-top: 1px; }
 
-/* ── Kebab menu ── */
 .kebab-wrap { position: relative; }
 .kebab-btn { width: 28px; height: 28px; border: none; background: transparent; color: #94a3b8; border-radius: 7px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s, color 0.15s; }
 .kebab-btn:hover, .kebab-btn--active { background: #f1f5f9; color: #475569; }
@@ -804,7 +785,6 @@ watch(showDetailModal, async () => {
 .kebab-item--danger:hover { background: #fef2f2; color: #b91c1c; }
 .kebab-divider { height: 1px; background: #f1f5f9; margin: 3px 0; }
 
-/* Dropdown transition */
 .dropdown-fade-enter-active { transition: opacity 0.12s ease, transform 0.12s ease; }
 .dropdown-fade-leave-active { transition: opacity 0.1s ease, transform 0.1s ease; }
 .dropdown-fade-enter-from { opacity: 0; transform: translateY(-6px) scale(0.97); }
@@ -826,7 +806,7 @@ watch(showDetailModal, async () => {
 .badge--gray   { background: #f1f5f9; color: #475569; }
 
 /* ===== Pagination ===== */
-.pagination-bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: 1px solid #f1f5f9; flex-wrap: wrap; gap: 12px; }
+.pagination-bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: 1px solid #f1f5f9; flex-wrap: wrap; gap: 10px; }
 .per-page-wrap { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
 .per-page-select { padding: 5px 8px; border: 1px solid #e2e8f0; border-radius: 7px; font-size: 13px; outline: none; color: #1e293b; background: white; }
 .page-nav { display: flex; align-items: center; gap: 10px; }
@@ -837,7 +817,7 @@ watch(showDetailModal, async () => {
 .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* ===== Modal Overlay ===== */
-.modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px; }
 
 /* ===== Modal Konfirmasi ===== */
 .confirm-modal-box { background: white; border-radius: 16px; width: 100%; max-width: 380px; padding: 40px 28px 32px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.18); animation: modalIn 0.25s ease; }
@@ -865,7 +845,7 @@ watch(showDetailModal, async () => {
 /* ===== Modal Detail ===== */
 .modal-box { background: white; border-radius: 16px; width: 100%; max-width: 560px; max-height: 90vh; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.18); display: flex; flex-direction: column; animation: modalIn 0.2s ease; }
 .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 22px 0; gap: 12px; flex-shrink: 0; }
-.modal-header-left { display: flex; align-items: center; gap: 12px; }
+.modal-header-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .modal-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .modal-icon--blue   { background: #dbeafe; color: #1d4ed8; }
 .modal-icon--purple { background: #ede9fe; color: #6d28d9; }
@@ -873,9 +853,9 @@ watch(showDetailModal, async () => {
 .modal-icon--teal   { background: #ccfbf1; color: #0f766e; }
 .modal-icon--orange { background: #ffedd5; color: #c2410c; }
 .modal-icon--gray   { background: #f1f5f9; color: #475569; }
-.modal-title { font-size: 15.5px; font-weight: 700; color: #0f172a; margin: 0; }
+.modal-title { font-size: 15.5px; font-weight: 700; color: #0f172a; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .modal-subtitle { font-size: 12px; color: #64748b; margin: 2px 0 0; }
-.modal-close { background: none; border: none; cursor: pointer; color: #94a3b8; padding: 4px; border-radius: 6px; display: flex; align-items: center; transition: color 0.15s, background 0.15s; }
+.modal-close { background: none; border: none; cursor: pointer; color: #94a3b8; padding: 4px; border-radius: 6px; display: flex; align-items: center; flex-shrink: 0; transition: color 0.15s, background 0.15s; }
 .modal-close:hover { color: #475569; background: #f1f5f9; }
 .modal-divider { height: 1px; background: #f1f5f9; margin: 18px 0 0; flex-shrink: 0; }
 .modal-body { padding: 18px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; flex: 1; }
@@ -895,14 +875,100 @@ watch(showDetailModal, async () => {
 .attachment-size { font-size: 11px; color: #94a3b8; margin-top: 1px; }
 .meta-block { padding: 10px 14px; background: #f8fafc; border: 1px solid #e8edf3; border-radius: 9px; }
 .meta-row { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #64748b; }
-.modal-footer { display: flex; gap: 10px; padding: 16px 22px 20px; justify-content: flex-end; flex-shrink: 0; }
+.modal-footer { display: flex; gap: 10px; padding: 16px 22px 20px; justify-content: flex-end; flex-shrink: 0; flex-wrap: wrap; }
 .btn-cancel { padding: 10px 18px; border: 1px solid #e2e8f0; border-radius: 9px; background: white; color: #475569; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
 .btn-cancel:hover { background: #f8fafc; border-color: #cbd5e1; }
-.btn-submit { padding: 10px 18px; background: #1d4ed8; color: white; border: none; border-radius: 9px; font-size: 13.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 7px; transition: background 0.2s; }
+.btn-submit { padding: 10px 18px; background: #1d4ed8; color: white; border: none; border-radius: 9px; font-size: 13.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 7px; transition: background 0.2s; white-space: nowrap; }
 .btn-submit:hover { background: #1e40af; }
 
 /* ===== Transisi ===== */
 .confirm-fade-enter-active { transition: opacity 0.2s ease; }
 .confirm-fade-leave-active { transition: opacity 0.15s ease; }
 .confirm-fade-enter-from, .confirm-fade-leave-to { opacity: 0; }
+
+/* =======================================================
+   RESPONSIVE — Tablet & Mobile (≤ 768px)
+   ======================================================= */
+@media (max-width: 768px) {
+    .page-wrap { padding: 16px; }
+
+    .page-title { font-size: 18px; }
+    .page-subtitle { font-size: 12px; }
+    .page-header { margin-bottom: 16px; }
+    .page-icon { width: 40px; height: 40px; border-radius: 10px; }
+
+    /* Stats — 3 kolom tetap tapi lebih compact */
+    .notif-stats-row { gap: 8px; margin-bottom: 14px; }
+    .notif-scard { padding: 14px 14px; border-radius: 10px; }
+    .notif-scard__val { font-size: 28px; }
+    .notif-scard__label { font-size: 9px; margin-bottom: 6px; }
+    .notif-scard__icon { width: 36px; height: 36px; }
+
+    /* Filter — stack menjadi satu kolom */
+    .filter-card { padding: 12px 14px; margin-bottom: 12px; }
+    .filter-grid { grid-template-columns: 1fr; gap: 8px; }
+
+    /* Bulk bar — lebih compact */
+    .bulk-bar { padding: 8px 12px; gap: 8px; }
+    .bulk-btn-text { display: none; } /* sembunyikan teks, tampilkan hanya ikon */
+    .bulk-read-btn,
+    .bulk-delete-btn { padding: 8px 10px; }
+    .bulk-count { font-size: 12px; }
+
+    /* Notif item — compact padding */
+    .notif-item { padding: 12px 14px; gap: 10px; }
+
+    /* Sembunyikan tanggal panjang — tampilkan singkat */
+    .notif-date { display: none; }
+
+    /* Notif icon kecil */
+    .notif-icon { width: 36px; height: 36px; border-radius: 9px; }
+
+    /* Notif title ukuran lebih kecil */
+    .notif-title { font-size: 13px; }
+
+    /* Pagination */
+    .pagination-bar { padding: 12px 14px; }
+    .per-page-label { display: none; }
+
+    /* Modal detail — full width, bottom sheet */
+    .modal-overlay { padding: 0; align-items: flex-end; }
+    .modal-box {
+        border-radius: 16px 16px 0 0;
+        max-height: 92vh;
+        animation: modalInMobile 0.25s ease;
+    }
+    @keyframes modalInMobile {
+        from { opacity: 0; transform: translateY(20px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    .modal-body { padding: 14px 16px; }
+    .modal-header { padding: 18px 16px 0; }
+    .modal-footer { padding: 14px 16px 18px; }
+    .modal-footer .btn-cancel,
+    .modal-footer .btn-submit { flex: 1; justify-content: center; }
+
+    /* Attachment grid — 1 kolom */
+    .attachment-grid { grid-template-columns: 1fr; }
+
+    /* Confirm modal */
+    .confirm-modal-box { max-width: 100%; padding: 32px 20px 24px; border-radius: 16px; }
+    .confirm-icon-wrap { width: 76px; height: 76px; }
+    .confirm-title { font-size: 18px; }
+    .confirm-text { font-size: 13px; }
+}
+
+/* =======================================================
+   RESPONSIVE — Small Mobile (≤ 480px)
+   ======================================================= */
+@media (max-width: 480px) {
+    /* Stats — 1 kolom pada HP sangat kecil */
+    .notif-stats-row { grid-template-columns: 1fr; }
+    .notif-scard { padding: 12px 16px; }
+    .notif-scard__val { font-size: 32px; }
+
+    .page-icon { width: 36px; height: 36px; }
+    .page-title { font-size: 16px; }
+    .page-subtitle { display: none; }
+}
 </style>
