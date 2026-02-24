@@ -11,7 +11,7 @@
                     </svg>
                 </div>
                 <div>
-                    <h1 class="page-title">Knowledge Base & Playlists</h1>
+                    <h1 class="page-title">Bantuan & Panduan</h1>
                     <p class="page-subtitle">Kelola tutorial dan konten edukasi sistem Anda di sini</p>
                 </div>
             </div>

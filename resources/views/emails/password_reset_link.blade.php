@@ -17,18 +17,49 @@
         .greeting { font-size: 15px; color: #1f2937; font-weight: 600; margin-bottom: 10px; }
         .text { font-size: 14px; color: #6b7280; line-height: 1.75; margin-bottom: 20px; }
         .btn-wrapper { text-align: center; margin: 28px 0; }
-        .btn { display: inline-block; padding: 13px 32px; background: #213b6d; color: #ffffff !important; text-decoration: none; border-radius: 10px; font-size: 14px; font-weight: 700; }
+        .btn { display: inline-block; padding: 13px 32px; background: #213b6d !important; color: #ffffff !important; text-decoration: none; border-radius: 10px; font-size: 14px; font-weight: 700; }
         .btn i { margin-right: 8px; }
         .alert { border-radius: 8px; padding: 14px 18px; margin: 14px 0; }
         .alert-warning { background: #fffbeb; border-left: 4px solid #f59e0b; }
         .alert-info { background: #eff6ff; border-left: 4px solid #3b82f6; }
         .alert p { font-size: 13px; color: #374151; line-height: 1.65; }
-        .link-fallback { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 18px; margin: 20px 0; }
+
+        /* PERBAIKAN LINK FALLBACK AGAR BISA SCROLL KE SAMPING */
+        .link-fallback { 
+            background: #f8fafc; 
+            border: 1px solid #e2e8f0; 
+            border-radius: 8px; 
+            padding: 14px 18px; 
+            margin: 20px 0;
+            overflow: hidden;
+        }
         .link-fallback p { font-size: 12px; color: #94a3b8; margin-bottom: 8px; }
-        .link-fallback a { font-size: 11px; color: #3b82f6; word-break: break-all; text-decoration: none; }
+        
+        .scroll-container {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            padding-bottom: 4px;
+        }
+        .link-fallback a { 
+            font-size: 11px; 
+            color: #3b82f6; 
+            text-decoration: none; 
+            white-space: nowrap; /* Mencegah link patah ke bawah */
+            display: inline-block;
+            min-width: 100%;
+        }
+
         .footer { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 20px 40px; text-align: center; }
         .footer p { font-size: 12px; color: #94a3b8; line-height: 1.6; }
         .footer strong { color: #64748b; }
+
+        /* Optimasi HP */
+        @media only screen and (max-width: 480px) {
+            .body { padding: 25px 20px; }
+            .header { padding: 30px 20px 20px; }
+            .header h1 { font-size: 20px; }
+        }
     </style>
 </head>
 <body>
@@ -63,8 +94,10 @@
             </div>
 
             <div class="link-fallback">
-                <p><i class="fa-solid fa-link" style="margin-right:5px;"></i> Jika tombol di atas tidak berfungsi, salin dan tempel link berikut ke browser Anda:</p>
-                <a href="{{ $resetUrl }}">{{ $resetUrl }}</a>
+                <p><i class="fa-solid fa-link" style="margin-right:5px;"></i> Jika tombol di atas tidak berfungsi, salin link berikut:</p>
+                <div class="scroll-container">
+                    <a href="{{ $resetUrl }}">{{ $resetUrl }}</a>
+                </div>
             </div>
         </div>
 

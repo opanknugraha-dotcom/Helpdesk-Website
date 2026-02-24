@@ -158,17 +158,16 @@ class AuthController extends Controller
 
             $token = $user->createToken('auth_token')->plainTextToken;
 
-            $admins = User::where('role', 'admin')->get();
-
-            foreach ($admins as $admin) {
+            $firstAdmin = User::where('role', 'admin')->first();
+            if ($firstAdmin) {
                 Notification::create([
-                    'user_id' => $admin->id,
+                    'user_id'   => $firstAdmin->id,
                     'sender_id' => $user->id,
-                    'type' => 'new_user',
-                    'title' => 'User Baru Mendaftar',
-                    'message' => $user->name . ' mendaftar dan menunggu verifikasi',
+                    'type'      => 'new_user',
+                    'title'     => 'User Baru Mendaftar',
+                    'message'   => $user->name . ' mendaftar dan menunggu verifikasi',
                     'related_type' => 'App\Models\User',
-                    'related_id' => $user->id,
+                    'related_id'   => $user->id,
                 ]);
             }
 
@@ -338,11 +337,10 @@ class AuthController extends Controller
             ]);
 
             // ── Notifikasi in-app untuk semua ADMIN ───────────────────────────
-            $admins = User::where('role', 'admin')->get();
-
-            foreach ($admins as $admin) {
+            $firstAdmin = User::where('role', 'admin')->first();
+            if ($firstAdmin) {
                 Notification::create([
-                    'user_id'      => $admin->id,
+                    'user_id'      => $firstAdmin->id,
                     'sender_id'    => $user->id,
                     'type'         => 'password_changed',
                     'title'        => 'Password Pengguna Diubah',

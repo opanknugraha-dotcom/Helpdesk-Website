@@ -18,14 +18,40 @@
         .badge i { margin-right: 5px; }
         .greeting { font-size: 15px; color: #1f2937; font-weight: 600; margin-bottom: 10px; }
         .text { font-size: 14px; color: #6b7280; line-height: 1.75; margin-bottom: 20px; }
-        .message-box { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #3b82f6; border-radius: 8px; padding: 16px 20px; margin: 20px 0; }
+
+        /* PERBAIKAN MESSAGE BOX DENGAN SCROLL SAMPING */
+        .message-box { 
+            background: #f8fafc; 
+            border: 1px solid #e2e8f0; 
+            border-left: 4px solid #3b82f6; 
+            border-radius: 8px; 
+            margin: 20px 0;
+            overflow-x: auto; /* Aktifkan scroll horizontal */
+            -webkit-overflow-scrolling: touch; 
+        }
+        
+        /* Kontainer dalam untuk menjaga teks agar tidak patah baris jika diinginkan */
+        .message-content {
+            padding: 16px 20px;
+            min-width: 450px; /* Lebar minimum untuk memicu scroll di HP */
+        }
+
         .message-box p { font-size: 14px; color: #374151; line-height: 1.7; }
+        
         .btn-wrapper { text-align: center; margin: 28px 0; }
-        .btn { display: inline-block; padding: 13px 32px; background: #213b6d; color: #ffffff !important; text-decoration: none; border-radius: 10px; font-size: 14px; font-weight: 700; }
+        .btn { display: inline-block; padding: 13px 32px; background: #213b6d !important; color: #ffffff !important; text-decoration: none; border-radius: 10px; font-size: 14px; font-weight: 700; }
         .btn i { margin-right: 8px; }
         .footer { background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 20px 40px; text-align: center; }
         .footer p { font-size: 12px; color: #94a3b8; line-height: 1.6; }
         .footer strong { color: #64748b; }
+
+        /* Optimasi layar kecil */
+        @media only screen and (max-width: 480px) {
+            body { padding: 20px 10px; }
+            .body { padding: 25px 20px; }
+            .header { padding: 30px 20px 20px; }
+            .header h1 { font-size: 18px; }
+        }
     </style>
 </head>
 <body>
@@ -45,7 +71,9 @@
             <p class="text">Anda menerima notifikasi baru dari sistem Svara Helpdesk:</p>
 
             <div class="message-box">
-                <p>{{ $notificationMessage }}</p>
+                <div class="message-content">
+                    <p>{{ $notificationMessage }}</p>
+                </div>
             </div>
 
             <p class="text">Silakan login ke dashboard admin untuk melihat detail lebih lanjut.</p>
