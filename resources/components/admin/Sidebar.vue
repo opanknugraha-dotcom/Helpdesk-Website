@@ -2,7 +2,8 @@
     import logo from "@/images/svaraiconsatu.png";
     import { ref, onMounted } from "vue";
     import { useAuthStore } from "@/stores/auth";
-    import { useNotificationStore } from "@/stores/notification"; // sesuaikan path store notifikasi kamu
+    import { useNotificationStore } from "@/stores/notification";
+    import { useVerificationStore } from "@/stores/verification"; // ← tambahan
     import { storeToRefs } from "pinia";
     import feather from "feather-icons";
 
@@ -12,6 +13,9 @@
     const notificationStore = useNotificationStore();
     const { unreadCount } = storeToRefs(notificationStore);
 
+    const verificationStore = useVerificationStore(); // ← tambahan
+    const { pendingCount } = storeToRefs(verificationStore); // ← tambahan
+
     const handleLogout = async () => {
         await logout();
     };
@@ -20,7 +24,8 @@
 
     onMounted(() => {
         feather.replace();
-        notificationStore.fetchUnreadCount(); // panggil fetch unread count dari store
+        notificationStore.fetchUnreadCount();
+        verificationStore.fetchPendingCount(); // ← tambahan
     });
 </script>
 
@@ -80,9 +85,14 @@
                     :to="{ name: 'admin.verification' }"
                     class="sidebar-link"
                     :class="{ 'sidebar-link--active': $route.name === 'admin.verification' }"
+                    @click="verificationStore.fetchPendingCount()"
                 >
                     <i data-feather="check-circle" class="w-5 h-5 mr-3"></i>
                     Verifikasi
+                    <!-- ← Badge pending count, sama persis seperti notifikasi -->
+                    <span v-if="pendingCount > 0" class="notif-badge">
+                        {{ pendingCount > 99 ? '99+' : pendingCount }}
+                    </span>
                 </RouterLink>
 
                 <!-- Notifications -->
@@ -222,7 +232,7 @@
     color: white;
 }
 
-/* ===== Notification Badge ===== */
+/* ===== Notification & Verification Badge (sama persis) ===== */
 .notif-badge {
     margin-left: auto;
     background: rgba(96, 165, 250, 0.35);
