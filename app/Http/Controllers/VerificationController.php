@@ -37,14 +37,14 @@ class VerificationController extends Controller
             $user = User::findOrFail($id);
 
             if ($request->status === 'rejected') {
-                // 1. Kirim Email pemberitahuan penolakan sebelum data dihapus
+                // Kirim Email pemberitahuan penolakan sebelum data dihapus
                 try {
                     Mail::to($user->email)->send(new UserVerificationStatus($user, 'rejected'));
                 } catch (\Exception $mailError) {
                     Log::error("Gagal kirim email penolakan: " . $mailError->getMessage());
                 }
 
-                // 2. Hapus data user dari database
+                // Hapus data user dari database
                 $user->delete();
 
                 return response()->json([
@@ -53,7 +53,7 @@ class VerificationController extends Controller
                 ], 200);
             }
 
-            // --- Logika untuk APPROVED (tetap seperti semula) ---
+            // Logika untuk APPROVED 
             $user->status = 'approved';
             $user->save();
 

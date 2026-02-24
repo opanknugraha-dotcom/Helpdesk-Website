@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail; // Tambahkan ini
-use Illuminate\Support\Facades\DB;   // Tambahkan ini untuk transaksi
-use App\Mail\UserRegisteredMail;      // Tambahkan ini
+use Illuminate\Support\Facades\Mail; 
+use Illuminate\Support\Facades\DB;   
+use App\Mail\UserRegisteredMail;      
 use Exception;
 
 class StaffController extends Controller

@@ -213,11 +213,6 @@ class AuthController extends Controller
     // ─────────────────────────────────────────────────────────────────────────
     // FORGOT PASSWORD
     // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Step 1: User submits email → generate token → send reset link via email
-     * Always returns 200 (generic message) to prevent email enumeration.
-     */
     public function forgotPassword(Request $request)
     {
         $request->validate([
@@ -267,14 +262,6 @@ class AuthController extends Controller
     // ─────────────────────────────────────────────────────────────────────────
     // RESET PASSWORD
     // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Step 2: User submits new password with token
-     * - Validates token & expiry
-     * - Updates password (hash) and password_asli (plain)
-     * - Sends notification to user (in-app + email)
-     * - Sends notification to admins (in-app + email)
-     */
     public function resetPassword(Request $request)
     {
         $request->validate([

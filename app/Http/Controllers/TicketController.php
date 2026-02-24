@@ -327,7 +327,6 @@ class TicketController extends Controller
 
             // Jika user yang reply
             if ($user->role === 'user') {
-                // Notifikasi ke Admin (Website + Email)
                 $this->notifyAdminsTicketReply($ticket, $reply, $user, $attachments);
             }
 

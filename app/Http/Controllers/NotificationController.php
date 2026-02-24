@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Notification;
-use App\Models\NotificationRead; // tabel pivot read_at per admin (lihat catatan di bawah)
+use App\Models\NotificationRead; 
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -11,10 +11,6 @@ use Illuminate\Support\Facades\Auth;
 
 class NotificationController extends Controller
 {
-    /**
-     * Ambil semua user_id admin untuk query notifikasi bersama.
-     * Semua notifikasi yang user_id-nya adalah admin, tampil ke semua admin.
-     */
     private function adminUserIds(): array
     {
         return User::where('role', 'admin')->pluck('id')->toArray();

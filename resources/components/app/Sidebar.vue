@@ -92,18 +92,46 @@ const showLogoutModal = ref(false);
             <div
                 v-if="showLogoutModal"
                 class="fixed inset-0 z-50 flex items-center justify-center"
-                style="background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px);"
+                style="
+                    background: rgba(15, 23, 42, 0.55);
+                    backdrop-filter: blur(3px);
+                "
                 @click.self="showLogoutModal = false"
             >
                 <div class="logout-modal-box">
                     <!-- Icon animasi lingkaran + icon log-out -->
                     <div class="logout-icon-wrap">
-                        <svg class="logout-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <circle cx="50" cy="50" r="46" stroke="#ef4444" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                        <svg
+                            class="logout-icon-circle"
+                            viewBox="0 0 100 100"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                        >
+                            <circle
+                                cx="50"
+                                cy="50"
+                                r="46"
+                                stroke="#ef4444"
+                                stroke-width="4"
+                                stroke-dasharray="289"
+                                stroke-dashoffset="289"
+                                class="circle-draw"
+                            />
                         </svg>
                         <div class="logout-icon-inner">
-                            <svg class="logout-icon-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <svg
+                                class="logout-icon-svg"
+                                xmlns="http://www.w3.org/2000/svg"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="#ef4444"
+                                stroke-width="2.5"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            >
+                                <path
+                                    d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"
+                                ></path>
                                 <polyline points="16 17 21 12 16 7"></polyline>
                                 <line x1="21" y1="12" x2="9" y2="12"></line>
                             </svg>
@@ -146,8 +174,14 @@ const showLogoutModal = ref(false);
 }
 
 @keyframes modalIn {
-    from { opacity: 0; transform: translateY(-12px) scale(0.97); }
-    to   { opacity: 1; transform: translateY(0) scale(1); }
+    from {
+        opacity: 0;
+        transform: translateY(-12px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
 }
 
 .logout-icon-wrap {
@@ -159,8 +193,10 @@ const showLogoutModal = ref(false);
 
 .logout-icon-circle {
     position: absolute;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
 }
 
 .circle-draw {
@@ -168,7 +204,9 @@ const showLogoutModal = ref(false);
 }
 
 @keyframes drawCircle {
-    to { stroke-dashoffset: 0; }
+    to {
+        stroke-dashoffset: 0;
+    }
 }
 
 .logout-icon-inner {
@@ -188,7 +226,10 @@ const showLogoutModal = ref(false);
 }
 
 @keyframes popIn {
-    to { opacity: 1; transform: scale(1); }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
 }
 
 .logout-title {
@@ -211,7 +252,10 @@ const showLogoutModal = ref(false);
 }
 
 @keyframes fadeUp {
-    to { opacity: 1; transform: translateY(0); }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .logout-actions {
@@ -235,7 +279,9 @@ const showLogoutModal = ref(false);
     cursor: pointer;
     transition: background 0.2s;
 }
-.btn-logout-cancel:hover { background: #475569; }
+.btn-logout-cancel:hover {
+    background: #475569;
+}
 
 .btn-logout-confirm {
     flex: 1;
@@ -249,9 +295,18 @@ const showLogoutModal = ref(false);
     cursor: pointer;
     transition: background 0.2s;
 }
-.btn-logout-confirm:hover { background: #dc2626; }
+.btn-logout-confirm:hover {
+    background: #dc2626;
+}
 
-.logout-fade-enter-active { transition: opacity 0.2s ease; }
-.logout-fade-leave-active { transition: opacity 0.15s ease; }
-.logout-fade-enter-from, .logout-fade-leave-to { opacity: 0; }
+.logout-fade-enter-active {
+    transition: opacity 0.2s ease;
+}
+.logout-fade-leave-active {
+    transition: opacity 0.15s ease;
+}
+.logout-fade-enter-from,
+.logout-fade-leave-to {
+    opacity: 0;
+}
 </style>

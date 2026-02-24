@@ -107,7 +107,6 @@ class ProfileController extends Controller
         }
     }
 
-    // ... (Fungsi updateAvatar dan deleteAvatar tetap sama seperti sebelumnya)
     public function updateAvatar(Request $request)
     {
         $validator = Validator::make($request->all(), [

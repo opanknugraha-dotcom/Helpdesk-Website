@@ -12,7 +12,7 @@ class PasswordChangedNotification extends Mailable
     use Queueable, SerializesModels;
 
     public User $user;
-    public string $recipient; // 'user' or 'admin'
+    public string $recipient; 
 
     public function __construct(User $user, string $recipient = 'user')
     {

@@ -139,7 +139,6 @@ const getNotificationColor = (type) => {
 
 onMounted(() => {
     fetchUnreadCount();
-    // Poll every 30 seconds
     setInterval(fetchUnreadCount, 30000);
     feather.replace();
 });
