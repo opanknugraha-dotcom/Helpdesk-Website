@@ -19,7 +19,7 @@ Route::post('/reset-password',  [AuthController::class, 'resetPassword']);
 
 Route::get('/staff', [StaffController::class, 'index']);
 Route::post('/staff', [StaffController::class, 'store']);
-Route::post('/staff/{id}', [StaffController::class, 'update']); 
+Route::post('/staff/{id}', [StaffController::class, 'update']);
 Route::delete('/staff/{id}', [StaffController::class, 'destroy']);
 
 Route::get('/playlists', [PlaylistController::class, 'index']);
@@ -84,11 +84,11 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::get('/notifications', [NotificationController::class, 'index']);
-    Route::get('/notifications/stats', [NotificationController::class, 'stats']);             
-    Route::get('/notifications/grouped', [NotificationController::class, 'grouped']);     
+    Route::get('/notifications/stats', [NotificationController::class, 'stats']);
+    Route::get('/notifications/grouped', [NotificationController::class, 'grouped']);
     Route::get('/notifications/group-details', [NotificationController::class, 'groupDetails']);
-    Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']); 
-    Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllAsRead']); 
+    Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+    Route::post('/notifications/mark-all-read', [NotificationController::class, 'markAllAsRead']);
     Route::get('/notifications/{id}', [NotificationController::class, 'show']);
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
     Route::delete('/notifications/{id}', [NotificationController::class, 'destroy']);

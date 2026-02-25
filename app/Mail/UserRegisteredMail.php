@@ -15,7 +15,6 @@ class UserRegisteredMail extends Mailable implements ShouldQueue
 
     public function __construct($user, $password)
     {
-        // Kita kirim data user dan password plain ke constructor
         $this->user = $user;
         $this->password = $password;
     }
@@ -23,6 +22,6 @@ class UserRegisteredMail extends Mailable implements ShouldQueue
     public function build()
     {
         return $this->subject('Akun Anda Telah Dibuat')
-                    ->view('emails.user_registered'); // Menunjuk ke file blade
+                    ->view('emails.user_registered'); 
     }
 }

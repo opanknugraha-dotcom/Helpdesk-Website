@@ -33,7 +33,7 @@ class AuthController extends Controller
 
             if (!Auth::guard('web')->attempt($request->only('email', 'password'))) {
                 return response()->json([
-                    'message' => 'Email atau password salah',
+                    'message' => 'Email atau kata sandi salah',
                     'data' => null
                 ], 401);
             }
@@ -46,7 +46,7 @@ class AuthController extends Controller
             if ($loginType === 'user' && $user->role === 'admin') {
                 Auth::logout();
                 return response()->json([
-                    'message' => 'Akun Anda adalah admin, silahkan login di form login sebagai admin',
+                    'message' => 'Akun Anda adalah admin, silahkan masuk di halaman masuk sebagai admin',
                     'data' => null
                 ], 403);
             }
@@ -54,7 +54,7 @@ class AuthController extends Controller
             if ($loginType === 'admin' && $user->role === 'user') {
                 Auth::logout();
                 return response()->json([
-                    'message' => 'Anda adalah user, silahkan login di form login sebagai user',
+                    'message' => 'Anda adalah pengguna, silahkan masuk di halaman masuk sebagai pengguna',
                     'data' => null
                 ], 403);
             }
@@ -80,7 +80,7 @@ class AuthController extends Controller
             $token = $user->createToken('auth_token')->plainTextToken;
 
             return response()->json([
-                'message' => 'Login Berhasil',
+                'message' => 'Masuk Berhasil',
                 'data' => [
                     'token' => $token,
                     'user' => new UserResource($user),
@@ -103,7 +103,7 @@ class AuthController extends Controller
             $user = Auth::user();
 
             return response()->json([
-                'message' => 'Profile User Berhasil Diambil',
+                'message' => 'Profile Pengguna Berhasil Diambil',
                 'data' => new UserResource($user)
             ], 200);
         } catch (Exception $e) {
@@ -128,7 +128,7 @@ class AuthController extends Controller
             }
 
             return response()->json([
-                'message' => 'Logout berhasil',
+                'message' => 'Keluar berhasil',
                 'data' => null
             ], 200);
         } catch (Exception $e) {
@@ -164,7 +164,7 @@ class AuthController extends Controller
                     'user_id'   => $firstAdmin->id,
                     'sender_id' => $user->id,
                     'type'      => 'new_user',
-                    'title'     => 'User Baru Mendaftar',
+                    'title'     => 'Pengguna Baru Mendaftar',
                     'message'   => $user->name . ' mendaftar dan menunggu verifikasi',
                     'related_type' => 'App\Models\User',
                     'related_id'   => $user->id,
@@ -213,11 +213,6 @@ class AuthController extends Controller
     // ─────────────────────────────────────────────────────────────────────────
     // FORGOT PASSWORD
     // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Step 1: User submits email → generate token → send reset link via email
-     * Always returns 200 (generic message) to prevent email enumeration.
-     */
     public function forgotPassword(Request $request)
     {
         $request->validate([
@@ -229,7 +224,7 @@ class AuthController extends Controller
         // Selalu kembalikan pesan generik untuk keamanan (mencegah email enumeration)
         if (!$user) {
             return response()->json([
-                'message' => 'Jika email terdaftar, kami telah mengirimkan link reset password.'
+                'message' => 'Jika email terdaftar, kami telah mengirimkan link atur ulang kata sandi.'
             ], 200);
         }
 
@@ -254,27 +249,19 @@ class AuthController extends Controller
         // Kirim email ke user
         try {
             Mail::to($user->email)->send(new PasswordResetLink($user, $resetUrl));
-            Log::info("Email reset password dikirim ke: {$user->email}");
+            Log::info("Email atur ulang kata sandi dikirim ke: {$user->email}");
         } catch (\Exception $mailError) {
-            Log::error('Gagal mengirim email reset password: ' . $mailError->getMessage());
+            Log::error('Gagal mengirim email atur ulang kata sandi: ' . $mailError->getMessage());
         }
 
         return response()->json([
-            'message' => 'Jika email terdaftar, kami telah mengirimkan link reset password.'
+            'message' => 'Jika email terdaftar, kami telah mengirimkan link atur ulang kata sandi.'
         ], 200);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     // RESET PASSWORD
     // ─────────────────────────────────────────────────────────────────────────
-
-    /**
-     * Step 2: User submits new password with token
-     * - Validates token & expiry
-     * - Updates password (hash) and password_asli (plain)
-     * - Sends notification to user (in-app + email)
-     * - Sends notification to admins (in-app + email)
-     */
     public function resetPassword(Request $request)
     {
         $request->validate([
@@ -299,7 +286,7 @@ class AuthController extends Controller
         if (Carbon::parse($reset->created_at)->addMinutes(60)->isPast()) {
             DB::table('password_reset_tokens')->where('email', $request->email)->delete();
             return response()->json([
-                'message' => 'Link reset password sudah kedaluwarsa. Silakan minta link baru.'
+                'message' => 'Link atur ulang kata sandi sudah kedaluwarsa. Silakan minta link baru.'
             ], 400);
         }
 
@@ -330,7 +317,7 @@ class AuthController extends Controller
                 'user_id'      => $user->id,
                 'sender_id'    => null,
                 'type'         => 'password_changed',
-                'title'        => 'Password Berhasil Diubah',
+                'title'        => 'Kata Sandi Berhasil Diubah',
                 'message'      => 'Kata sandi akun Anda berhasil diperbarui pada ' . Carbon::now()->format('d M Y, H:i') . '. Jika bukan Anda yang melakukan ini, segera hubungi admin.',
                 'related_type' => 'App\Models\User',
                 'related_id'   => $user->id,
@@ -343,7 +330,7 @@ class AuthController extends Controller
                     'user_id'      => $firstAdmin->id,
                     'sender_id'    => $user->id,
                     'type'         => 'password_changed',
-                    'title'        => 'Password Pengguna Diubah',
+                    'title'        => 'Kata Sandi Pengguna Diubah',
                     'message'      => $user->name . ' (' . $user->email . ') berhasil mengubah kata sandinya pada ' . Carbon::now()->format('d M Y, H:i') . '.',
                     'related_type' => 'App\Models\User',
                     'related_id'   => $user->id,
@@ -355,9 +342,9 @@ class AuthController extends Controller
             // ── Email ke USER ──────────────────────────────────────────────────
             try {
                 Mail::to($user->email)->send(new PasswordChangedNotification($user, 'user'));
-                Log::info("Email konfirmasi perubahan password dikirim ke user: {$user->email}");
+                Log::info("Email konfirmasi perubahan kata sandi dikirim ke pengguna: {$user->email}");
             } catch (\Exception $mailError) {
-                Log::error('Gagal mengirim email ke user: ' . $mailError->getMessage());
+                Log::error('Gagal mengirim email ke pengguna: ' . $mailError->getMessage());
             }
 
             // ── Email ke ADMIN ─────────────────────────────────────────────────
@@ -365,14 +352,14 @@ class AuthController extends Controller
                 if (config('mail.admin_notification_email')) {
                     $adminEmail = config('mail.admin_notification_email');
                     Mail::to($adminEmail)->send(new PasswordChangedNotification($user, 'admin'));
-                    Log::info("Email notifikasi perubahan password dikirim ke admin: {$adminEmail}");
+                    Log::info("Email notifikasi perubahan kata sandi dikirim ke admin: {$adminEmail}");
                 }
             } catch (\Exception $mailError) {
                 Log::error('Gagal mengirim email ke admin: ' . $mailError->getMessage());
             }
 
             return response()->json([
-                'message' => 'Password berhasil diubah. Silakan login dengan password baru Anda.'
+                'message' => 'Kata sandi berhasil diubah. Silakan masuk dengan kata sandi baru Anda.'
             ], 200);
 
         } catch (Exception $e) {
@@ -380,7 +367,7 @@ class AuthController extends Controller
             Log::error('Reset Password Error: ' . $e->getMessage());
 
             return response()->json([
-                'message' => 'Terjadi kesalahan saat mereset password.',
+                'message' => 'Terjadi kesalahan saat mengatur ulang kata sandi.',
                 'error'   => $e->getMessage()
             ], 500);
         }
@@ -391,7 +378,7 @@ class AuthController extends Controller
         $user = Auth::user();
 
         return response()->json([
-            'message' => 'Success',
+            'message' => 'Berhasil',
             'data' => [
                 'status' => $user->status,
                 'role'   => $user->role

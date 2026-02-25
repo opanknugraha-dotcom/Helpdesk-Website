@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Mail; // Tambahkan ini
-use Illuminate\Support\Facades\DB;   // Tambahkan ini untuk transaksi
-use App\Mail\UserRegisteredMail;      // Tambahkan ini
+use Illuminate\Support\Facades\Mail; 
+use Illuminate\Support\Facades\DB;   
+use App\Mail\UserRegisteredMail;      
 use Exception;
 
 class StaffController extends Controller
@@ -41,7 +41,6 @@ class StaffController extends Controller
                 'avatar' => 'nullable|image|mimes:jpg,jpeg,png|max:10240'
             ]);
 
-            // Mulai Transaksi agar jika email gagal, data user dibatalkan (opsional, tapi disarankan)
             DB::beginTransaction();
 
             $path = $request->hasFile('avatar')
@@ -113,7 +112,6 @@ class StaffController extends Controller
                 $staff->password = Hash::make($request->password);
                 $staff->password_asli = $request->password;
                 
-                // Opsional: Kirim email lagi jika password diubah
                 Mail::to($staff->email)->send(new UserRegisteredMail($staff, $request->password));
             }
 

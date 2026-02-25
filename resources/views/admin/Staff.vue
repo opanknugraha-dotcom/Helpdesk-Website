@@ -1,6 +1,5 @@
 <script>
 import axios from "@/plugins/axios";
-import Swal from "sweetalert2";
 
 export default {
     data() {
@@ -30,6 +29,9 @@ export default {
             // Modal sukses custom
             showSuccessModal: false,
             successMessage: "",
+            // Modal gagal custom
+            showErrorModal: false,
+            errorMessage: "",
         };
     },
 
@@ -174,7 +176,6 @@ export default {
                     await axios.post("/staff", data, config);
                 }
 
-                // Modal sukses custom (menggantikan Swal)
                 this.successMessage = "Data karyawan telah disimpan.";
                 this.showSuccessModal = true;
 
@@ -183,7 +184,8 @@ export default {
             } catch (error) {
                 const errorMsg =
                     error.response?.data?.message || "Terjadi kesalahan sistem.";
-                Swal.fire({ icon: "error", title: "Gagal Menyimpan", text: errorMsg });
+                this.errorMessage = errorMsg;
+                this.showErrorModal = true;
             } finally {
                 this.loading = false;
             }
@@ -207,17 +209,12 @@ export default {
                 this.deleteTargetId = null;
                 this.getKaryawanData();
 
-                // Modal sukses custom (menggantikan Swal)
                 this.successMessage = "Karyawan berhasil dihapus.";
                 this.showSuccessModal = true;
             } catch (error) {
-                Swal.fire({
-                    icon: "error",
-                    title: "Gagal!",
-                    text: "Gagal menghapus data.",
-                    timer: 1500,
-                    showConfirmButton: false,
-                });
+                this.showDeleteModal = false;
+                this.errorMessage = "Gagal menghapus data karyawan.";
+                this.showErrorModal = true;
             } finally {
                 this.deleteLoading = false;
             }
@@ -226,6 +223,11 @@ export default {
         closeSuccessModal() {
             this.showSuccessModal = false;
             this.successMessage = "";
+        },
+
+        closeErrorModal() {
+            this.showErrorModal = false;
+            this.errorMessage = "";
         },
 
         formatDateTime(dateString) {
@@ -281,7 +283,7 @@ export default {
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
                     <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
                 </svg>
-                Tambah Karyawan
+                <span class="btn-add-text">Tambah Karyawan</span>
             </button>
         </div>
 
@@ -547,6 +549,36 @@ export default {
             </transition>
         </teleport>
 
+        <!-- ───── Modal Gagal Custom ───── -->
+        <teleport to="body">
+            <transition name="confirm-fade">
+                <div v-if="showErrorModal" class="modal-overlay">
+                    <div class="confirm-modal-box">
+                        <div class="confirm-icon-wrap">
+                            <!-- Lingkaran animasi merah -->
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
+                                <circle cx="50" cy="50" r="46" stroke="#ef4444" stroke-width="4"
+                                    stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            </svg>
+                            <!-- Icon X dengan animasi pop — identik dengan sukses -->
+                            <div class="confirm-icon-inner">
+                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none"
+                                    stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="18" y1="6" x2="6" y2="18"/>
+                                    <line x1="6" y1="6" x2="18" y2="18"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h2 class="confirm-title">Gagal!</h2>
+                        <p class="confirm-text">{{ errorMessage }}</p>
+                        <div class="confirm-actions confirm-actions--center">
+                            <button @click="closeErrorModal" class="btn-confirm-yes btn-confirm-yes--errored">OK</button>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+        </teleport>
+
         <!-- ───── Tabel Data ───── -->
         <div class="table-card">
             <div class="table-wrap">
@@ -600,6 +632,52 @@ export default {
                 </table>
             </div>
 
+            <!-- ───── Mobile Card List ───── -->
+            <div class="mobile-list">
+                <div v-if="karyawanList.length === 0" class="empty-state">
+                    <p>Data karyawan tidak ditemukan</p>
+                </div>
+                <div
+                    v-for="(karyawan, index) in paginatedData"
+                    :key="'mobile-' + (karyawan.id || index)"
+                    class="mobile-card"
+                >
+                    <div class="mobile-card-header">
+                        <div class="mobile-card-left">
+                            <div class="staff-avatar-initial">
+                                {{ karyawan.name?.charAt(0).toUpperCase() }}
+                            </div>
+                            <div class="mobile-card-info">
+                                <span class="staff-name">{{ karyawan.name }}</span>
+                                <span class="mobile-card-email">{{ karyawan.email }}</span>
+                            </div>
+                        </div>
+                        <span class="mobile-card-no">#{{ (currentPage - 1) * perPage + index + 1 }}</span>
+                    </div>
+                    <div class="mobile-card-body">
+                        <div class="mobile-card-row">
+                            <span class="mobile-card-label">No. Telepon</span>
+                            <span class="mobile-card-value">{{ karyawan.phone_number || "-" }}</span>
+                        </div>
+                        <div class="mobile-card-row">
+                            <span class="mobile-card-label">Kata Sandi</span>
+                            <span class="password-dots">••••••••</span>
+                        </div>
+                        <div class="mobile-card-row">
+                            <span class="mobile-card-label">Dibuat oleh</span>
+                            <span class="mobile-card-value">
+                                {{ karyawan.creator ? karyawan.creator.name : "Admin Utama" }}
+                                · {{ formatDateTime(karyawan.created_at) }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="mobile-card-footer">
+                        <button @click="openModal(karyawan)" class="btn-edit">Ubah</button>
+                        <button @click="confirmDelete(karyawan.id)" class="btn-delete">Hapus</button>
+                    </div>
+                </div>
+            </div>
+
             <!-- Pagination -->
             <div v-if="karyawanList.length > 0" class="pagination-bar">
                 <div class="per-page-wrap">
@@ -609,14 +687,24 @@ export default {
                         <option value="20">20</option>
                         <option value="50">50</option>
                     </select>
-                    <span>data per halaman</span>
+                    <span>data</span>
                 </div>
                 <div class="page-nav">
-                    <button @click="currentPage--" :disabled="currentPage === 1" class="page-btn">Sebelumnya</button>
+                    <button @click="currentPage--" :disabled="currentPage === 1" class="page-btn">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                            <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span class="page-btn-text">Sebelumnya</span>
+                    </button>
                     <span class="page-info">
-                        Halaman <strong>{{ currentPage }}</strong> dari <strong>{{ totalPages || 1 }}</strong>
+                        <strong>{{ currentPage }}</strong> / <strong>{{ totalPages || 1 }}</strong>
                     </span>
-                    <button @click="currentPage++" :disabled="currentPage === totalPages || totalPages === 0" class="page-btn">Berikutnya</button>
+                    <button @click="currentPage++" :disabled="currentPage === totalPages || totalPages === 0" class="page-btn">
+                        <span class="page-btn-text">Berikutnya</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                            <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
                 </div>
             </div>
         </div>
@@ -637,11 +725,11 @@ export default {
 
 /* ===== Toolbar ===== */
 .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
-.search-wrap { position: relative; flex: 1; max-width: 380px; }
+.search-wrap { position: relative; flex: 1; min-width: 0; max-width: 380px; }
 .search-icon-svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; pointer-events: none; }
 .search-input { width: 100%; padding: 10px 14px 10px 36px; border: 1px solid #e2e8f0; border-radius: 9px; font-size: 13.5px; color: #1e293b; background: white; outline: none; transition: border-color 0.2s, box-shadow 0.2s; box-sizing: border-box; }
 .search-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
-.btn-add { display: flex; align-items: center; gap: 7px; padding: 10px 18px; background: #1d4ed8; color: white; border: none; border-radius: 9px; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background 0.2s, box-shadow 0.2s; white-space: nowrap; box-shadow: 0 2px 8px rgba(29, 78, 216, 0.2); }
+.btn-add { display: flex; align-items: center; gap: 7px; padding: 10px 18px; background: #1d4ed8; color: white; border: none; border-radius: 9px; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background 0.2s, box-shadow 0.2s; white-space: nowrap; flex-shrink: 0; box-shadow: 0 2px 8px rgba(29, 78, 216, 0.2); }
 .btn-add:hover { background: #1e40af; box-shadow: 0 4px 14px rgba(29, 78, 216, 0.3); }
 
 /* ===== Count Badge ===== */
@@ -649,6 +737,8 @@ export default {
 
 /* ===== Table Card ===== */
 .table-card { background: white; border-radius: 14px; border: 1px solid #e8edf3; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05); overflow: hidden; }
+
+/* Desktop Table */
 .table-wrap { overflow-x: auto; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .data-table thead tr { background: #f8fafc; border-bottom: 1px solid #e8edf3; }
@@ -659,33 +749,38 @@ export default {
 .data-table td { padding: 14px 18px; vertical-align: middle; }
 .cell-no { color: #94a3b8; font-weight: 600; font-size: 13px; }
 .cell-text { color: #475569; }
+
+/* Staff cell */
 .staff-cell { display: flex; align-items: center; gap: 11px; }
 .staff-avatar-initial { width: 36px; height: 36px; background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; font-weight: 700; font-size: 14px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .staff-name { font-weight: 600; color: #0f172a; font-size: 13.5px; }
 .password-dots { font-family: monospace; font-size: 15px; color: #94a3b8; letter-spacing: 2px; }
 .action-cell { display: flex; flex-direction: column; gap: 8px; }
 .action-buttons { display: flex; gap: 6px; }
-.btn-edit { display: flex; align-items: center; gap: 5px; padding: 5px 10px; background: #fef9c3; color: #854d0e; border: 1px solid #fde68a; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+.btn-edit { display: flex; align-items: center; gap: 5px; padding: 5px 10px; background: #fef9c3; color: #854d0e; border: 1px solid #fde68a; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
 .btn-edit:hover { background: #fde047; border-color: #facc15; }
-.btn-delete { display: flex; align-items: center; gap: 5px; padding: 5px 10px; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+.btn-delete { display: flex; align-items: center; gap: 5px; padding: 5px 10px; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; white-space: nowrap; }
 .btn-delete:hover { background: #fee2e2; border-color: #fca5a5; }
 .meta-text { font-size: 11px; color: #94a3b8; line-height: 1.5; }
 .meta-text strong { color: #64748b; }
 .empty-state { padding: 60px 20px; text-align: center; color: #94a3b8; font-size: 14px; }
 
+/* Mobile Card List — hidden on desktop */
+.mobile-list { display: none; }
+
 /* ===== Pagination ===== */
-.pagination-bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: 1px solid #f1f5f9; flex-wrap: wrap; gap: 12px; }
+.pagination-bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: 1px solid #f1f5f9; flex-wrap: wrap; gap: 10px; }
 .per-page-wrap { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
 .per-page-select { padding: 5px 8px; border: 1px solid #e2e8f0; border-radius: 7px; font-size: 13px; outline: none; color: #1e293b; background: white; }
 .page-nav { display: flex; align-items: center; gap: 10px; }
 .page-info { font-size: 13px; color: #64748b; }
 .page-info strong { color: #1e293b; }
-.page-btn { height: 32px; padding: 0 12px; display: flex; align-items: center; justify-content: center; border: 1px solid #e2e8f0; border-radius: 7px; background: white; cursor: pointer; color: #475569; font-size: 13px; white-space: nowrap; transition: all 0.15s; }
+.page-btn { height: 34px; padding: 0 12px; display: flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid #e2e8f0; border-radius: 7px; background: white; cursor: pointer; color: #475569; font-size: 13px; white-space: nowrap; transition: all 0.15s; }
 .page-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; }
 .page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* ===== Modal Tambah/Edit ===== */
-.modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px; }
 .modal-box { background: white; border-radius: 16px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18); animation: modalIn 0.2s ease; }
 @keyframes modalIn { from { opacity: 0; transform: translateY(-10px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .modal-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 22px 22px 0; gap: 12px; }
@@ -698,9 +793,10 @@ export default {
 .modal-divider { height: 1px; background: #f1f5f9; margin: 18px 0 0; }
 .modal-body { padding: 18px 22px 0; display: flex; flex-direction: column; gap: 14px; }
 .field-group { display: flex; flex-direction: column; gap: 5px; }
-.field-label-row { display: flex; align-items: center; justify-content: space-between; }
+.field-label-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
 .field-label-left { display: inline-flex; align-items: center; gap: 3px; }
 .field-label-text { font-size: 13px; font-weight: 600; color: #374151; }
+.field-label { font-size: 13px; font-weight: 600; color: #374151; }
 .field-hint { font-size: 11px; font-weight: 500; color: #94a3b8; background: #f1f5f9; padding: 2px 8px; border-radius: 20px; }
 .password-field-wrap { position: relative; }
 .password-field-input { padding-right: 42px !important; }
@@ -709,6 +805,7 @@ export default {
 .required { color: #ef4444; }
 .field-input { width: 100%; padding: 10px 13px; border: 1px solid #e2e8f0; border-radius: 9px; font-size: 13.5px; color: #1e293b; outline: none; background: white; transition: border-color 0.2s, box-shadow 0.2s; box-sizing: border-box; }
 .field-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+.field-label { font-size: 13px; font-weight: 600; color: #374151; }
 .modal-footer { display: flex; gap: 10px; padding: 18px 22px 22px; justify-content: flex-end; }
 .btn-cancel { padding: 10px 18px; border: 1px solid #e2e8f0; border-radius: 9px; background: white; color: #475569; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
 .btn-cancel:hover { background: #f8fafc; border-color: #cbd5e1; }
@@ -737,18 +834,174 @@ export default {
 .btn-confirm-cancel { flex: 1; padding: 11px 0; background: #64748b; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
 .btn-confirm-cancel:hover { background: #475569; }
 .btn-confirm-yes { flex: 1; padding: 11px 0; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
-.btn-confirm-yes--blue { background: #1d4ed8; }
-.btn-confirm-yes--blue:hover:not(:disabled) { background: #1e40af; }
-.btn-confirm-yes--yellow { background: #d97706; }
-.btn-confirm-yes--yellow:hover { background: #b45309; }
-.btn-confirm-yes--red { background: #ef4444; }
-.btn-confirm-yes--red:hover:not(:disabled) { background: #dc2626; }
-.btn-confirm-yes--green { background: #16a34a; min-width: 100px; max-width: 140px; flex: none; padding: 11px 32px; }
+.btn-confirm-yes--blue   { background: #1d4ed8; } .btn-confirm-yes--blue:hover:not(:disabled)   { background: #1e40af; }
+.btn-confirm-yes--yellow { background: #d97706; } .btn-confirm-yes--yellow:hover                { background: #b45309; }
+.btn-confirm-yes--red    { background: #ef4444; } .btn-confirm-yes--red:hover:not(:disabled)    { background: #dc2626; }
+.btn-confirm-yes--green  { background: #16a34a; min-width: 100px; max-width: 140px; flex: none; padding: 11px 32px; }
 .btn-confirm-yes--green:hover { background: #15803d; }
+.btn-confirm-yes--errored { background: #ef4444; min-width: 100px; max-width: 140px; flex: none; padding: 11px 32px; }
+.btn-confirm-yes--errored:hover { background: #dc2626; }
 .btn-confirm-yes:disabled { opacity: 0.6; cursor: not-allowed; }
 
 /* ===== Transition ===== */
 .confirm-fade-enter-active { transition: opacity 0.2s ease; }
 .confirm-fade-leave-active { transition: opacity 0.15s ease; }
 .confirm-fade-enter-from, .confirm-fade-leave-to { opacity: 0; }
+
+/* =======================================================
+   RESPONSIVE — Tablet (≤ 768px)
+   ======================================================= */
+@media (max-width: 768px) {
+    .page-wrap { padding: 16px; }
+
+    .page-title { font-size: 18px; }
+    .page-subtitle { font-size: 12px; }
+    .page-icon { width: 40px; height: 40px; border-radius: 10px; }
+
+    .toolbar { flex-wrap: wrap; gap: 10px; }
+    .search-wrap { max-width: 100%; flex: 1 1 200px; }
+
+    /* Hide "Tambah Karyawan" text, show only icon on very small screens */
+    .btn-add { padding: 10px 14px; }
+
+    /* Hide desktop table, show mobile cards */
+    .table-wrap { display: none; }
+    .mobile-list { display: flex; flex-direction: column; gap: 0; }
+
+    /* Mobile card styles */
+    .mobile-card {
+        border-bottom: 1px solid #f1f5f9;
+        padding: 14px 16px;
+        transition: background 0.15s;
+    }
+    .mobile-card:last-child { border-bottom: none; }
+    .mobile-card:hover { background: #f8fafc; }
+
+    .mobile-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        gap: 10px;
+    }
+    .mobile-card-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+    .mobile-card-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+    .mobile-card-info .staff-name {
+        font-size: 14px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .mobile-card-email {
+        font-size: 12px;
+        color: #64748b;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .mobile-card-no {
+        font-size: 11px;
+        font-weight: 700;
+        color: #94a3b8;
+        flex-shrink: 0;
+        background: #f1f5f9;
+        border-radius: 20px;
+        padding: 2px 8px;
+    }
+
+    .mobile-card-body {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: 12px;
+    }
+    .mobile-card-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        font-size: 13px;
+    }
+    .mobile-card-label {
+        color: #94a3b8;
+        font-size: 12px;
+        font-weight: 600;
+        min-width: 90px;
+        flex-shrink: 0;
+    }
+    .mobile-card-value {
+        color: #475569;
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .mobile-card-footer {
+        display: flex;
+        gap: 8px;
+    }
+    .mobile-card-footer .btn-edit,
+    .mobile-card-footer .btn-delete {
+        flex: 1;
+        justify-content: center;
+        padding: 7px 0;
+        font-size: 13px;
+        border-radius: 8px;
+    }
+
+    /* Pagination adjustments */
+    .pagination-bar { padding: 12px 16px; }
+    .per-page-wrap span:last-child { display: none; } /* hide "data per halaman", show just "data" */
+    .page-btn-text { display: none; } /* icon-only pagination buttons on mobile */
+    .page-btn { padding: 0 10px; }
+    .page-info { font-size: 13px; }
+
+    /* Modal adjustments */
+    .modal-overlay { padding: 12px; align-items: flex-end; }
+    .modal-box {
+        max-height: 95vh;
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+        border-radius: 16px 16px 0 0;
+        animation: modalInMobile 0.25s ease;
+    }
+    @keyframes modalInMobile {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .modal-footer { flex-direction: row; }
+    .btn-cancel, .btn-submit { flex: 1; justify-content: center; }
+
+    /* Confirm modal adjustments */
+    .confirm-modal-box { padding: 32px 20px 24px; }
+    .confirm-icon-wrap { width: 76px; height: 76px; }
+    .confirm-title { font-size: 18px; }
+    .confirm-text { font-size: 13px; }
+}
+
+/* =======================================================
+   RESPONSIVE — Small Mobile (≤ 420px)
+   ======================================================= */
+@media (max-width: 420px) {
+    .page-header-left { gap: 10px; }
+    .page-icon { width: 36px; height: 36px; }
+    .page-title { font-size: 16px; }
+    .page-subtitle { display: none; }
+
+    /* Show only "+" icon, hide button text on very small screens */
+    .btn-add-text { display: none; }
+    .btn-add { padding: 10px 12px; border-radius: 9px; }
+
+    .mobile-card { padding: 12px 12px; }
+    .mobile-card-label { min-width: 80px; }
+}
 </style>

@@ -37,23 +37,24 @@ class VerificationController extends Controller
             $user = User::findOrFail($id);
 
             if ($request->status === 'rejected') {
-                // 1. Kirim Email pemberitahuan penolakan sebelum data dihapus
+                // 1. UPDATE status jadi rejected (JANGAN DI-DELETE)
+                $user->status = 'rejected';
+                $user->save();
+
+                // 2. Kirim Email (Tetap seperti kode lo)
                 try {
                     Mail::to($user->email)->send(new UserVerificationStatus($user, 'rejected'));
                 } catch (\Exception $mailError) {
                     Log::error("Gagal kirim email penolakan: " . $mailError->getMessage());
                 }
 
-                // 2. Hapus data user dari database
-                $user->delete();
-
                 return response()->json([
-                    'message' => 'User telah ditolak dan data berhasil dihapus dari sistem',
-                    'data' => null
+                    'message' => 'User telah ditolak',
+                    'data' => $user // Balikin data user ke Vue
                 ], 200);
             }
 
-            // --- Logika untuk APPROVED (tetap seperti semula) ---
+            // Logika untuk APPROVED 
             $user->status = 'approved';
             $user->save();
 
@@ -93,24 +94,22 @@ class VerificationController extends Controller
     {
         $admin = Auth::user();
 
-        // Notifikasi untuk admin lain (selain admin yang melakukan verifikasi)
-        $otherAdmins = User::where('role', 'admin')
+        $otherAdmin = User::where('role', 'admin')
             ->where('id', '!=', $admin->id)
-            ->get();
+            ->first();
 
-        foreach ($otherAdmins as $targetAdmin) {
+        if ($otherAdmin) {
             Notification::create([
-                'user_id' => $targetAdmin->id,
-                'sender_id' => $admin->id,
-                'type' => 'verification_done',
-                'title' => 'User Berhasil Diverifikasi',
-                'message' => $admin->name . ' telah memverifikasi akun ' . $user->name,
+                'user_id'      => $otherAdmin->id,
+                'sender_id'    => $admin->id,
+                'type'         => 'verification',
+                'title'        => 'User Berhasil Diverifikasi',
+                'message'      => $admin->name . ' telah memverifikasi akun ' . $user->name,
                 'related_type' => 'App\Models\User',
-                'related_id' => $user->id,
+                'related_id'   => $user->id,
             ]);
         }
 
-        // Kirim email ke email admin
         try {
             Mail::to(config('mail.admin_notification_email'))
                 ->send(new \App\Mail\AdminNotification(
@@ -120,7 +119,6 @@ class VerificationController extends Controller
                     $user->email,
                     $user->name
                 ));
-
             Log::info("✓ Email notifikasi verifikasi ke admin berhasil dikirim");
         } catch (\Exception $e) {
             Log::error("✗ Email notifikasi verifikasi ke admin gagal: " . $e->getMessage());

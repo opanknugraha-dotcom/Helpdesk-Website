@@ -1,10 +1,10 @@
 <template>
     <div class="wrapper">
-        <h2>{{ editMode ? "Edit Tutor" : "Upload Tutor" }}</h2>
+        <h2>{{ editMode ? "Edit Tutor" : "Unggah Tutorial" }}</h2>
 
         <form @submit.prevent="openSubmitConfirm">
             <div class="form-group">
-                <label>Judul Tutor</label>
+                <label>Judul Tutorial</label>
                 <input
                     v-model="form.title"
                     placeholder="Masukkan judul..."
@@ -47,7 +47,7 @@
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                             <path d="M3 7C3 5.89543 3.89543 5 5 5H10.5858C10.851 5 11.1054 5.10536 11.2929 5.29289L12.7071 6.70711C12.8946 6.89464 13.149 7 13.4142 7H19C20.1046 7 21 7.89543 21 9V18C21 19.1046 20.1046 20 19 20H5C3.89543 20 3 19.1046 3 18V7Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
-                        File / Video Device
+                        <span class="tab-btn-text">File / Video Device</span>
                     </button>
                     <button
                         type="button"
@@ -58,7 +58,7 @@
                             <path d="M10 13C10.4295 13.5741 10.9774 14.0492 11.6066 14.3929C12.2357 14.7367 12.9315 14.9411 13.6467 14.9923C14.3618 15.0435 15.0796 14.9403 15.7513 14.6897C16.4231 14.4392 17.0331 14.047 17.54 13.54L20.54 10.54C21.4508 9.59699 21.9548 8.33397 21.9434 7.02299C21.932 5.71201 21.4061 4.45794 20.4791 3.5309C19.5521 2.60386 18.298 2.07802 16.987 2.06663C15.676 2.05523 14.413 2.55921 13.47 3.46997L11.75 5.17997" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                             <path d="M14 11C13.5705 10.4259 13.0226 9.95083 12.3934 9.60706C11.7643 9.26329 11.0685 9.05889 10.3533 9.00768C9.63816 8.95646 8.92037 9.05969 8.24864 9.31025C7.5769 9.5608 6.96689 9.953 6.46001 10.46L3.46001 13.46C2.54917 14.403 2.04519 15.666 2.05659 16.977C2.06798 18.288 2.59383 19.5421 3.52087 20.4691C4.4479 21.3961 5.70198 21.922 7.01296 21.9334C8.32394 21.9448 9.58696 21.4408 10.53 20.53L12.24 18.82" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
-                        Link YouTube
+                        <span class="tab-btn-text">Link YouTube</span>
                     </button>
                 </div>
 
@@ -135,7 +135,7 @@
             <div class="btn-row">
                 <button type="submit" class="btn-primary" :disabled="loading">
                     <span v-if="loading" class="loader"></span>
-                    {{ loading ? "Memproses..." : editMode ? "Update Data" : "Upload Sekarang" }}
+                    {{ loading ? "Memproses..." : editMode ? "Perbaharui Data" : "Unggah Sekarang" }}
                 </button>
                 <button type="button" class="btn-secondary" @click="openBackConfirm" :disabled="loading">
                     Kembali
@@ -150,7 +150,6 @@
             <transition name="confirm-fade">
                 <div v-if="showSubmitModal" class="modal-overlay" @click.self="showSubmitModal = false">
                     <div class="confirm-modal-box">
-
                         <div class="confirm-icon-wrap">
                             <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <circle cx="50" cy="50" r="46" stroke="#2d6cdf" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
@@ -165,14 +164,12 @@
                                 </svg>
                             </div>
                         </div>
-
                         <h2 class="confirm-title">{{ editMode ? "Simpan perubahan?" : "Upload sekarang?" }}</h2>
                         <p class="confirm-text">
                             {{ editMode
                                 ? "Data yang diubah akan langsung diperbarui di sistem."
                                 : "Pastikan data yang diisi sudah benar." }}
                         </p>
-
                         <div class="confirm-actions">
                             <button @click="showSubmitModal = false" class="btn-confirm-cancel">Batal</button>
                             <button @click="proceedSubmit" class="btn-confirm-yes btn-confirm-yes--blue">
@@ -194,7 +191,6 @@
             <transition name="confirm-fade">
                 <div v-if="showBackModal" class="modal-overlay" @click.self="showBackModal = false">
                     <div class="confirm-modal-box">
-
                         <div class="confirm-icon-wrap">
                             <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
                                 <circle cx="50" cy="50" r="46" stroke="#f59e0b" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
@@ -207,10 +203,8 @@
                                 </svg>
                             </div>
                         </div>
-
                         <h2 class="confirm-title">Batal & Kembali?</h2>
                         <p class="confirm-text">Perubahan yang belum disimpan akan hilang!</p>
-
                         <div class="confirm-actions">
                             <button @click="showBackModal = false" class="btn-confirm-cancel">Tidak</button>
                             <button @click="proceedBack" class="btn-confirm-yes btn-confirm-yes--yellow">Ya, Keluar!</button>
@@ -262,7 +256,6 @@ export default {
                 },
                 theme: "snow",
             },
-            // Modal states
             showSubmitModal: false,
             showBackModal: false,
         };
@@ -358,25 +351,18 @@ export default {
             if (input) input.value = "";
         },
 
-        // ── Konfirmasi Submit ──
-        openSubmitConfirm() {
-            this.showSubmitModal = true;
-        },
+        openSubmitConfirm() { this.showSubmitModal = true; },
         async proceedSubmit() {
             this.showSubmitModal = false;
             await this.submit();
         },
 
-        // ── Konfirmasi Kembali ──
-        openBackConfirm() {
-            this.showBackModal = true;
-        },
+        openBackConfirm() { this.showBackModal = true; },
         proceedBack() {
             this.showBackModal = false;
             this.$router.back();
         },
 
-        // ── Proses ke backend (tidak diubah) ──
         async submit() {
             this.loading = true;
             const fd = new FormData();
@@ -429,6 +415,7 @@ export default {
 </script>
 
 <style scoped>
+/* ===== Base ===== */
 .wrapper {
     max-width: 700px;
     margin: 40px auto;
@@ -438,17 +425,27 @@ export default {
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
     font-family: "Inter", sans-serif;
 }
+
+h2 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 24px;
+}
+
 .form-group {
     margin-bottom: 25px;
     display: flex;
     flex-direction: column;
 }
+
 label {
     font-weight: 700;
     margin-bottom: 10px;
     display: block;
     color: #1e293b;
 }
+
 input, .select-input {
     width: 100%;
     padding: 12px;
@@ -460,6 +457,7 @@ input, .select-input {
     transition: 0.3s;
 }
 input:focus, .select-input:focus { border-color: #2d6cdf; }
+
 .select-input {
     background: #fff;
     appearance: none;
@@ -468,6 +466,8 @@ input:focus, .select-input:focus { border-color: #2d6cdf; }
     background-position: right 1rem center;
     background-size: 1em;
 }
+
+/* ===== Tabs ===== */
 .tab-container { display: flex; gap: 12px; margin-bottom: 15px; }
 .tab-btn {
     flex: 1;
@@ -489,6 +489,7 @@ input:focus, .select-input:focus { border-color: #2d6cdf; }
 .tab-btn.active { background: #2d6cdf; color: white; border-color: #2d6cdf; box-shadow: 0 4px 12px rgba(45,108,223,0.25); }
 .tab-btn svg { flex-shrink: 0; display: block; }
 
+/* ===== Preview ===== */
 .preview-container {
     margin-top: 20px;
     padding: 20px;
@@ -496,15 +497,17 @@ input:focus, .select-input:focus { border-color: #2d6cdf; }
     border-radius: 12px;
     background: #f8fafc;
 }
-.preview-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.btn-remove { background: #fee2e2; color: #ef4444; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 600; }
+.preview-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
+.preview-label { margin: 0; font-size: 13px; color: #64748b; font-weight: 600; }
+.btn-remove { background: #fee2e2; color: #ef4444; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 600; white-space: nowrap; }
 .preview-media { width: 100%; max-height: 350px; border-radius: 8px; object-fit: contain; background: #000; }
 .file-info-card { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; }
 .file-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.file-text-wrapper { display: flex; flex-direction: column; gap: 2px; }
-.filename-text { font-weight: 600; font-size: 14px; color: #1e293b; }
+.file-text-wrapper { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.filename-text { font-weight: 600; font-size: 14px; color: #1e293b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file-type-hint { font-size: 12px; color: #64748b; }
 
+/* ===== Buttons ===== */
 .btn-row { display: flex; gap: 15px; margin-top: 40px; }
 .btn-primary {
     flex: 2;
@@ -519,32 +522,49 @@ input:focus, .select-input:focus { border-color: #2d6cdf; }
     align-items: center;
     justify-content: center;
     gap: 10px;
+    font-size: 14px;
+    transition: background 0.2s;
 }
-.btn-secondary { flex: 1; background: #f1f5f9; border: 1px solid #e2e8f0; padding: 16px; border-radius: 12px; cursor: pointer; font-weight: 600; }
+.btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-secondary {
+    flex: 1;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    padding: 16px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    color: #475569;
+    transition: all 0.15s;
+}
+.btn-secondary:hover:not(:disabled) { background: #e2e8f0; }
+.btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
 
+/* ===== Upload Progress ===== */
 .upload-status-container { display: flex; align-items: center; gap: 15px; background: #f0f9ff; padding: 15px; border-radius: 12px; margin-top: 15px; border: 1px solid #bae6fd; }
-.circular-progress { width: 50px; height: 50px; }
+.circular-progress { width: 50px; height: 50px; flex-shrink: 0; }
 .circle-bg { fill: none; stroke: #e0f2fe; stroke-width: 3.8; }
 .circle { fill: none; stroke: #0ea5e9; stroke-width: 3.8; stroke-linecap: round; transition: stroke-dasharray 0.3s ease; }
 .percentage { fill: #0369a1; font-size: 0.5em; font-weight: bold; text-anchor: middle; }
+.status-text { display: flex; flex-direction: column; gap: 2px; }
+.status-text strong { font-size: 13.5px; color: #0f172a; }
+.status-text small { font-size: 12px; color: #64748b; }
 
-.loader { border: 3px solid #f3f3f3; border-top: 3px solid #fff; border-radius: 50%; width: 18px; height: 18px; animation: spin 1s linear infinite; }
-@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+.loader { border: 3px solid rgba(255,255,255,0.4); border-top: 3px solid #fff; border-radius: 50%; width: 18px; height: 18px; animation: spin 1s linear infinite; flex-shrink: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
 
-/* =============================================================
-   Modal Overlay — sama dengan Staff
-   ============================================================= */
+/* ===== Modal Overlay ===== */
 .modal-overlay {
     position: fixed; inset: 0;
     background: rgba(15, 23, 42, 0.55);
     backdrop-filter: blur(3px);
     display: flex; align-items: center; justify-content: center;
-    z-index: 9999; padding: 20px;
+    z-index: 9999; padding: 16px;
 }
 
-/* =============================================================
-   Modal Konfirmasi — SAMA PERSIS dengan Staff
-   ============================================================= */
+/* ===== Modal Konfirmasi ===== */
 .confirm-modal-box {
     background: white;
     border-radius: 16px;
@@ -560,75 +580,100 @@ input:focus, .select-input:focus { border-color: #2d6cdf; }
     to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.confirm-icon-wrap {
-    position: relative;
-    width: 90px; height: 90px;
-    margin: 0 auto 20px;
-}
-.confirm-icon-circle {
-    position: absolute; top: 0; left: 0;
-    width: 100%; height: 100%;
-}
-.circle-draw {
-    animation: drawCircle 0.5s ease forwards 0.1s;
-}
+.confirm-icon-wrap { position: relative; width: 90px; height: 90px; margin: 0 auto 20px; }
+.confirm-icon-circle { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.circle-draw { animation: drawCircle 0.5s ease forwards 0.1s; }
 @keyframes drawCircle { to { stroke-dashoffset: 0; } }
-
-.confirm-icon-inner {
-    position: absolute; inset: 0;
-    display: flex; align-items: center; justify-content: center;
-}
-.confirm-icon-svg {
-    width: 32px; height: 32px;
-    animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.45s;
-    opacity: 0; transform: scale(0.4);
-}
+.confirm-icon-inner { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.confirm-icon-svg { width: 32px; height: 32px; animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.45s; opacity: 0; transform: scale(0.4); }
 @keyframes popIn { to { opacity: 1; transform: scale(1); } }
-
-.confirm-title {
-    font-size: 20px; font-weight: 700; color: #0f172a;
-    margin: 0 0 8px;
-    animation: fadeUp 0.3s ease forwards 0.4s;
-    opacity: 0; transform: translateY(8px);
-}
-.confirm-text {
-    font-size: 14px; color: #64748b;
-    margin: 0 0 28px;
-    animation: fadeUp 0.3s ease forwards 0.5s;
-    opacity: 0; transform: translateY(8px);
-}
+.confirm-title { font-size: 20px; font-weight: 700; color: #0f172a; margin: 0 0 8px; animation: fadeUp 0.3s ease forwards 0.4s; opacity: 0; transform: translateY(8px); }
+.confirm-text { font-size: 14px; color: #64748b; margin: 0 0 28px; animation: fadeUp 0.3s ease forwards 0.5s; opacity: 0; transform: translateY(8px); }
 @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
-
-.confirm-actions {
-    display: flex; gap: 10px; justify-content: center;
-    animation: fadeUp 0.3s ease forwards 0.55s;
-    opacity: 0; transform: translateY(8px);
-}
-.btn-confirm-cancel {
-    flex: 1; padding: 11px 0;
-    background: #64748b; color: white;
-    border: none; border-radius: 9px;
-    font-size: 14px; font-weight: 700; cursor: pointer;
-    transition: background 0.2s;
-}
+.confirm-actions { display: flex; gap: 10px; justify-content: center; animation: fadeUp 0.3s ease forwards 0.55s; opacity: 0; transform: translateY(8px); }
+.btn-confirm-cancel { flex: 1; padding: 11px 0; background: #64748b; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
 .btn-confirm-cancel:hover { background: #475569; }
-.btn-confirm-yes {
-    flex: 1; padding: 11px 0;
-    color: white; border: none; border-radius: 9px;
-    font-size: 14px; font-weight: 700; cursor: pointer;
-    transition: background 0.2s;
-    display: flex; align-items: center; justify-content: center; gap: 6px;
-}
+.btn-confirm-yes { flex: 1; padding: 11px 0; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .btn-confirm-yes--blue   { background: #2d6cdf; }
-.btn-confirm-yes--blue:hover:not(:disabled)   { background: #1d4ed8; }
+.btn-confirm-yes--blue:hover:not(:disabled) { background: #1d4ed8; }
 .btn-confirm-yes--yellow { background: #d97706; }
 .btn-confirm-yes--yellow:hover { background: #b45309; }
 .btn-confirm-yes:disabled { opacity: 0.6; cursor: not-allowed; }
-
 .btn-spinner { animation: spin 0.8s linear infinite; }
 
-/* Transition — sama dengan Staff */
 .confirm-fade-enter-active { transition: opacity 0.2s ease; }
 .confirm-fade-leave-active { transition: opacity 0.15s ease; }
 .confirm-fade-enter-from, .confirm-fade-leave-to { opacity: 0; }
+
+/* =======================================================
+   RESPONSIVE — Tablet & Mobile (≤ 768px)
+   ======================================================= */
+@media (max-width: 768px) {
+    .wrapper {
+        margin: 0;
+        padding: 20px 16px;
+        border-radius: 0;
+        box-shadow: none;
+        min-height: 100vh;
+    }
+
+    h2 { font-size: 17px; margin-bottom: 20px; }
+
+    .form-group { margin-bottom: 18px; }
+
+    label { font-size: 13.5px; margin-bottom: 7px; }
+
+    input, .select-input {
+        padding: 11px 12px;
+        font-size: 13.5px;
+        border-radius: 9px;
+    }
+
+    /* Tab buttons — lebih compact */
+    .tab-container { gap: 8px; }
+    .tab-btn {
+        padding: 10px 10px;
+        font-size: 13px;
+        border-radius: 9px;
+        gap: 6px;
+    }
+
+    /* Preview container */
+    .preview-container { padding: 14px; }
+    .preview-media { max-height: 220px; }
+
+    /* File info card */
+    .file-info-card { padding: 10px 12px; gap: 10px; }
+    .filename-text { font-size: 13px; }
+
+    /* Upload progress */
+    .upload-status-container { padding: 12px; gap: 12px; }
+    .circular-progress { width: 42px; height: 42px; }
+
+    /* Buttons */
+    .btn-row { gap: 10px; margin-top: 28px; flex-direction: column; }
+    .btn-primary { flex: none; padding: 14px; font-size: 14px; border-radius: 10px; }
+    .btn-secondary { flex: none; padding: 13px; font-size: 14px; border-radius: 10px; }
+
+    /* Modal */
+    .confirm-modal-box { padding: 32px 20px 24px; }
+    .confirm-icon-wrap { width: 76px; height: 76px; }
+    .confirm-title { font-size: 18px; }
+    .confirm-text { font-size: 13px; }
+}
+
+/* =======================================================
+   RESPONSIVE — Small Mobile (≤ 420px)
+   ======================================================= */
+@media (max-width: 420px) {
+    .wrapper { padding: 16px 12px; }
+
+    h2 { font-size: 16px; }
+
+    /* Tab btn — hide text, show icon only */
+    .tab-btn-text { display: none; }
+    .tab-btn { padding: 11px; flex: none; width: 50%; }
+
+    .btn-primary, .btn-secondary { padding: 13px; }
+}
 </style>
