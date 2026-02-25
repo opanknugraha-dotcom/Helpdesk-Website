@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted, computed, watch } from "vue";
+import { useVerificationStore } from "@/stores/verification";
 import axios from "@/plugins/axios";
 import Swal from "sweetalert2";
 import feather from "feather-icons";
@@ -17,6 +18,8 @@ const showConfirmModal = ref(false);
 const confirmType = ref(""); // "approved" | "rejected"
 const confirmTarget = ref(null);
 const confirmLoading = ref(false);
+
+const verificationStore = useVerificationStore();
 
 // Fetch data
 const fetchPendingUsers = async () => {
@@ -82,6 +85,9 @@ const doVerify = async () => {
         updatePaginatedData();
         showConfirmModal.value = false;
         confirmTarget.value = null;
+
+        // ← Perbarui badge sidebar secara realtime
+        verificationStore.fetchPendingCount();
 
         Swal.fire({
             icon: "success",

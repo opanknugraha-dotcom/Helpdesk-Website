@@ -1,5 +1,6 @@
 <script setup>
 import { ref, onMounted, computed, nextTick, watch } from "vue";
+import { useNotificationStore } from "@/stores/notification";
 import axios from "@/plugins/axios";
 import { DateTime } from "luxon";
 import { useRouter } from "vue-router";
@@ -17,6 +18,7 @@ const perPage = ref(10);
 const pagination = ref({});
 const selectedNotification = ref(null);
 const showDetailModal = ref(false);
+const notificationStore = useNotificationStore();
 
 // Stats global (selalu fetch tanpa filter)
 const stats = ref({ total: 0, read: 0, unread: 0 });
@@ -82,6 +84,8 @@ const viewNotification = async (notification) => {
         showDetailModal.value = true;
         await fetchNotifications(currentPage.value);
         await fetchStats();
+        
+        await notificationStore.fetchUnreadCount();
     } catch (error) {
         console.error("Failed to view notification:", error);
     }
@@ -160,7 +164,6 @@ const toggleMenu = (e, id) => {
 
 const closeMenu = () => { openMenuId.value = null; };
 
-// ── Tandai semua dibaca ──
 const markAsRead = async (e) => {
     e.stopPropagation();
     closeMenu();
@@ -169,6 +172,9 @@ const markAsRead = async (e) => {
         await Promise.all(unread.map(n => axios.get(`/notifications/${n.id}`)));
         await fetchNotifications(currentPage.value);
         await fetchStats();
+
+        // ← Tambah ini juga
+        await notificationStore.fetchUnreadCount();
     } catch (err) {
         console.error(err);
     }

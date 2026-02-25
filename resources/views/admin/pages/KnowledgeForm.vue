@@ -1,10 +1,10 @@
 <template>
     <div class="wrapper">
-        <h2>{{ editMode ? "Edit Tutor" : "Upload Tutor" }}</h2>
+        <h2>{{ editMode ? "Edit Tutor" : "Unggah Tutorial" }}</h2>
 
         <form @submit.prevent="openSubmitConfirm">
             <div class="form-group">
-                <label>Judul Tutor</label>
+                <label>Judul Tutorial</label>
                 <input
                     v-model="form.title"
                     placeholder="Masukkan judul..."
@@ -135,7 +135,7 @@
             <div class="btn-row">
                 <button type="submit" class="btn-primary" :disabled="loading">
                     <span v-if="loading" class="loader"></span>
-                    {{ loading ? "Memproses..." : editMode ? "Update Data" : "Upload Sekarang" }}
+                    {{ loading ? "Memproses..." : editMode ? "Perbaharui Data" : "Unggah Sekarang" }}
                 </button>
                 <button type="button" class="btn-secondary" @click="openBackConfirm" :disabled="loading">
                     Kembali
