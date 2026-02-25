@@ -376,18 +376,45 @@ onMounted(async () => {
                                             : "••••••••"
                                     }}
                                 </span>
-                                <button @click="showRealPassword = !showRealPassword" class="pf-eye-btn">
-                                    <svg v-if="!showRealPassword" xmlns="http://www.w3.org/2000/svg" width="14" height="14"
-                                        viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                                        <circle cx="12" cy="12" r="3"/>
+                                <button
+                                    @click="
+                                        showRealPassword = !showRealPassword
+                                    "
+                                    class="pf-eye-btn"
+                                >
+                                    <svg
+                                        v-if="!showRealPassword"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        width="14"
+                                        height="14"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+                                        <path
+                                            d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+                                        />
+                                        <circle cx="12" cy="12" r="3" />
                                     </svg>
-                                    <svg v-else xmlns="http://www.w3.org/2000/svg" width="14" height="14"
-                                        viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
-                                        <line x1="1" y1="1" x2="23" y2="23"/>
+                                    <svg
+                                        v-else
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        width="14"
+                                        height="14"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+                                        <path
+                                            d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"
+                                        />
+                                        <line x1="1" y1="1" x2="23" y2="23" />
                                     </svg>
                                 </button>
                             </div>
@@ -647,15 +674,39 @@ onMounted(async () => {
                         <div class="pf-form-group">
                             <label class="pf-form-label">Password Baru</label>
                             <div class="pf-input-wrap">
-                                <i data-feather="lock" class="pf-input-icon"></i>
-                                <input :type="showPassword ? 'text' : 'password'" v-model="passwordForm.password"
-                                    required minlength="6" class="pf-input pf-input--padded-right" placeholder="Masukkan password baru" />
-                                <button type="button" @click="showPassword = !showPassword" class="pf-input-eye">
-                                    <svg v-if="!showPassword" xmlns="http://www.w3.org/2000/svg" width="15" height="15"
-                                        viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                                        <circle cx="12" cy="12" r="3"/>
+                                <i
+                                    data-feather="lock"
+                                    class="pf-input-icon"
+                                ></i>
+                                <input
+                                    :type="showPassword ? 'text' : 'password'"
+                                    v-model="passwordForm.password"
+                                    required
+                                    minlength="6"
+                                    class="pf-input pf-input--padded-right"
+                                    placeholder="Masukkan password baru"
+                                />
+                                <button
+                                    type="button"
+                                    @click="showPassword = !showPassword"
+                                    class="pf-input-eye"
+                                >
+                                    <svg
+                                        v-if="!showPassword"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        width="15"
+                                        height="15"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+                                        <path
+                                            d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+                                        />
+                                        <circle cx="12" cy="12" r="3" />
                                     </svg>
                                     <svg
                                         v-else
@@ -682,15 +733,46 @@ onMounted(async () => {
                                 >Konfirmasi Password</label
                             >
                             <div class="pf-input-wrap">
-                                <i data-feather="lock" class="pf-input-icon"></i>
-                                <input :type="showPasswordConfirm ? 'text' : 'password'" v-model="passwordForm.password_confirmation"
-                                    required minlength="6" class="pf-input pf-input--padded-right" placeholder="Ulangi password baru" />
-                                <button type="button" @click="showPasswordConfirm = !showPasswordConfirm" class="pf-input-eye">
-                                    <svg v-if="!showPasswordConfirm" xmlns="http://www.w3.org/2000/svg" width="15" height="15"
-                                        viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                                        <circle cx="12" cy="12" r="3"/>
+                                <i
+                                    data-feather="lock"
+                                    class="pf-input-icon"
+                                ></i>
+                                <input
+                                    :type="
+                                        showPasswordConfirm
+                                            ? 'text'
+                                            : 'password'
+                                    "
+                                    v-model="passwordForm.password_confirmation"
+                                    required
+                                    minlength="6"
+                                    class="pf-input pf-input--padded-right"
+                                    placeholder="Ulangi password baru"
+                                />
+                                <button
+                                    type="button"
+                                    @click="
+                                        showPasswordConfirm =
+                                            !showPasswordConfirm
+                                    "
+                                    class="pf-input-eye"
+                                >
+                                    <svg
+                                        v-if="!showPasswordConfirm"
+                                        xmlns="http://www.w3.org/2000/svg"
+                                        width="15"
+                                        height="15"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                    >
+                                        <path
+                                            d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+                                        />
+                                        <circle cx="12" cy="12" r="3" />
                                     </svg>
                                     <svg
                                         v-else
@@ -1163,24 +1245,52 @@ onMounted(async () => {
                     <div class="confirm-box">
                         <div class="confirm-icon-wrap">
                             <!-- Lingkaran animasi merah -->
-                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
-                                <circle cx="50" cy="50" r="46" stroke="#ef4444" stroke-width="4"
-                                    stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            <svg
+                                class="confirm-icon-circle"
+                                viewBox="0 0 100 100"
+                                fill="none"
+                            >
+                                <circle
+                                    cx="50"
+                                    cy="50"
+                                    r="46"
+                                    stroke="#ef4444"
+                                    stroke-width="4"
+                                    stroke-dasharray="289"
+                                    stroke-dashoffset="289"
+                                    class="circle-draw"
+                                />
                             </svg>
                             <!-- Icon X pop animasi -->
                             <div class="confirm-icon-inner">
-                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none"
-                                    stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                    <polyline points="20 6 9 17 4 12"/>
+                                <svg
+                                    class="confirm-icon-svg"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="#ef4444"
+                                    stroke-width="2.5"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                >
+                                    <polyline points="20 6 9 17 4 12" />
                                     <!-- Override: pakai X bukan centang -->
                                 </svg>
                             </div>
                             <!-- Overlay X icon terpisah agar tidak bentrok dengan polyline sukses -->
-                            <div class="confirm-icon-inner confirm-icon-inner--override">
-                                <svg class="confirm-icon-svg confirm-icon-svg--error" viewBox="0 0 24 24" fill="none"
-                                    stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                    <line x1="18" y1="6" x2="6" y2="18"/>
-                                    <line x1="6" y1="6" x2="18" y2="18"/>
+                            <div
+                                class="confirm-icon-inner confirm-icon-inner--override"
+                            >
+                                <svg
+                                    class="confirm-icon-svg confirm-icon-svg--error"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="#ef4444"
+                                    stroke-width="2.5"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                >
+                                    <line x1="18" y1="6" x2="6" y2="18" />
+                                    <line x1="6" y1="6" x2="18" y2="18" />
                                 </svg>
                             </div>
                         </div>
@@ -2053,39 +2163,179 @@ onMounted(async () => {
 .confirm-fade-leave-to {
     opacity: 0;
 }
-.confirm-icon-wrap { position: relative; width: 90px; height: 90px; margin: 0 auto 20px; }
-.confirm-icon-circle { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-.circle-draw { animation: drawCircle 0.5s ease forwards 0.1s; }
-@keyframes drawCircle { to { stroke-dashoffset: 0; } }
-.confirm-icon-inner { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-.confirm-icon-svg { width: 34px; height: 34px; opacity: 0; transform: scale(0.4); animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.45s; }
-@keyframes popIn { to { opacity: 1; transform: scale(1); } }
+.confirm-icon-wrap {
+    position: relative;
+    width: 90px;
+    height: 90px;
+    margin: 0 auto 20px;
+}
+.confirm-icon-circle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+.circle-draw {
+    animation: drawCircle 0.5s ease forwards 0.1s;
+}
+@keyframes drawCircle {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+.confirm-icon-inner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.confirm-icon-svg {
+    width: 34px;
+    height: 34px;
+    opacity: 0;
+    transform: scale(0.4);
+    animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.45s;
+}
+@keyframes popIn {
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
 
 /* Error icon: sembunyikan polyline sukses bawaan, tampilkan hanya X */
-.confirm-icon-inner--override { z-index: 2; }
-.confirm-icon-svg--error { width: 34px; height: 34px; opacity: 0; transform: scale(0.4); animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.45s; }
+.confirm-icon-inner--override {
+    z-index: 2;
+}
+.confirm-icon-svg--error {
+    width: 34px;
+    height: 34px;
+    opacity: 0;
+    transform: scale(0.4);
+    animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.45s;
+}
 
 /* Khusus di confirm-box error, sembunyikan svg pertama (centang) */
-.confirm-box--error .confirm-icon-svg { display: none; }
+.confirm-box--error .confirm-icon-svg {
+    display: none;
+}
 
-.confirm-title { font-size: 20px; font-weight: 700; color: #0f172a; margin: 0 0 8px; opacity: 0; transform: translateY(8px); animation: fadeUp 0.3s ease forwards 0.4s; }
-.confirm-text { font-size: 14px; color: #64748b; margin: 0 0 28px; opacity: 0; transform: translateY(8px); animation: fadeUp 0.3s ease forwards 0.5s; }
-@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
-.confirm-actions { display: flex; gap: 10px; justify-content: center; opacity: 0; transform: translateY(8px); animation: fadeUp 0.3s ease forwards 0.55s; }
-.confirm-actions--center { justify-content: center; }
-.btn-confirm-cancel { flex: 1; max-width: 140px; padding: 11px 0; background: #64748b; color: white; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
-.btn-confirm-cancel:hover { background: #475569; }
-.btn-confirm-yes { flex: 1; max-width: 140px; padding: 11px 0; color: white; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
-.btn-confirm-yes--blue   { background: #2563eb; } .btn-confirm-yes--blue:hover:not(:disabled)   { background: #1d4ed8; }
-.btn-confirm-yes--yellow { background: #d97706; } .btn-confirm-yes--yellow:hover:not(:disabled) { background: #b45309; }
-.btn-confirm-yes--green  { background: #16a34a; min-width: 120px; } .btn-confirm-yes--green:hover  { background: #15803d; }
-.btn-confirm-yes--red    { background: #ef4444; min-width: 120px; } .btn-confirm-yes--red:hover:not(:disabled) { background: #dc2626; }
-.btn-confirm-yes:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn-spinner { animation: spin 0.8s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-.confirm-fade-enter-active { transition: opacity 0.2s ease; }
-.confirm-fade-leave-active { transition: opacity 0.15s ease; }
-.confirm-fade-enter-from, .confirm-fade-leave-to { opacity: 0; }
+.confirm-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 8px;
+    opacity: 0;
+    transform: translateY(8px);
+    animation: fadeUp 0.3s ease forwards 0.4s;
+}
+.confirm-text {
+    font-size: 14px;
+    color: #64748b;
+    margin: 0 0 28px;
+    opacity: 0;
+    transform: translateY(8px);
+    animation: fadeUp 0.3s ease forwards 0.5s;
+}
+@keyframes fadeUp {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+.confirm-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    opacity: 0;
+    transform: translateY(8px);
+    animation: fadeUp 0.3s ease forwards 0.55s;
+}
+.confirm-actions--center {
+    justify-content: center;
+}
+.btn-confirm-cancel {
+    flex: 1;
+    max-width: 140px;
+    padding: 11px 0;
+    background: #64748b;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.btn-confirm-cancel:hover {
+    background: #475569;
+}
+.btn-confirm-yes {
+    flex: 1;
+    max-width: 140px;
+    padding: 11px 0;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.btn-confirm-yes--blue {
+    background: #2563eb;
+}
+.btn-confirm-yes--blue:hover:not(:disabled) {
+    background: #1d4ed8;
+}
+.btn-confirm-yes--yellow {
+    background: #d97706;
+}
+.btn-confirm-yes--yellow:hover:not(:disabled) {
+    background: #b45309;
+}
+.btn-confirm-yes--green {
+    background: #16a34a;
+    min-width: 120px;
+}
+.btn-confirm-yes--green:hover {
+    background: #15803d;
+}
+.btn-confirm-yes--red {
+    background: #ef4444;
+    min-width: 120px;
+}
+.btn-confirm-yes--red:hover:not(:disabled) {
+    background: #dc2626;
+}
+.btn-confirm-yes:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+.btn-spinner {
+    animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+.confirm-fade-enter-active {
+    transition: opacity 0.2s ease;
+}
+.confirm-fade-leave-active {
+    transition: opacity 0.15s ease;
+}
+.confirm-fade-enter-from,
+.confirm-fade-leave-to {
+    opacity: 0;
+}
 
 /* ===== RESPONSIVE ===== */
 @media (max-width: 768px) {

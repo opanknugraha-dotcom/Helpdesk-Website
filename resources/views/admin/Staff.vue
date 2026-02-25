@@ -183,7 +183,8 @@ export default {
                 this.getKaryawanData();
             } catch (error) {
                 const errorMsg =
-                    error.response?.data?.message || "Terjadi kesalahan sistem.";
+                    error.response?.data?.message ||
+                    "Terjadi kesalahan sistem.";
                 this.errorMessage = errorMsg;
                 this.showErrorModal = true;
             } finally {
@@ -917,23 +918,47 @@ export default {
                     <div class="confirm-modal-box">
                         <div class="confirm-icon-wrap">
                             <!-- Lingkaran animasi merah -->
-                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
-                                <circle cx="50" cy="50" r="46" stroke="#ef4444" stroke-width="4"
-                                    stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            <svg
+                                class="confirm-icon-circle"
+                                viewBox="0 0 100 100"
+                                fill="none"
+                            >
+                                <circle
+                                    cx="50"
+                                    cy="50"
+                                    r="46"
+                                    stroke="#ef4444"
+                                    stroke-width="4"
+                                    stroke-dasharray="289"
+                                    stroke-dashoffset="289"
+                                    class="circle-draw"
+                                />
                             </svg>
                             <!-- Icon X dengan animasi pop — identik dengan sukses -->
                             <div class="confirm-icon-inner">
-                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none"
-                                    stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                                    <line x1="18" y1="6" x2="6" y2="18"/>
-                                    <line x1="6" y1="6" x2="18" y2="18"/>
+                                <svg
+                                    class="confirm-icon-svg"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="#ef4444"
+                                    stroke-width="2.5"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                >
+                                    <line x1="18" y1="6" x2="6" y2="18" />
+                                    <line x1="6" y1="6" x2="18" y2="18" />
                                 </svg>
                             </div>
                         </div>
                         <h2 class="confirm-title">Gagal!</h2>
                         <p class="confirm-text">{{ errorMessage }}</p>
                         <div class="confirm-actions confirm-actions--center">
-                            <button @click="closeErrorModal" class="btn-confirm-yes btn-confirm-yes--errored">OK</button>
+                            <button
+                                @click="closeErrorModal"
+                                class="btn-confirm-yes btn-confirm-yes--errored"
+                            >
+                                OK
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -1387,67 +1412,381 @@ export default {
 }
 
 /* ===== Modal Tambah/Edit ===== */
-.modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
-.modal-box { background: white; border-radius: 16px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18); animation: modalIn 0.2s ease; }
-@keyframes modalIn { from { opacity: 0; transform: translateY(-10px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
-.modal-header { display: flex; align-items: flex-start; justify-content: space-between; padding: 22px 22px 0; gap: 12px; }
-.modal-header-left { display: flex; align-items: center; gap: 12px; }
-.modal-icon { width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.modal-icon--blue { background: #dbeafe; color: #1d4ed8; }
-.modal-icon--yellow { background: #fef9c3; color: #92400e; }
-.modal-title { font-size: 16px; font-weight: 700; color: #0f172a; margin: 0; }
-.modal-subtitle { font-size: 12px; color: #64748b; margin: 2px 0 0; }
-.modal-divider { height: 1px; background: #f1f5f9; margin: 18px 0 0; }
-.modal-body { padding: 18px 22px 0; display: flex; flex-direction: column; gap: 14px; }
-.field-group { display: flex; flex-direction: column; gap: 5px; }
-.field-label-row { display: flex; align-items: center; justify-content: space-between; }
-.field-label-left { display: inline-flex; align-items: center; gap: 3px; }
-.field-label-text { font-size: 13px; font-weight: 600; color: #374151; }
-.field-hint { font-size: 11px; font-weight: 500; color: #94a3b8; background: #f1f5f9; padding: 2px 8px; border-radius: 20px; }
-.password-field-wrap { position: relative; }
-.password-field-input { padding-right: 42px !important; }
-.password-eye-btn { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #94a3b8; display: flex; align-items: center; justify-content: center; padding: 0; transition: color 0.15s; }
-.password-eye-btn:hover { color: #475569; }
-.required { color: #ef4444; }
-.field-input { width: 100%; padding: 10px 13px; border: 1px solid #e2e8f0; border-radius: 9px; font-size: 13.5px; color: #1e293b; outline: none; background: white; transition: border-color 0.2s, box-shadow 0.2s; box-sizing: border-box; }
-.field-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
-.field-label { font-size: 13px; font-weight: 600; color: #374151; }
-.modal-footer { display: flex; gap: 10px; padding: 18px 22px 22px; justify-content: flex-end; }
-.btn-cancel { padding: 10px 18px; border: 1px solid #e2e8f0; border-radius: 9px; background: white; color: #475569; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
-.btn-cancel:hover { background: #f8fafc; border-color: #cbd5e1; }
-.btn-submit { padding: 10px 20px; background: #1d4ed8; color: white; border: none; border-radius: 9px; font-size: 13.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 7px; transition: background 0.2s; }
-.btn-submit:hover:not(:disabled) { background: #1e40af; }
-.btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn-submit--yellow { background: #d97706; }
-.btn-submit--yellow:hover:not(:disabled) { background: #b45309; }
-.btn-spinner { animation: spin 0.8s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 20px;
+}
+.modal-box {
+    background: white;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 460px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+    animation: modalIn 0.2s ease;
+}
+@keyframes modalIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+.modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 22px 22px 0;
+    gap: 12px;
+}
+.modal-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.modal-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.modal-icon--blue {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+.modal-icon--yellow {
+    background: #fef9c3;
+    color: #92400e;
+}
+.modal-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+}
+.modal-subtitle {
+    font-size: 12px;
+    color: #64748b;
+    margin: 2px 0 0;
+}
+.modal-divider {
+    height: 1px;
+    background: #f1f5f9;
+    margin: 18px 0 0;
+}
+.modal-body {
+    padding: 18px 22px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.field-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.field-label-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+.field-label-text {
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+}
+.field-hint {
+    font-size: 11px;
+    font-weight: 500;
+    color: #94a3b8;
+    background: #f1f5f9;
+    padding: 2px 8px;
+    border-radius: 20px;
+}
+.password-field-wrap {
+    position: relative;
+}
+.password-field-input {
+    padding-right: 42px !important;
+}
+.password-eye-btn {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #94a3b8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: color 0.15s;
+}
+.password-eye-btn:hover {
+    color: #475569;
+}
+.required {
+    color: #ef4444;
+}
+.field-input {
+    width: 100%;
+    padding: 10px 13px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    font-size: 13.5px;
+    color: #1e293b;
+    outline: none;
+    background: white;
+    transition:
+        border-color 0.2s,
+        box-shadow 0.2s;
+    box-sizing: border-box;
+}
+.field-input:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+.field-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+}
+.modal-footer {
+    display: flex;
+    gap: 10px;
+    padding: 18px 22px 22px;
+    justify-content: flex-end;
+}
+.btn-cancel {
+    padding: 10px 18px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: white;
+    color: #475569;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.btn-cancel:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+}
+.btn-submit {
+    padding: 10px 20px;
+    background: #1d4ed8;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    transition: background 0.2s;
+}
+.btn-submit:hover:not(:disabled) {
+    background: #1e40af;
+}
+.btn-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+.btn-submit--yellow {
+    background: #d97706;
+}
+.btn-submit--yellow:hover:not(:disabled) {
+    background: #b45309;
+}
+.btn-spinner {
+    animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
 
 /* ===== Modal Konfirmasi ===== */
-.confirm-modal-box { background: white; border-radius: 16px; width: 100%; max-width: 380px; padding: 40px 28px 32px; text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18); animation: modalIn 0.25s ease; }
-.confirm-icon-wrap { position: relative; width: 90px; height: 90px; margin: 0 auto 20px; }
-.confirm-icon-circle { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-.circle-draw { animation: drawCircle 0.5s ease forwards 0.1s; }
-@keyframes drawCircle { to { stroke-dashoffset: 0; } }
-.confirm-icon-inner { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-.confirm-icon-svg { width: 32px; height: 32px; animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.45s; opacity: 0; transform: scale(0.4); }
-@keyframes popIn { to { opacity: 1; transform: scale(1); } }
-.confirm-title { font-size: 20px; font-weight: 700; color: #0f172a; margin: 0 0 8px; animation: fadeUp 0.3s ease forwards 0.4s; opacity: 0; transform: translateY(8px); }
-.confirm-text { font-size: 14px; color: #64748b; margin: 0 0 28px; animation: fadeUp 0.3s ease forwards 0.5s; opacity: 0; transform: translateY(8px); }
-@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
-.confirm-actions { display: flex; gap: 10px; justify-content: center; animation: fadeUp 0.3s ease forwards 0.55s; opacity: 0; transform: translateY(8px); }
-.confirm-actions--center { justify-content: center; }
-.btn-confirm-cancel { flex: 1; padding: 11px 0; background: #64748b; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
-.btn-confirm-cancel:hover { background: #475569; }
-.btn-confirm-yes { flex: 1; padding: 11px 0; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
-.btn-confirm-yes--blue   { background: #1d4ed8; } .btn-confirm-yes--blue:hover:not(:disabled)   { background: #1e40af; }
-.btn-confirm-yes--yellow { background: #d97706; } .btn-confirm-yes--yellow:hover                { background: #b45309; }
-.btn-confirm-yes--red    { background: #ef4444; } .btn-confirm-yes--red:hover:not(:disabled)    { background: #dc2626; }
-.btn-confirm-yes--green  { background: #16a34a; min-width: 100px; max-width: 140px; flex: none; padding: 11px 32px; }
-.btn-confirm-yes--green:hover { background: #15803d; }
-.btn-confirm-yes--errored { background: #ef4444; min-width: 100px; max-width: 140px; flex: none; padding: 11px 32px; }
-.btn-confirm-yes--errored:hover { background: #dc2626; }
-.btn-confirm-yes:disabled { opacity: 0.6; cursor: not-allowed; }
+.confirm-modal-box {
+    background: white;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 380px;
+    padding: 40px 28px 32px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+    animation: modalIn 0.25s ease;
+}
+.confirm-icon-wrap {
+    position: relative;
+    width: 90px;
+    height: 90px;
+    margin: 0 auto 20px;
+}
+.confirm-icon-circle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+.circle-draw {
+    animation: drawCircle 0.5s ease forwards 0.1s;
+}
+@keyframes drawCircle {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+.confirm-icon-inner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.confirm-icon-svg {
+    width: 32px;
+    height: 32px;
+    animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.45s;
+    opacity: 0;
+    transform: scale(0.4);
+}
+@keyframes popIn {
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+.confirm-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 8px;
+    animation: fadeUp 0.3s ease forwards 0.4s;
+    opacity: 0;
+    transform: translateY(8px);
+}
+.confirm-text {
+    font-size: 14px;
+    color: #64748b;
+    margin: 0 0 28px;
+    animation: fadeUp 0.3s ease forwards 0.5s;
+    opacity: 0;
+    transform: translateY(8px);
+}
+@keyframes fadeUp {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+.confirm-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    animation: fadeUp 0.3s ease forwards 0.55s;
+    opacity: 0;
+    transform: translateY(8px);
+}
+.confirm-actions--center {
+    justify-content: center;
+}
+.btn-confirm-cancel {
+    flex: 1;
+    padding: 11px 0;
+    background: #64748b;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.btn-confirm-cancel:hover {
+    background: #475569;
+}
+.btn-confirm-yes {
+    flex: 1;
+    padding: 11px 0;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.btn-confirm-yes--blue {
+    background: #1d4ed8;
+}
+.btn-confirm-yes--blue:hover:not(:disabled) {
+    background: #1e40af;
+}
+.btn-confirm-yes--yellow {
+    background: #d97706;
+}
+.btn-confirm-yes--yellow:hover {
+    background: #b45309;
+}
+.btn-confirm-yes--red {
+    background: #ef4444;
+}
+.btn-confirm-yes--red:hover:not(:disabled) {
+    background: #dc2626;
+}
+.btn-confirm-yes--green {
+    background: #16a34a;
+    min-width: 100px;
+    max-width: 140px;
+    flex: none;
+    padding: 11px 32px;
+}
+.btn-confirm-yes--green:hover {
+    background: #15803d;
+}
+.btn-confirm-yes--errored {
+    background: #ef4444;
+    min-width: 100px;
+    max-width: 140px;
+    flex: none;
+    padding: 11px 32px;
+}
+.btn-confirm-yes--errored:hover {
+    background: #dc2626;
+}
+.btn-confirm-yes:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
 
 /* ===== Transition ===== */
 .confirm-fade-enter-active {
