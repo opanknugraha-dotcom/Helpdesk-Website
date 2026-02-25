@@ -4,6 +4,7 @@ import axios from "@/plugins/axios";
 import { useRouter } from "vue-router";
 import feather from "feather-icons";
 import { onMounted } from "vue";
+import logo from "@/images/svaraiconsatu.png";
 
 const router = useRouter();
 const step = ref(1); // 1: email form, 2: success message
@@ -42,15 +43,17 @@ onMounted(() => {
 
                 <!-- LEFT PANEL -->
                 <div class="w-5/12 bg-gradient-to-b from-[#213b6d] to-[#4e89da] p-10 flex flex-col justify-between relative">
+                    
                     <button @click="goBack" class="flex items-center text-white/80 hover:text-white transition-colors mb-8 group z-10">
                         <i data-feather="arrow-left" class="w-5 h-5 mr-2 transition-transform group-hover:-translate-x-1"></i>
                         <span class="font-medium">Kembali ke Login</span>
                     </button>
 
                     <div class="text-center text-white flex-1 flex flex-col justify-center items-center z-10">
-                        <div class="w-20 h-20 bg-white/10 rounded-3xl flex items-center justify-center backdrop-blur-md mb-8 border border-white/20 shadow-lg">
-                            <i data-feather="key" class="w-10 h-10 text-blue-200"></i>
+                        <div class="w-24 h-24 bg-white/10 rounded-3xl flex items-center justify-center backdrop-blur-md mb-8 border border-white/20 shadow-lg p-4">
+                            <img :src="logo" alt="Svara Logo" class="w-full h-full object-contain" />
                         </div>
+                        
                         <h1 class="text-4xl font-extrabold mb-4 leading-tight tracking-tight">
                             Lupa<br /><span class="font-light">Kata Sandi?</span>
                         </h1>

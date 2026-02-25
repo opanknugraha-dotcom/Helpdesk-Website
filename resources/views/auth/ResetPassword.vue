@@ -3,6 +3,7 @@ import { ref, onMounted, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import axios from "@/plugins/axios";
 import feather from "feather-icons";
+import logo from "@/images/svaraiconsatu.png";  
 
 const route = useRoute();
 const router = useRouter();
@@ -58,8 +59,8 @@ onMounted(() => {
                 <!-- LEFT PANEL -->
                 <div class="w-5/12 bg-gradient-to-b from-[#213b6d] to-[#4e89da] p-10 flex flex-col justify-between relative">
                     <div class="text-center text-white flex-1 flex flex-col justify-center items-center z-10">
-                        <div class="w-20 h-20 bg-white/10 rounded-3xl flex items-center justify-center backdrop-blur-md mb-8 border border-white/20 shadow-lg">
-                            <i data-feather="shield" class="w-10 h-10 text-blue-200"></i>
+                        <div class="w-24 h-24 bg-white/10 rounded-3xl flex items-center justify-center backdrop-blur-md mb-8 border border-white/20 shadow-lg p-4">
+                            <img :src="logo" alt="Svara Logo" class="w-full h-full object-contain" />
                         </div>
                         <h1 class="text-4xl font-extrabold mb-4 leading-tight tracking-tight">
                             Buat<br /><span class="font-light">Password Baru</span>

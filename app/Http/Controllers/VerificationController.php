@@ -36,20 +36,22 @@ class VerificationController extends Controller
         try {
             $user = User::findOrFail($id);
 
+// Bagian di dalam public function verify
             if ($request->status === 'rejected') {
-                // 1. Kirim Email pemberitahuan penolakan sebelum data dihapus
+                // 1. UPDATE status jadi rejected (JANGAN DI-DELETE)
+                $user->status = 'rejected';
+                $user->save();
+
+                // 2. Kirim Email (Tetap seperti kode lo)
                 try {
                     Mail::to($user->email)->send(new UserVerificationStatus($user, 'rejected'));
                 } catch (\Exception $mailError) {
                     Log::error("Gagal kirim email penolakan: " . $mailError->getMessage());
                 }
 
-                // 2. Hapus data user dari database
-                $user->delete();
-
                 return response()->json([
-                    'message' => 'User telah ditolak dan data berhasil dihapus dari sistem',
-                    'data' => null
+                    'message' => 'User telah ditolak',
+                    'data' => $user // Balikin data user ke Vue
                 ], 200);
             }
 
