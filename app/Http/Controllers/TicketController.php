@@ -414,7 +414,7 @@ class TicketController extends Controller
             ]);
         }
 
-        // Email ke admin (tidak berubah)
+        // Email ke admin 
         try {
             $adminEmail = config('mail.admin_notification_email');
             $email = (new \App\Mail\AdminNotification(
@@ -478,7 +478,7 @@ class TicketController extends Controller
             ]);
         }
 
-        // Email ke admin (tidak berubah)
+        // Email ke admin 
         try {
             $adminEmail = config('mail.admin_notification_email');
             $email = (new \App\Mail\AdminNotification(

@@ -41,7 +41,6 @@ class StaffController extends Controller
                 'avatar' => 'nullable|image|mimes:jpg,jpeg,png|max:10240'
             ]);
 
-            // Mulai Transaksi agar jika email gagal, data user dibatalkan (opsional, tapi disarankan)
             DB::beginTransaction();
 
             $path = $request->hasFile('avatar')
@@ -113,7 +112,6 @@ class StaffController extends Controller
                 $staff->password = Hash::make($request->password);
                 $staff->password_asli = $request->password;
                 
-                // Opsional: Kirim email lagi jika password diubah
                 Mail::to($staff->email)->send(new UserRegisteredMail($staff, $request->password));
             }
 

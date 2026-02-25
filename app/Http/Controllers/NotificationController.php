@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Notification;
-use App\Models\NotificationRead; 
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -113,7 +112,7 @@ class NotificationController extends Controller
                 ->findOrFail($id);
         }
 
-        // Hapus pengecekan user_id === auth id, langsung tandai terbaca
+        // Hapus pengecekan user_id 
         if (!$notification->read_at) {
             $notification->markAsRead();
         }
@@ -156,7 +155,7 @@ class NotificationController extends Controller
             $notification = Notification::where('user_id', $user->id)->findOrFail($id);
         }
 
-        // Hapus pengecekan user_id === auth id
+        // Hapus pengecekan user_id
         $notification->markAsRead();
 
         return response()->json([

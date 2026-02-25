@@ -88,10 +88,10 @@ class ProfileController extends Controller
 
             // KIRIM EMAIL NOTIFIKASI KE ADMIN DAN USER
             if ($passwordChanged) {
-                // 1. Kirim ke User
+                // Kirim ke User
                 Mail::to($user->email)->send(new PasswordChangedNotification($user, 'user'));
                 
-                // 2. Kirim ke Admin
+                // Kirim ke Admin
                 Mail::to('paradillaafifah@gmail.com')->send(new PasswordChangedNotification($user, 'admin'));
             }
 
