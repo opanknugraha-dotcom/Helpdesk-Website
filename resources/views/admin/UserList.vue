@@ -526,9 +526,7 @@ watch(perPage, () => {
             </div>
         </div>
 
-        <!-- =============================================
-             MODAL: Tambah Pengguna
-             ============================================= -->
+        <!--  MODAL: Tambah Pengguna  -->
         <Teleport to="body">
             <div v-if="showAddModal" class="modal-overlay">
                 <div class="modal-box">
@@ -744,9 +742,7 @@ watch(perPage, () => {
             </div>
         </Teleport>
 
-        <!-- =============================================
-             MODAL: Ubah Pengguna
-             ============================================= -->
+        <!--  MODAL: Ubah Pengguna  -->
         <Teleport to="body">
             <div v-if="showEditModal" class="modal-overlay">
                 <div class="modal-box">
@@ -942,9 +938,7 @@ watch(perPage, () => {
             </div>
         </Teleport>
 
-        <!-- =============================================
-             MODAL: Konfirmasi Batal Tambah
-             ============================================= -->
+        <!--  MODAL: Konfirmasi Batal Tambah  -->
         <Teleport to="body">
             <Transition name="confirm-fade">
                 <div v-if="showCancelAddModal" class="modal-overlay">
@@ -1005,9 +999,7 @@ watch(perPage, () => {
             </Transition>
         </Teleport>
 
-        <!-- =============================================
-             MODAL: Konfirmasi Batal Edit
-             ============================================= -->
+        <!--  MODAL: Konfirmasi Batal Edit  -->
         <Teleport to="body">
             <Transition name="confirm-fade">
                 <div v-if="showCancelEditModal" class="modal-overlay">
@@ -1068,9 +1060,7 @@ watch(perPage, () => {
             </Transition>
         </Teleport>
 
-        <!-- =============================================
-             MODAL: Konfirmasi Tambah User
-             ============================================= -->
+        <!--  MODAL: Konfirmasi Tambah User  -->
         <Teleport to="body">
             <Transition name="confirm-fade">
                 <div
@@ -1155,9 +1145,7 @@ watch(perPage, () => {
             </Transition>
         </Teleport>
 
-        <!-- =============================================
-             MODAL: Konfirmasi Simpan Perubahan
-             ============================================= -->
+        <!--  MODAL: Konfirmasi Simpan Perubahan  -->
         <Teleport to="body">
             <Transition name="confirm-fade">
                 <div
@@ -1226,9 +1214,7 @@ watch(perPage, () => {
             </Transition>
         </Teleport>
 
-        <!-- =============================================
-             MODAL: Konfirmasi Hapus
-             ============================================= -->
+        <!--  MODAL: Konfirmasi Hapus  -->
         <Teleport to="body">
             <Transition name="confirm-fade">
                 <div
@@ -1316,9 +1302,7 @@ watch(perPage, () => {
             </Transition>
         </Teleport>
 
-        <!-- =============================================
-             MODAL: Sukses Custom
-             ============================================= -->
+        <!--  MODAL: Sukses Custom  -->
         <Teleport to="body">
             <Transition name="confirm-fade">
                 <div v-if="showSuccessModal" class="modal-overlay">
@@ -1369,15 +1353,12 @@ watch(perPage, () => {
             </Transition>
         </Teleport>
 
-        <!-- =============================================
-             MODAL: Gagal Custom
-             ============================================= -->
+        <!--  MODAL: Gagal Custom  -->
         <Teleport to="body">
             <Transition name="confirm-fade">
                 <div v-if="showErrorModal" class="modal-overlay">
                     <div class="confirm-modal-box">
                         <div class="confirm-icon-wrap">
-                            <!-- Lingkaran animasi merah — identik dengan sukses -->
                             <svg
                                 class="confirm-icon-circle"
                                 viewBox="0 0 100 100"
@@ -1394,7 +1375,6 @@ watch(perPage, () => {
                                     class="circle-draw"
                                 />
                             </svg>
-                            <!-- Icon X dengan animasi popIn — identik dengan sukses -->
                             <div class="confirm-icon-inner">
                                 <svg
                                     class="confirm-icon-svg"

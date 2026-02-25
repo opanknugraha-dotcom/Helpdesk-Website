@@ -115,6 +115,15 @@ const getTypeLabel = (type) => {
     return labels[type] || type;
 };
 
+const formatPriorityText = (text) => {
+    if (!text) return text;
+
+    return text
+        .replace(/high/gi, "Tinggi")
+        .replace(/medium/gi, "Sedang")
+        .replace(/low/gi, "Rendah");
+};
+
 const getTypeIcon = (type) => {
     const icons = {
         new_ticket: "file-text",
@@ -156,7 +165,7 @@ const openAttachment = (attachment) => {
     window.open(`/storage/${attachment.file_path}`, "_blank");
 };
 
-// ── Menu titik 3 ──
+// Menu titik 3 
 const toggleMenu = (e, id) => {
     e.stopPropagation();
     openMenuId.value = openMenuId.value === id ? null : id;
@@ -177,14 +186,13 @@ const markAsRead = async (e) => {
         await fetchNotifications(currentPage.value);
         await fetchStats();
 
-        // ← Tambah ini juga
         await notificationStore.fetchUnreadCount();
     } catch (err) {
         console.error(err);
     }
 };
 
-// ── Pilih semua / checkbox ──
+// Pilih semua / checkbox
 const toggleSelectMode = (e) => {
     e.stopPropagation();
     closeMenu();
@@ -215,12 +223,12 @@ const toggleSelectAll = () => {
 const askDelete = (e, id) => {
     e.stopPropagation();
     closeMenu();
-    deleteTarget.value = id; // hapus satu
+    deleteTarget.value = id;
     showDeleteConfirm.value = true;
 };
 
 const askDeleteSelected = () => {
-    deleteTarget.value = null; // hapus yang dipilih
+    deleteTarget.value = null; 
     showDeleteConfirm.value = true;
 };
 
@@ -245,7 +253,6 @@ const proceedDelete = async () => {
         }
         await fetchNotifications(currentPage.value);
         await fetchStats();
-        // Modal sukses custom (menggantikan Swal success)
         successMessage.value = "Notifikasi berhasil dihapus.";
         showSuccessModal.value = true;
     } catch (err) {
@@ -855,7 +862,9 @@ watch(showDetailModal, async () => {
                             </div>
                         </div>
 
-                        <p class="notif-message">{{ notification.message }}</p>
+                        <p class="notif-message">
+                            {{ formatPriorityText(notification.message) }}
+                        </p>
 
                         <div class="notif-meta">
                             <span
@@ -1160,7 +1169,7 @@ watch(showDetailModal, async () => {
                         <div class="message-block">
                             <p class="message-label">Pesan</p>
                             <p class="message-text">
-                                {{ selectedNotification.message }}
+                                {{ formatPriorityText(selectedNotification.message) }}
                             </p>
                         </div>
                         <div

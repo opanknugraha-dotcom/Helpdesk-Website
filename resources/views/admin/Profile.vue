@@ -309,7 +309,7 @@ onMounted(async () => {
                         data-feather="edit-2"
                         style="width: 15px; height: 15px; margin-right: 6px"
                     ></i>
-                    Edit Profil
+                    Ubah Profil
                 </button>
             </div>
         </div>
@@ -366,7 +366,7 @@ onMounted(async () => {
                             <i data-feather="lock"></i>
                         </div>
                         <div class="pf-info-item__content">
-                            <span class="pf-info-item__label">Password</span>
+                            <span class="pf-info-item__label">Kata Sandi</span>
                             <div class="pf-password-row">
                                 <span class="pf-info-item__value">
                                     {{
@@ -431,7 +431,7 @@ onMounted(async () => {
                             data-feather="key"
                             style="width: 14px; height: 14px; margin-right: 6px"
                         ></i>
-                        Ubah Password
+                        Ubah Kata Sandi
                     </button>
                 </div>
             </div>
@@ -489,9 +489,7 @@ onMounted(async () => {
             </div>
         </div>
 
-        <!-- ════════════════════════════════
-             MODAL EDIT PROFIL
-             ════════════════════════════════ -->
+        <!-- MODAL EDIT PROFIL -->
         <Teleport to="body">
             <div v-if="showEditModal" class="pf-modal-overlay">
                 <div class="pf-modal">
@@ -500,7 +498,7 @@ onMounted(async () => {
                             <div class="pf-modal__header-icon">
                                 <i data-feather="edit-2"></i>
                             </div>
-                            <h3>Edit Profil</h3>
+                            <h3>Ubah Profil</h3>
                         </div>
                         <button
                             @click="confirmCancelProfile"
@@ -644,9 +642,7 @@ onMounted(async () => {
             </div>
         </Teleport>
 
-        <!-- ════════════════════════════════
-             MODAL UBAH PASSWORD
-             ════════════════════════════════ -->
+        <!-- MODAL UBAH PASSWORD -->
         <Teleport to="body">
             <div v-if="showChangePasswordModal" class="pf-modal-overlay">
                 <div class="pf-modal">
@@ -657,7 +653,7 @@ onMounted(async () => {
                             >
                                 <i data-feather="key"></i>
                             </div>
-                            <h3>Ubah Password</h3>
+                            <h3>Ubah Kata Sandi</h3>
                         </div>
                         <button
                             @click="confirmCancelPassword"
@@ -684,7 +680,7 @@ onMounted(async () => {
                                     required
                                     minlength="6"
                                     class="pf-input pf-input--padded-right"
-                                    placeholder="Masukkan password baru"
+                                    placeholder="Masukkan kata sandi baru"
                                 />
                                 <button
                                     type="button"
@@ -730,7 +726,7 @@ onMounted(async () => {
                         </div>
                         <div class="pf-form-group">
                             <label class="pf-form-label"
-                                >Konfirmasi Password</label
+                                >Konfirmasi Kata Sandi</label
                             >
                             <div class="pf-input-wrap">
                                 <i
@@ -747,7 +743,7 @@ onMounted(async () => {
                                     required
                                     minlength="6"
                                     class="pf-input pf-input--padded-right"
-                                    placeholder="Ulangi password baru"
+                                    placeholder="Ulangi kata sandi baru"
                                 />
                                 <button
                                     type="button"
@@ -812,7 +808,7 @@ onMounted(async () => {
                                 {{
                                     loading
                                         ? "Memperbarui..."
-                                        : "Update Password"
+                                        : "Perubahan Kata Sandi"
                                 }}
                             </button>
                             <button
@@ -828,9 +824,7 @@ onMounted(async () => {
             </div>
         </Teleport>
 
-        <!-- ════════════════════════════════
-             KONFIRMASI BATAL EDIT PROFIL
-             ════════════════════════════════ -->
+        <!-- KONFIRMASI BATAL EDIT PROFIL -->
         <Teleport to="body">
             <Transition name="confirm-fade">
                 <div v-if="showConfirmCancelProfile" class="pf-modal-overlay">
@@ -891,9 +885,7 @@ onMounted(async () => {
             </Transition>
         </Teleport>
 
-        <!-- ════════════════════════════════
-             KONFIRMASI BATAL UBAH PASSWORD
-             ════════════════════════════════ -->
+        <!-- KONFIRMASI BATAL UBAH PASSWORD -->
         <Teleport to="body">
             <Transition name="confirm-fade">
                 <div v-if="showConfirmCancelPassword" class="pf-modal-overlay">
@@ -954,9 +946,7 @@ onMounted(async () => {
             </Transition>
         </Teleport>
 
-        <!-- ════════════════════════════════
-             KONFIRMASI SIMPAN PROFIL
-             ════════════════════════════════ -->
+        <!--  KONFIRMASI SIMPAN PROFIL -->
         <Teleport to="body">
             <Transition name="confirm-fade">
                 <div v-if="showConfirmSaveProfile" class="pf-modal-overlay">
@@ -1039,9 +1029,7 @@ onMounted(async () => {
             </Transition>
         </Teleport>
 
-        <!-- ════════════════════════════════
-             KONFIRMASI UBAH PASSWORD
-             ════════════════════════════════ -->
+        <!--  KONFIRMASI UBAH PASSWORD  -->
         <Teleport to="body">
             <Transition name="confirm-fade">
                 <div v-if="showConfirmSavePassword" class="pf-modal-overlay">
@@ -1126,9 +1114,7 @@ onMounted(async () => {
             </Transition>
         </Teleport>
 
-        <!-- ════════════════════════════════
-             SUKSES SIMPAN PROFIL
-             ════════════════════════════════ -->
+        <!--  SUKSES SIMPAN PROFIL  -->
         <Teleport to="body">
             <Transition name="confirm-fade">
                 <div v-if="showSuccessProfile" class="pf-modal-overlay">
@@ -1181,9 +1167,7 @@ onMounted(async () => {
             </Transition>
         </Teleport>
 
-        <!-- ════════════════════════════════
-             SUKSES UBAH PASSWORD
-             ════════════════════════════════ -->
+        <!--  SUKSES UBAH PASSWORD  -->
         <Teleport to="body">
             <Transition name="confirm-fade">
                 <div v-if="showSuccessPassword" class="pf-modal-overlay">
@@ -1236,9 +1220,7 @@ onMounted(async () => {
             </Transition>
         </Teleport>
 
-        <!-- ════════════════════════════════
-             MODAL ERROR — tampilan sama dengan sukses, warna merah
-             ════════════════════════════════ -->
+        <!--  MODAL ERROR  -->
         <Teleport to="body">
             <Transition name="confirm-fade">
                 <div v-if="showErrorModal" class="pf-modal-overlay">
@@ -1273,10 +1255,8 @@ onMounted(async () => {
                                     stroke-linejoin="round"
                                 >
                                     <polyline points="20 6 9 17 4 12" />
-                                    <!-- Override: pakai X bukan centang -->
                                 </svg>
                             </div>
-                            <!-- Overlay X icon terpisah agar tidak bentrok dengan polyline sukses -->
                             <div
                                 class="confirm-icon-inner confirm-icon-inner--override"
                             >

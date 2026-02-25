@@ -195,7 +195,7 @@
             <div class="header-icon">
                 <i class="fa-solid fa-key"></i>
             </div>
-            <h1>Reset Password</h1>
+            <h1>Atur Ulang Kata Sandi</h1>
             <p>Svara Helpdesk</p>
         </div>
 
@@ -203,28 +203,28 @@
             <p class="greeting">Halo, {{ $user->name }}!</p>
             <p class="text">
                 Kami menerima permintaan untuk mereset kata sandi akun Anda di <strong>Svara Helpdesk</strong>.
-                Klik tombol di bawah ini untuk membuat password baru.
+                Klik tombol di bawah ini untuk membuat kata sandi baru.
             </p>
 
             <div class="btn-wrapper">
                 <a href="{{ $resetUrl }}" class="btn">
-                    <i class="fa-solid fa-rotate-right"></i> Reset Password Saya
+                    <i class="fa-solid fa-rotate-right"></i> Atur Ulang Kata Sandi Saya
                 </a>
             </div>
 
             <div class="alert alert-warning">
-                <p><i class="fa-solid fa-clock" style="color:#d97706; margin-right:6px;"></i> <strong>Link ini hanya
+                <p><i class="fa-solid fa-clock" style="color:#d97706; margin-right:6px;"></i> <strong>Tautan ini hanya
                         berlaku selama 60 menit.</strong></p>
             </div>
 
             <div class="alert alert-info">
                 <p><i class="fa-solid fa-lock" style="color:#3b82f6; margin-right:6px;"></i> Jika Anda tidak meminta
-                    reset password, abaikan email ini. Akun Anda tetap aman.</p>
+                    pengaturan ulang kata sandi, abaikan email ini. Akun Anda tetap aman.</p>
             </div>
 
             <div class="link-fallback">
                 <p><i class="fa-solid fa-link" style="margin-right:5px;"></i> Jika tombol di atas tidak berfungsi, salin
-                    link berikut:</p>
+                    tautan berikut:</p>
                 <div class="scroll-container">
                     <a href="{{ $resetUrl }}">{{ $resetUrl }}</a>
                 </div>

@@ -27,7 +27,7 @@ const statusForm = ref({ status: "" });
 const replyForm = ref({ content: "" });
 const replyAttachments = ref([]);
 
-// ── Modal loading, sukses, error & peringatan custom ──
+// Modal loading, sukses, error & peringatan 
 const showLoadingModal   = ref(false);
 const loadingMessage     = ref("Mohon tunggu...");
 const showSuccessModal   = ref(false);
@@ -70,7 +70,7 @@ const formatPriority = (priority) => {
     return map[priority] || priority;
 };
 
-// ── Modal konfirmasi status ──
+// Modal konfirmasi status 
 const showStatusModal = ref(false);
 const openStatusModal = () => { showStatusModal.value = true; };
 const cancelStatusModal = () => { showStatusModal.value = false; };
@@ -240,13 +240,13 @@ onMounted(() => {
 <template>
     <div class="p-6">
 
-        <!-- ── TOMBOL KEMBALI ── -->
+        <!-- TOMBOL KEMBALI -->
         <button @click="goBack" class="td-back-btn">
             <i data-feather="arrow-left" class="td-back-btn__icon"></i>
             Kembali ke Daftar Tiket
         </button>
 
-        <!-- ── Modal Konfirmasi Status ── -->
+        <!-- Modal Konfirmasi Status -->
         <teleport to="body">
             <transition name="confirm-fade">
                 <div v-if="showStatusModal" class="modal-overlay" @click.self="cancelStatusModal">
@@ -288,7 +288,7 @@ onMounted(() => {
             </transition>
         </teleport>
 
-        <!-- ── Modal Loading ── -->
+        <!-- Modal Loading -->
         <teleport to="body">
             <transition name="confirm-fade">
                 <div v-if="showLoadingModal" class="modal-overlay">
@@ -303,7 +303,7 @@ onMounted(() => {
             </transition>
         </teleport>
 
-        <!-- ── Modal Sukses ── -->
+        <!-- Modal Sukses -->
         <teleport to="body">
             <transition name="confirm-fade">
                 <div v-if="showSuccessModal" class="modal-overlay">
@@ -328,7 +328,7 @@ onMounted(() => {
             </transition>
         </teleport>
 
-        <!-- ── Modal Gagal ── -->
+        <!-- Modal Gagal -->
         <teleport to="body">
             <transition name="confirm-fade">
                 <div v-if="showErrorModal" class="modal-overlay">
@@ -354,17 +354,15 @@ onMounted(() => {
             </transition>
         </teleport>
 
-        <!-- ── Modal Peringatan ── -->
+        <!-- Modal Peringatan -->
         <teleport to="body">
             <transition name="confirm-fade">
                 <div v-if="showWarningModal" class="modal-overlay">
                     <div class="confirm-modal-box">
                         <div class="confirm-icon-wrap">
-                            <!-- Lingkaran animasi kuning/oranye -->
                             <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
                                 <circle cx="50" cy="50" r="46" stroke="#d97706" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
                             </svg>
-                            <!-- Icon segitiga peringatan dengan animasi pop -->
                             <div class="confirm-icon-inner">
                                 <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>

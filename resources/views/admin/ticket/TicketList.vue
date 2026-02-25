@@ -30,7 +30,7 @@ const formatPriority = (priority) => {
     const priorityMap = {
         high: "Tinggi",
         medium: "Sedang",
-        low: "Mudah",
+        low: "Rendah",
     };
     return priorityMap[priority] || priority;
 };
@@ -123,10 +123,10 @@ onMounted(async () => {
                     </svg>
                     <select v-model="filters.status" class="filter-select">
                         <option value="">Semua Status</option>
-                        <option value="pending">Pending</option>
-                        <option value="on_progress">On Progress</option>
-                        <option value="resolved">Resolved</option>
-                        <option value="rejected">Rejected</option>
+                        <option value="pending">Menunggu</option>
+                        <option value="on_progress">Diproses</option>
+                        <option value="resolved">Diselesaikan</option>
+                        <option value="rejected">Dibatalkan</option>
                     </select>
                 </div>
 
@@ -137,9 +137,9 @@ onMounted(async () => {
                     </svg>
                     <select v-model="filters.priority" class="filter-select">
                         <option value="">Semua Prioritas</option>
-                        <option value="high">High</option>
-                        <option value="medium">Medium</option>
-                        <option value="low">Low</option>
+                        <option value="high">Tinggi</option>
+                        <option value="medium">Sedang</option>
+                        <option value="low">Rendah</option>
                     </select>
                 </div>
 

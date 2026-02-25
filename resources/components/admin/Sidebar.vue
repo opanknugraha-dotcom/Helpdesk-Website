@@ -101,7 +101,6 @@ onMounted(() => {
                 >
                     <i data-feather="check-circle" class="w-5 h-5 mr-3"></i>
                     Verifikasi
-                    <!-- ← Badge pending count, sama persis seperti notifikasi -->
                     <span v-if="pendingCount > 0" class="notif-badge">
                         {{ pendingCount > 99 ? "99+" : pendingCount }}
                     </span>
@@ -138,7 +137,7 @@ onMounted(() => {
                 </RouterLink>
             </div>
 
-            <!-- Logout — selalu di paling bawah -->
+            <!-- Logout -->
             <div class="sidebar-nav__footer">
                 <a
                     @click="showLogoutModal = true"

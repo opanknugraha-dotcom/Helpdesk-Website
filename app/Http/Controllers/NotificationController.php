@@ -71,7 +71,7 @@ class NotificationController extends Controller
         $notifications = $query->latest()->paginate($request->per_page ?? 20);
 
         return response()->json([
-            'message' => 'Success',
+            'message' => 'Berhasil',
             'data'    => $notifications,
         ]);
     }
@@ -92,7 +92,7 @@ class NotificationController extends Controller
         $unread = (clone $baseQuery)->whereNull('read_at')->count();
 
         return response()->json([
-            'message' => 'Success',
+            'message' => 'Berhasil',
             'data'    => compact('total', 'read', 'unread'),
         ]);
     }
@@ -118,7 +118,7 @@ class NotificationController extends Controller
         }
 
         return response()->json([
-            'message' => 'Success',
+            'message' => 'Berhasil',
             'data'    => $notification,
         ]);
     }
@@ -139,7 +139,7 @@ class NotificationController extends Controller
         }
 
         return response()->json([
-            'message' => 'Success',
+            'message' => 'Berhasil',
             'data'    => ['count' => $count],
         ]);
     }
@@ -159,7 +159,7 @@ class NotificationController extends Controller
         $notification->markAsRead();
 
         return response()->json([
-            'message' => 'Notification marked as read',
+            'message' => 'Notifikasi ditandai sebagai dibaca',
             'data'    => $notification,
         ]);
     }
@@ -174,7 +174,7 @@ class NotificationController extends Controller
             ->update(['read_at' => now()]);
 
         return response()->json([
-            'message' => 'All notifications marked as read',
+            'message' => 'Semua notifikasi ditandai sebagai dibaca',
         ]);
     }
 
@@ -191,6 +191,6 @@ class NotificationController extends Controller
 
         $notification->delete();
 
-        return response()->json(['message' => 'Notification deleted']);
+        return response()->json(['message' => 'Notifikasi berhasil dihapus']);
     }
 }

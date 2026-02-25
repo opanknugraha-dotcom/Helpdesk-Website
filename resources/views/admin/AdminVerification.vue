@@ -58,7 +58,6 @@ const totalPages = computed(() => {
     return Math.ceil(pendingUsers.value.length / perPage.value);
 });
 
-// Tambahan: buka modal konfirmasi
 const handleVerify = (userId, status) => {
     confirmTarget.value = pendingUsers.value.find((u) => u.id === userId);
     confirmType.value = status;
@@ -71,7 +70,6 @@ const cancelConfirm = () => {
     confirmType.value = "";
 };
 
-// Tambahan: proses verifikasi setelah konfirmasi
 const doVerify = async () => {
     confirmLoading.value = true;
     const userId = confirmTarget.value.id;
@@ -84,7 +82,6 @@ const doVerify = async () => {
         showConfirmModal.value = false;
         confirmTarget.value = null;
 
-        // ← Perbarui badge sidebar secara realtime
         verificationStore.fetchPendingCount();
 
         Swal.fire({
@@ -409,7 +406,7 @@ onMounted(() => {
             </div>
         </div>
 
-        <!-- Modal Konfirmasi Verifikasi / Tolak (tambahan) -->
+        <!-- Modal Konfirmasi Verifikasi / Tolak  -->
         <Teleport to="body">
             <Transition name="confirm-fade">
                 <div

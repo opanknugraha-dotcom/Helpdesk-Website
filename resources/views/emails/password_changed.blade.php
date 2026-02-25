@@ -230,9 +230,9 @@
             </div>
             <h1>
                 @if ($recipient === 'admin')
-                    Notifikasi Perubahan Password
+                    Notifikasi Perubahan Kata Sandi
                 @else
-                    Password Berhasil Diubah
+                    Kata Sandi Berhasil Diubah
                 @endif
             </h1>
             <p>Svara Helpdesk</p>
@@ -280,7 +280,7 @@
                     <p>
                         <i class="fa-solid fa-triangle-exclamation"></i>
                         <strong>Bukan Anda yang melakukan ini?</strong><br>
-                        Jika Anda tidak mereset password, segera hubungi administrator sistem.
+                        Jika Anda tidak mengatur ulang kata sandi, segera hubungi administrator sistem.
                     </p>
                 </div>
             @else

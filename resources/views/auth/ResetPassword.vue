@@ -78,7 +78,7 @@ onMounted(() => {
                             class="text-4xl font-extrabold mb-4 leading-tight tracking-tight"
                         >
                             Buat<br /><span class="font-light"
-                                >Password Baru</span
+                                >Kata Sandi Baru</span
                             >
                         </h1>
                         <div
@@ -87,7 +87,7 @@ onMounted(() => {
                         <p
                             class="text-blue-100/80 text-sm leading-relaxed max-w-[200px]"
                         >
-                            Pastikan password baru Anda kuat dan mudah diingat.
+                            Pastikan kata sandi baru Anda kuat dan mudah diingat.
                         </p>
                     </div>
                     <div
@@ -114,7 +114,7 @@ onMounted(() => {
                             <p
                                 class="text-gray-500 text-sm leading-relaxed mb-8"
                             >
-                                Link reset password tidak valid atau sudah
+                                Link atur ulang kata sandi tidak valid atau sudah
                                 kedaluwarsa. Silakan minta link baru.
                             </p>
                             <RouterLink
@@ -127,29 +127,22 @@ onMounted(() => {
 
                         <!-- SUCCESS STATE -->
                         <div v-else-if="success" class="text-center">
-                            <div
-                                class="w-20 h-20 bg-green-100 rounded-3xl flex items-center justify-center mx-auto mb-6"
-                            >
-                                <i
-                                    data-feather="check-circle"
-                                    class="w-10 h-10 text-green-500"
-                                ></i>
-                            </div>
+                            
                             <h2 class="text-2xl font-black text-gray-800 mb-3">
-                                Password Berhasil Diubah!
+                                Kata Sandi Berhasil Diubah!
                             </h2>
                             <p
                                 class="text-gray-500 text-sm leading-relaxed mb-8"
                             >
                                 Kata sandi Anda telah berhasil diperbarui.
-                                Silakan login menggunakan password baru Anda.
+                                Silakan masuk menggunakan kata sandi baru Anda.
                             </p>
                             <button
                                 @click="goToLogin"
                                 class="w-full py-4 px-6 bg-[#213b6d] hover:bg-[#1a2e55] text-white rounded-2xl font-bold transition-all shadow-xl shadow-blue-900/20 flex items-center justify-center gap-2"
                             >
                                 <i data-feather="log-in" class="w-5 h-5"></i>
-                                Login Sekarang
+                                Masuk Sekarang
                             </button>
                         </div>
 
@@ -159,10 +152,10 @@ onMounted(() => {
                                 <h2
                                     class="text-3xl font-black text-gray-800 tracking-tight mb-2"
                                 >
-                                    Atur Ulang Password
+                                    Atur Ulang Kata Sandi
                                 </h2>
                                 <p class="text-gray-400 text-sm">
-                                    Masukkan password baru Anda di bawah ini.
+                                    Masukkan kata sandi baru Anda di bawah ini.
                                 </p>
                             </div>
 
@@ -174,7 +167,7 @@ onMounted(() => {
                                 <div class="space-y-2">
                                     <label
                                         class="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1"
-                                        >Password Baru</label
+                                        >Kata Sandi Baru</label
                                     >
                                     <div class="relative">
                                         <div
@@ -220,7 +213,7 @@ onMounted(() => {
                                 <div class="space-y-2">
                                     <label
                                         class="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1"
-                                        >Konfirmasi Password</label
+                                        >Konfirmasi Kata Sandi</label
                                     >
                                     <div class="relative">
                                         <div
@@ -240,7 +233,7 @@ onMounted(() => {
                                             "
                                             required
                                             class="w-full pl-12 pr-12 py-4 bg-gray-50 border border-gray-100 rounded-2xl text-sm transition-all focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white"
-                                            placeholder="Ulangi password baru"
+                                            placeholder="Ulangi kata sandi baru"
                                         />
                                         <button
                                             type="button"
@@ -282,7 +275,7 @@ onMounted(() => {
                                             v-if="!loading"
                                             class="flex items-center gap-2 tracking-wide"
                                         >
-                                            Simpan Password Baru
+                                            Simpan Kata Sandi Baru
                                             <i
                                                 data-feather="check"
                                                 class="w-5 h-5"

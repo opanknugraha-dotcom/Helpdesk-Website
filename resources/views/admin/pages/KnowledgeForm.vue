@@ -1,3 +1,217 @@
+<script>
+import axios from "@/plugins/axios";
+import Swal from "sweetalert2";
+import { QuillEditor } from "@vueup/vue-quill";
+import "@vueup/vue-quill/dist/vue-quill.snow.css";
+
+export default {
+    name: "KnowledgeForm",
+    components: { QuillEditor },
+    data() {
+        return {
+            editMode: false,
+            id: null,
+            loading: false,
+            uploadProgress: 0,
+            attachmentType: "file",
+            oldAttachment: null,
+            previewUrl: null,
+            playlists: [],
+            form: {
+                title: "",
+                playlist_id: null,
+                description: "",
+                attachment: null,
+                youtube_url: "",
+            },
+            storageUrl: "http://localhost:8000/storage/",
+            editorOptions: {
+                placeholder: "Tulis deskripsi di sini...",
+                modules: {
+                    toolbar: [
+                        ["bold", "italic", "underline", "strike"],
+                        [{ list: "ordered" }, { list: "bullet" }],
+                        [{ header: [1, 2, 3, false] }],
+                        ["clean"],
+                    ],
+                },
+                theme: "snow",
+            },
+            showSubmitModal: false,
+            showBackModal: false,
+            showSuccessModal: false,
+            successMessage: "",
+        };
+    },
+    computed: {
+        currentPreviewSrc() {
+            if (this.previewUrl) return this.previewUrl;
+            if (this.oldAttachment) return this.storageUrl + this.oldAttachment;
+            return null;
+        },
+        youtubeEmbedUrl() {
+            if (!this.form.youtube_url) return null;
+            const regExp =
+                /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+            const match = this.form.youtube_url.match(regExp);
+            return match && match[2].length === 11
+                ? `https://www.youtube.com/embed/${match[2]}`
+                : null;
+        },
+        fileName() {
+            if (this.form.attachment) return this.form.attachment.name;
+            if (this.oldAttachment) return this.oldAttachment.split("/").pop();
+            return "Tidak ada file";
+        },
+        isImage() {
+            const src = this.currentPreviewSrc?.toLowerCase() || "";
+            return src.match(/\.(jpg|jpeg|png|gif|webp)$/i);
+        },
+        isVideo() {
+            const src = this.currentPreviewSrc?.toLowerCase() || "";
+            return src.match(/\.(mp4|webm|ogg)$/i);
+        },
+    },
+    mounted() {
+        this.fetchPlaylists();
+        const id = this.$route.params.id;
+        if (id) {
+            this.editMode = true;
+            this.id = id;
+            this.loadData();
+        }
+    },
+    methods: {
+        async fetchPlaylists() {
+            try {
+                const res = await axios.get("/playlists");
+                this.playlists = res.data.data || res.data;
+            } catch (err) {
+                console.error("Gagal mengambil playlist", err);
+            }
+        },
+        async loadData() {
+            this.loading = true;
+            try {
+                const res = await axios.get(`/knowledge/${this.id}`);
+                this.form.title = res.data.title;
+                this.form.description = res.data.description;
+                this.form.playlist_id = res.data.playlist_id || null;
+
+                const attach = res.data.attachment;
+                if (
+                    attach &&
+                    (attach.includes("youtube.com") ||
+                        attach.includes("youtu.be"))
+                ) {
+                    this.form.youtube_url = attach;
+                    this.attachmentType = "youtube";
+                } else if (attach) {
+                    this.oldAttachment = attach;
+                    this.attachmentType = "file";
+                }
+            } catch (err) {
+                Swal.fire("Gagal", "Data tidak ditemukan", "error");
+                this.$router.push({ name: "admin.knowledge.list" });
+            } finally {
+                this.loading = false;
+            }
+        },
+        changeAttachmentType(type) {
+            if (this.attachmentType === type) return;
+            this.attachmentType = type;
+        },
+        handleFile(e) {
+            const file = e.target.files[0];
+            if (file) {
+                if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+                this.form.attachment = file;
+                this.previewUrl = URL.createObjectURL(file);
+                this.oldAttachment = null;
+            }
+        },
+        resetAttachment() {
+            this.form.attachment = null;
+            this.form.youtube_url = "";
+            this.previewUrl = null;
+            this.oldAttachment = null;
+            const input = document.querySelector(".file-input");
+            if (input) input.value = "";
+        },
+        openSubmitConfirm() {
+            this.showSubmitModal = true;
+        },
+        async proceedSubmit() {
+            this.showSubmitModal = false;
+            await this.submit();
+        },
+        openBackConfirm() {
+            this.showBackModal = true;
+        },
+        proceedBack() {
+            this.showBackModal = false;
+            this.$router.back();
+        },
+        closeSuccessModal() {
+            this.showSuccessModal = false;
+            this.successMessage = "";
+            this.$router.push({ name: "admin.knowledge.list" });
+        },
+
+        async submit() {
+            this.loading = true;
+            const fd = new FormData();
+            fd.append("title", this.form.title);
+            fd.append("description", this.form.description);
+            fd.append("playlist_id", this.form.playlist_id || "");
+
+            if (this.attachmentType === "file") {
+                if (this.form.attachment) {
+                    fd.append("attachment", this.form.attachment);
+                } else if (this.oldAttachment) {
+                    fd.append("attachment", this.oldAttachment);
+                }
+            } else {
+                fd.append("attachment", this.form.youtube_url);
+            }
+
+            if (this.editMode) fd.append("_method", "PUT");
+
+            try {
+                const url = this.editMode
+                    ? `/knowledge/${this.id}`
+                    : `/knowledge`;
+                await axios.post(url, fd, {
+                    headers: { "Content-Type": "multipart/form-data" },
+                    onUploadProgress: (p) => {
+                        if (this.form.attachment) {
+                            this.uploadProgress = Math.round(
+                                (p.loaded * 100) / p.total,
+                            );
+                        }
+                    },
+                });
+
+                this.successMessage = this.editMode
+                    ? "Data berhasil diperbarui."
+                    : "Tutor berhasil diupload.";
+                this.showSuccessModal = true;
+            } catch (err) {
+                console.error(err);
+                Swal.fire(
+                    "Gagal",
+                    "Terjadi kesalahan saat menyimpan data",
+                    "error",
+                );
+            } finally {
+                this.loading = false;
+                this.uploadProgress = 0;
+            }
+        },
+    },
+};
+</script>
+
 <template>
     <div class="wrapper">
         <h2>{{ editMode ? "Edit Tutor" : "Upload Tutor" }}</h2>
@@ -476,9 +690,6 @@
             </transition>
         </Teleport>
 
-        <!-- =============================================
-             ✅ MODAL SUKSES — DESAIN BARU
-             ============================================= -->
         <Teleport to="body">
             <transition name="confirm-fade">
                 <div v-if="showSuccessModal" class="modal-overlay">
@@ -529,225 +740,6 @@
         </Teleport>
     </div>
 </template>
-
-<script>
-import axios from "@/plugins/axios";
-import Swal from "sweetalert2";
-import { QuillEditor } from "@vueup/vue-quill";
-import "@vueup/vue-quill/dist/vue-quill.snow.css";
-
-export default {
-    name: "KnowledgeForm",
-    components: { QuillEditor },
-    data() {
-        return {
-            editMode: false,
-            id: null,
-            loading: false,
-            uploadProgress: 0,
-            attachmentType: "file",
-            oldAttachment: null,
-            previewUrl: null,
-            playlists: [],
-            form: {
-                title: "",
-                playlist_id: null,
-                description: "",
-                attachment: null,
-                youtube_url: "",
-            },
-            storageUrl: "http://localhost:8000/storage/",
-            editorOptions: {
-                placeholder: "Tulis deskripsi di sini...",
-                modules: {
-                    toolbar: [
-                        ["bold", "italic", "underline", "strike"],
-                        [{ list: "ordered" }, { list: "bullet" }],
-                        [{ header: [1, 2, 3, false] }],
-                        ["clean"],
-                    ],
-                },
-                theme: "snow",
-            },
-            // Modal states
-            showSubmitModal: false,
-            showBackModal: false,
-            // ✅ Modal sukses baru
-            showSuccessModal: false,
-            successMessage: "",
-        };
-    },
-    computed: {
-        currentPreviewSrc() {
-            if (this.previewUrl) return this.previewUrl;
-            if (this.oldAttachment) return this.storageUrl + this.oldAttachment;
-            return null;
-        },
-        youtubeEmbedUrl() {
-            if (!this.form.youtube_url) return null;
-            const regExp =
-                /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-            const match = this.form.youtube_url.match(regExp);
-            return match && match[2].length === 11
-                ? `https://www.youtube.com/embed/${match[2]}`
-                : null;
-        },
-        fileName() {
-            if (this.form.attachment) return this.form.attachment.name;
-            if (this.oldAttachment) return this.oldAttachment.split("/").pop();
-            return "Tidak ada file";
-        },
-        isImage() {
-            const src = this.currentPreviewSrc?.toLowerCase() || "";
-            return src.match(/\.(jpg|jpeg|png|gif|webp)$/i);
-        },
-        isVideo() {
-            const src = this.currentPreviewSrc?.toLowerCase() || "";
-            return src.match(/\.(mp4|webm|ogg)$/i);
-        },
-    },
-    mounted() {
-        this.fetchPlaylists();
-        const id = this.$route.params.id;
-        if (id) {
-            this.editMode = true;
-            this.id = id;
-            this.loadData();
-        }
-    },
-    methods: {
-        async fetchPlaylists() {
-            try {
-                const res = await axios.get("/playlists");
-                this.playlists = res.data.data || res.data;
-            } catch (err) {
-                console.error("Gagal mengambil playlist", err);
-            }
-        },
-        async loadData() {
-            this.loading = true;
-            try {
-                const res = await axios.get(`/knowledge/${this.id}`);
-                this.form.title = res.data.title;
-                this.form.description = res.data.description;
-                this.form.playlist_id = res.data.playlist_id || null;
-
-                const attach = res.data.attachment;
-                if (
-                    attach &&
-                    (attach.includes("youtube.com") ||
-                        attach.includes("youtu.be"))
-                ) {
-                    this.form.youtube_url = attach;
-                    this.attachmentType = "youtube";
-                } else if (attach) {
-                    this.oldAttachment = attach;
-                    this.attachmentType = "file";
-                }
-            } catch (err) {
-                Swal.fire("Gagal", "Data tidak ditemukan", "error");
-                this.$router.push({ name: "admin.knowledge.list" });
-            } finally {
-                this.loading = false;
-            }
-        },
-        changeAttachmentType(type) {
-            if (this.attachmentType === type) return;
-            this.attachmentType = type;
-        },
-        handleFile(e) {
-            const file = e.target.files[0];
-            if (file) {
-                if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
-                this.form.attachment = file;
-                this.previewUrl = URL.createObjectURL(file);
-                this.oldAttachment = null;
-            }
-        },
-        resetAttachment() {
-            this.form.attachment = null;
-            this.form.youtube_url = "";
-            this.previewUrl = null;
-            this.oldAttachment = null;
-            const input = document.querySelector(".file-input");
-            if (input) input.value = "";
-        },
-        openSubmitConfirm() {
-            this.showSubmitModal = true;
-        },
-        async proceedSubmit() {
-            this.showSubmitModal = false;
-            await this.submit();
-        },
-        openBackConfirm() {
-            this.showBackModal = true;
-        },
-        proceedBack() {
-            this.showBackModal = false;
-            this.$router.back();
-        },
-        // ✅ Tutup modal sukses lalu redirect
-        closeSuccessModal() {
-            this.showSuccessModal = false;
-            this.successMessage = "";
-            this.$router.push({ name: "admin.knowledge.list" });
-        },
-
-        // ── Proses ke backend (tidak diubah) ──
-        async submit() {
-            this.loading = true;
-            const fd = new FormData();
-            fd.append("title", this.form.title);
-            fd.append("description", this.form.description);
-            fd.append("playlist_id", this.form.playlist_id || "");
-
-            if (this.attachmentType === "file") {
-                if (this.form.attachment) {
-                    fd.append("attachment", this.form.attachment);
-                } else if (this.oldAttachment) {
-                    fd.append("attachment", this.oldAttachment);
-                }
-            } else {
-                fd.append("attachment", this.form.youtube_url);
-            }
-
-            if (this.editMode) fd.append("_method", "PUT");
-
-            try {
-                const url = this.editMode
-                    ? `/knowledge/${this.id}`
-                    : `/knowledge`;
-                await axios.post(url, fd, {
-                    headers: { "Content-Type": "multipart/form-data" },
-                    onUploadProgress: (p) => {
-                        if (this.form.attachment) {
-                            this.uploadProgress = Math.round(
-                                (p.loaded * 100) / p.total,
-                            );
-                        }
-                    },
-                });
-
-                // ✅ Ganti Swal success → modal sukses baru
-                this.successMessage = this.editMode
-                    ? "Data berhasil diperbarui."
-                    : "Tutor berhasil diupload.";
-                this.showSuccessModal = true;
-            } catch (err) {
-                console.error(err);
-                Swal.fire(
-                    "Gagal",
-                    "Terjadi kesalahan saat menyimpan data",
-                    "error",
-                );
-            } finally {
-                this.loading = false;
-                this.uploadProgress = 0;
-            }
-        },
-    },
-};
-</script>
 
 <style scoped>
 .wrapper {
@@ -1131,9 +1123,6 @@ input:focus,
     opacity: 0;
 }
 
-/* ================================================================
-   ✅ MODAL SUKSES — DESAIN BARU
-   ================================================================ */
 .success-modal-box {
     background: white;
     border-radius: 20px;

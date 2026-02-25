@@ -26,10 +26,8 @@ export default {
             deleteTargetId: null,
             deleteLoading: false,
             showPasswordInput: false,
-            // Modal sukses custom
             showSuccessModal: false,
             successMessage: "",
-            // Modal gagal custom
             showErrorModal: false,
             errorMessage: "",
         };
@@ -577,9 +575,7 @@ export default {
             </div>
         </teleport>
 
-        <!-- =============================================
-             Modal Konfirmasi Batal
-             ============================================= -->
+        <!--  Modal Konfirmasi Batal  -->
         <teleport to="body">
             <transition name="confirm-fade">
                 <div v-if="showCancelModal" class="modal-overlay">
@@ -646,9 +642,7 @@ export default {
             </transition>
         </teleport>
 
-        <!-- =============================================
-             Modal Konfirmasi Simpan (mode Tambah)
-             ============================================= -->
+        <!--  Modal Konfirmasi Simpan  -->
         <teleport to="body">
             <transition name="confirm-fade">
                 <div
@@ -934,7 +928,6 @@ export default {
                                     class="circle-draw"
                                 />
                             </svg>
-                            <!-- Icon X dengan animasi pop — identik dengan sukses -->
                             <div class="confirm-icon-inner">
                                 <svg
                                     class="confirm-icon-svg"

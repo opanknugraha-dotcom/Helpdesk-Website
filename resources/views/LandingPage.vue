@@ -59,7 +59,7 @@ onMounted(() => {
                 </div>
 
                 <h2 class="text-3xl font-bold text-black mb-1">
-                    Login Pengguna
+                    Masuk Sebagai Pengguna
                 </h2>
                 <p class="text-gray-400 text-xs mb-10">
                     Akses layanan bantuan dan dukungan
@@ -141,7 +141,7 @@ onMounted(() => {
                     <i data-feather="settings" class="w-9 h-9 text-white"></i>
                 </div>
 
-                <h2 class="text-3xl font-bold text-black mb-1">Login Admin</h2>
+                <h2 class="text-3xl font-bold text-black mb-1">Masuk Sebagai Admin</h2>
                 <p class="text-gray-400 text-xs mb-10">
                     Kelola sistem dan layanan Svara Helpdesk
                 </p>

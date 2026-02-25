@@ -199,11 +199,11 @@
                 </div>
             </div>
 
-            <p class="text">Silakan login ke dashboard admin untuk melihat detail lebih lanjut.</p>
+            <p class="text">Silakan masuk ke beranda admin untuk melihat detail lebih lanjut.</p>
 
             <div class="btn-wrapper">
                 <a href="{{ config('app.frontend_url') }}/admin/dashboard" class="btn">
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Dashboard Admin
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka Beranda Admin
                 </a>
             </div>
         </div>

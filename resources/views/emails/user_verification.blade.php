@@ -304,11 +304,11 @@
             @if ($status === 'approved')
                 <div class="alert alert-success">
                     <p><i class="fa-solid fa-circle-check" style="color:#22c55e;"></i> Akun Anda telah aktif. Silakan
-                        login dan mulai gunakan layanan Svara Helpdesk.</p>
+                        masuk dan mulai gunakan layanan Svara Helpdesk.</p>
                 </div>
                 <div class="btn-wrapper">
                     <a href="{{ config('app.frontend_url') }}/auth/login" class="btn">
-                        <i class="fa-solid fa-right-to-bracket"></i> Login Sekarang
+                        <i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang
                     </a>
                 </div>
             @else

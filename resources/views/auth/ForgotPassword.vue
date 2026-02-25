@@ -54,7 +54,7 @@ onMounted(() => {
                             data-feather="arrow-left"
                             class="w-5 h-5 mr-2 transition-transform group-hover:-translate-x-1"
                         ></i>
-                        <span class="font-medium">Kembali ke Login</span>
+                        <span class="font-medium">Kembali ke Halaman Masuk</span>
                     </button>
 
                     <div
@@ -81,7 +81,7 @@ onMounted(() => {
                         <p
                             class="text-blue-100/80 text-sm leading-relaxed max-w-[200px]"
                         >
-                            Kami akan mengirimkan link reset ke email Anda.
+                            Kami akan mengirimkan tautan atur ulang ke email Anda.
                         </p>
                     </div>
 
@@ -93,13 +93,13 @@ onMounted(() => {
                 <!-- RIGHT PANEL -->
                 <div class="w-7/12 p-12 flex items-center bg-white">
                     <div class="w-full max-w-sm mx-auto">
-                        <!-- STEP 1: EMAIL FORM -->
+                        <!--  EMAIL FORM -->
                         <div v-if="step === 1">
                             <div class="mb-10 text-center md:text-left">
                                 <h2
                                     class="text-3xl font-black text-gray-800 tracking-tight mb-2"
                                 >
-                                    Reset Password
+                                    Atur Ulang Kata Sandi
                                 </h2>
                                 <p class="text-gray-400 text-sm">
                                     Masukkan alamat email yang terdaftar pada
@@ -114,7 +114,7 @@ onMounted(() => {
                                 <div class="space-y-2">
                                     <label
                                         class="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1"
-                                        >Email Address</label
+                                        >Alamat Email</label
                                     >
                                     <div class="relative">
                                         <div
@@ -158,7 +158,7 @@ onMounted(() => {
                                             v-if="!loading"
                                             class="flex items-center gap-2 tracking-wide"
                                         >
-                                            Kirim Link Reset
+                                            Kirim Tautan Atur Ulang
                                             <i
                                                 data-feather="send"
                                                 class="w-5 h-5 group-hover:translate-x-1 transition-transform"
@@ -194,16 +194,9 @@ onMounted(() => {
                             </form>
                         </div>
 
-                        <!-- STEP 2: SUCCESS MESSAGE -->
+                        <!--  SUCCESS MESSAGE -->
                         <div v-if="step === 2" class="text-center">
-                            <div
-                                class="w-20 h-20 bg-green-100 rounded-3xl flex items-center justify-center mx-auto mb-6"
-                            >
-                                <i
-                                    data-feather="check-circle"
-                                    class="w-10 h-10 text-green-500"
-                                ></i>
-                            </div>
+                        
                             <h2 class="text-2xl font-black text-gray-800 mb-3">
                                 Cek Email Anda!
                             </h2>
@@ -223,7 +216,7 @@ onMounted(() => {
                                 @click="goBack"
                                 class="w-full py-4 px-6 bg-[#213b6d] hover:bg-[#1a2e55] text-white rounded-2xl font-bold transition-all shadow-xl shadow-blue-900/20"
                             >
-                                Kembali ke Login
+                                Kembali ke Halaman Masuk
                             </button>
                         </div>
                     </div>

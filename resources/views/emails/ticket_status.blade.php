@@ -221,7 +221,7 @@
             <div class="header-icon">
                 <i class="fa-solid fa-ticket"></i>
             </div>
-            <h1>Update Status Tiket</h1>
+            <h1>Perubahan Status Tiket</h1>
             <p>Svara Helpdesk</p>
         </div>
 

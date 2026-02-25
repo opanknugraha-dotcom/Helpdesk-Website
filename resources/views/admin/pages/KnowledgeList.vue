@@ -1,3 +1,246 @@
+<script>
+import axios from "@/plugins/axios";
+import Swal from "sweetalert2";
+
+export default {
+    data() {
+        return {
+            list: [],
+            playlists: [],
+            search: "",
+            filter: "all",
+            fileUrl: "http://localhost:8000/storage/",
+            selectedItem: null,
+            currentPage: 1,
+            perPage: 10,
+            showConfirmModal: false,
+            confirmType: "",
+            confirmTarget: null,
+            confirmLoading: false,
+            showPlaylistSelect: false,
+            selectedPlaylistId: null,
+            showSuccessModal: false,
+            successMessage: "",
+        };
+    },
+    computed: {
+        filteredList() {
+            let filtered = this.list;
+            if (this.search) {
+                const searchLower = this.search.toLowerCase();
+                filtered = filtered.filter(
+                    (item) =>
+                        item.title.toLowerCase().includes(searchLower) ||
+                        (item.description &&
+                            item.description
+                                .toLowerCase()
+                                .includes(searchLower)),
+                );
+            }
+            if (this.filter !== "all") {
+                filtered = filtered.filter(
+                    (item) => item.playlist_id === this.filter,
+                );
+            }
+            return filtered;
+        },
+        paginatedList() {
+            const start = (this.currentPage - 1) * this.perPage;
+            return this.filteredList.slice(start, start + this.perPage);
+        },
+        totalPages() {
+            return Math.ceil(this.filteredList.length / this.perPage);
+        },
+        sidebarList() {
+            if (!this.selectedItem) return [];
+            const plId = this.selectedItem.playlist_id;
+            return plId
+                ? this.list.filter((i) => i.playlist_id === plId)
+                : this.list;
+        },
+    },
+    watch: {
+        search() {
+            this.currentPage = 1;
+        },
+        filter() {
+            this.currentPage = 1;
+        },
+        perPage() {
+            this.currentPage = 1;
+        },
+    },
+    mounted() {
+        this.fetchData();
+        this.fetchPlaylists();
+    },
+    methods: {
+        async fetchData() {
+            try {
+                const res = await axios.get("/knowledge");
+                this.list = res.data;
+            } catch (e) {
+                console.error("Gagal ambil data tutor", e);
+            }
+        },
+        handleSearch() {
+            this.currentPage = 1;
+        },
+        async fetchPlaylists() {
+            try {
+                const res = await axios.get("/playlists");
+                this.playlists = res.data;
+            } catch (e) {
+                console.error("Gagal ambil data kategori", e);
+            }
+        },
+        confirmGoToEdit(item) {
+            this.$router.push({
+                name: "admin.knowledge.edit",
+                params: { id: item.id },
+            });
+        },
+        getYoutubeID(url) {
+            if (!url) return null;
+            const regExp =
+                /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+            const match = url.match(regExp);
+            return match && match[2].length === 11 ? match[2] : null;
+        },
+        async showCreatePlaylist() {
+            const { value: name } = await Swal.fire({
+                title: "Buat Kategori Baru",
+                input: "text",
+                inputPlaceholder: "Nama kategori...",
+                showCancelButton: true,
+                confirmButtonColor: "#1d4ed8",
+            });
+            if (name) {
+                try {
+                    const res = await axios.post("/playlists", { name });
+                    this.playlists.push(res.data);
+                    Swal.fire("Berhasil", "Kategori ditambahkan", "success");
+                } catch (e) {
+                    Swal.fire("Gagal", "Terjadi kesalahan", "error");
+                }
+            }
+        },
+        async openAddToPlaylist(item) {
+            if (this.playlists.length === 0)
+                return Swal.fire(
+                    "Oops",
+                    "Buat kategori terlebih dahulu!",
+                    "info",
+                );
+            this.confirmTarget = item;
+            this.confirmType = "playlist";
+            this.selectedPlaylistId = null;
+            this.showPlaylistSelect = false;
+            this.showConfirmModal = true;
+        },
+        showDetail(item) {
+            this.selectedItem = item;
+            document.body.style.overflow = "hidden";
+        },
+        closeDetail() {
+            this.selectedItem = null;
+            document.body.style.overflow = "auto";
+        },
+        playNext() {
+            const idx = this.sidebarList.findIndex(
+                (i) => i.id === this.selectedItem.id,
+            );
+            if (idx < this.sidebarList.length - 1)
+                this.selectedItem = this.sidebarList[idx + 1];
+        },
+        getPlaylistName(id) {
+            const pl = this.playlists.find((p) => p.id === id);
+            return pl ? pl.name : null;
+        },
+        formatDate(dateString) {
+            if (!dateString) return "-";
+            return new Date(dateString).toLocaleDateString("id-ID", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+            });
+        },
+        stripHtml(html) {
+            const tmp = document.createElement("DIV");
+            tmp.innerHTML = html;
+            return tmp.textContent || tmp.innerText || "";
+        },
+        truncateText(text, maxLength) {
+            if (!text) return "";
+            return text.length > maxLength
+                ? text.substring(0, maxLength) + "..."
+                : text;
+        },
+        isImage(path) {
+            return path?.match(/\.(jpg|jpeg|png|gif|webp)$/i);
+        },
+        isVideo(path) {
+            return path?.match(/\.(mp4|webm|ogg)$/i);
+        },
+        remove(id) {
+            this.confirmTarget = this.list.find((i) => i.id === id);
+            this.confirmType = "delete";
+            this.showConfirmModal = true;
+        },
+        cancelConfirm() {
+            this.showConfirmModal = false;
+            this.confirmTarget = null;
+            this.confirmType = "";
+            this.showPlaylistSelect = false;
+            this.selectedPlaylistId = null;
+        },
+        closeSuccessModal() {
+            this.showSuccessModal = false;
+            this.successMessage = "";
+        },
+        async doConfirm() {
+            if (this.confirmType === "delete") {
+                this.confirmLoading = true;
+                try {
+                    await axios.delete(`/knowledge/${this.confirmTarget.id}`);
+                    await this.fetchData();
+                    this.showConfirmModal = false;
+                    this.successMessage = "Data telah dihapus.";
+                    this.showSuccessModal = true;
+                } catch (e) {
+                    Swal.fire("Gagal", "Gagal menghapus data.", "error");
+                } finally {
+                    this.confirmLoading = false;
+                }
+            } else if (this.confirmType === "playlist") {
+                if (!this.showPlaylistSelect) {
+                    this.showPlaylistSelect = true;
+                    return;
+                }
+                if (!this.selectedPlaylistId) return;
+                this.confirmLoading = true;
+                try {
+                    await axios.put(`/knowledge/${this.confirmTarget.id}`, {
+                        playlist_id: this.selectedPlaylistId,
+                    });
+                    await this.fetchData();
+                    this.showConfirmModal = false;
+                    this.showPlaylistSelect = false;
+                    this.selectedPlaylistId = null;
+                    this.successMessage =
+                        "Konten berhasil ditambahkan ke kategori.";
+                    this.showSuccessModal = true;
+                } catch (e) {
+                    Swal.fire("Gagal", "Gagal menyimpan ke kategori.", "error");
+                } finally {
+                    this.confirmLoading = false;
+                }
+            }
+        },
+    },
+};
+</script>
+
 <template>
     <div class="page-wrap">
         <!-- Page Header -->
@@ -39,7 +282,7 @@
                             stroke-linejoin="round"
                         />
                     </svg>
-                    Buat Playlist
+                    Buat Kategori
                 </button>
                 <router-link
                     :to="{ name: 'admin.knowledge.create' }"
@@ -262,12 +505,12 @@
                                         stroke-linejoin="round"
                                     />
                                 </svg>
-                                <span>Edit</span>
+                                <span>Ubah</span>
                             </button>
                             <button
                                 @click="openAddToPlaylist(item)"
                                 class="btn-action btn-action--playlist"
-                                title="Tambah ke Playlist"
+                                title="Tambah ke Kategori"
                             >
                                 <svg
                                     width="13"
@@ -301,7 +544,7 @@
                                         stroke-linecap="round"
                                     />
                                 </svg>
-                                <span>Playlist</span>
+                                <span>Kategori</span>
                             </button>
                             <button
                                 @click="remove(item.id)"
@@ -398,7 +641,7 @@
             </div>
         </div>
 
-        <!-- Modal Konfirmasi Playlist -->
+        <!-- Modal Konfirmasi Kategori -->
         <Teleport to="body">
             <transition name="confirm-fade">
                 <div
@@ -444,18 +687,18 @@
                         </div>
                         <h2 class="confirm-title">
                             <template v-if="!showPlaylistSelect"
-                                >Tambah ke Playlist?</template
+                                >Tambah ke Kategori?</template
                             >
-                            <template v-else>Pilih Playlist</template>
+                            <template v-else>Pilih Kategori</template>
                         </h2>
                         <p class="confirm-text">
                             <template v-if="!showPlaylistSelect"
                                 >Pindahkan
                                 <strong>{{ confirmTarget?.title }}</strong> ke
-                                salah satu playlist.</template
+                                salah satu kategori.</template
                             >
                             <template v-else
-                                >Pilih playlist tujuan untuk
+                                >Pilih kategori tujuan untuk
                                 <strong>{{ confirmTarget?.title }}</strong
                                 >.</template
                             >
@@ -469,7 +712,7 @@
                                 class="playlist-select"
                             >
                                 <option value="" disabled selected>
-                                    -- Pilih Playlist --
+                                    -- Pilih Kategori --
                                 </option>
                                 <option
                                     v-for="pl in playlists"
@@ -612,10 +855,6 @@
             </transition>
         </Teleport>
 
-        <!-- =============================================
-             ✅ MODAL SUKSES — DESAIN BARU
-             Pakai .success-modal-box, bukan .confirm-modal-box
-             ============================================= -->
         <Teleport to="body">
             <transition name="confirm-fade">
                 <div v-if="showSuccessModal" class="modal-overlay">
@@ -860,249 +1099,6 @@
         </div>
     </div>
 </template>
-
-<script>
-import axios from "@/plugins/axios";
-import Swal from "sweetalert2";
-
-export default {
-    data() {
-        return {
-            list: [],
-            playlists: [],
-            search: "",
-            filter: "all",
-            fileUrl: "http://localhost:8000/storage/",
-            selectedItem: null,
-            currentPage: 1,
-            perPage: 10,
-            showConfirmModal: false,
-            confirmType: "",
-            confirmTarget: null,
-            confirmLoading: false,
-            showPlaylistSelect: false,
-            selectedPlaylistId: null,
-            showSuccessModal: false,
-            successMessage: "",
-        };
-    },
-    computed: {
-        filteredList() {
-            let filtered = this.list;
-            if (this.search) {
-                const searchLower = this.search.toLowerCase();
-                filtered = filtered.filter(
-                    (item) =>
-                        item.title.toLowerCase().includes(searchLower) ||
-                        (item.description &&
-                            item.description
-                                .toLowerCase()
-                                .includes(searchLower)),
-                );
-            }
-            if (this.filter !== "all") {
-                filtered = filtered.filter(
-                    (item) => item.playlist_id === this.filter,
-                );
-            }
-            return filtered;
-        },
-        paginatedList() {
-            const start = (this.currentPage - 1) * this.perPage;
-            return this.filteredList.slice(start, start + this.perPage);
-        },
-        totalPages() {
-            return Math.ceil(this.filteredList.length / this.perPage);
-        },
-        sidebarList() {
-            if (!this.selectedItem) return [];
-            const plId = this.selectedItem.playlist_id;
-            return plId
-                ? this.list.filter((i) => i.playlist_id === plId)
-                : this.list;
-        },
-    },
-    watch: {
-        search() {
-            this.currentPage = 1;
-        },
-        filter() {
-            this.currentPage = 1;
-        },
-        perPage() {
-            this.currentPage = 1;
-        },
-    },
-    mounted() {
-        this.fetchData();
-        this.fetchPlaylists();
-    },
-    methods: {
-        async fetchData() {
-            try {
-                const res = await axios.get("/knowledge");
-                this.list = res.data;
-            } catch (e) {
-                console.error("Gagal ambil data tutor", e);
-            }
-        },
-        handleSearch() {
-            this.currentPage = 1;
-        },
-        async fetchPlaylists() {
-            try {
-                const res = await axios.get("/playlists");
-                this.playlists = res.data;
-            } catch (e) {
-                console.error("Gagal ambil data playlist", e);
-            }
-        },
-        confirmGoToEdit(item) {
-            this.$router.push({
-                name: "admin.knowledge.edit",
-                params: { id: item.id },
-            });
-        },
-        getYoutubeID(url) {
-            if (!url) return null;
-            const regExp =
-                /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-            const match = url.match(regExp);
-            return match && match[2].length === 11 ? match[2] : null;
-        },
-        async showCreatePlaylist() {
-            const { value: name } = await Swal.fire({
-                title: "Buat Playlist Baru",
-                input: "text",
-                inputPlaceholder: "Nama playlist...",
-                showCancelButton: true,
-                confirmButtonColor: "#1d4ed8",
-            });
-            if (name) {
-                try {
-                    const res = await axios.post("/playlists", { name });
-                    this.playlists.push(res.data);
-                    Swal.fire("Berhasil", "Playlist ditambahkan", "success");
-                } catch (e) {
-                    Swal.fire("Gagal", "Terjadi kesalahan", "error");
-                }
-            }
-        },
-        async openAddToPlaylist(item) {
-            if (this.playlists.length === 0)
-                return Swal.fire(
-                    "Oops",
-                    "Buat playlist terlebih dahulu!",
-                    "info",
-                );
-            this.confirmTarget = item;
-            this.confirmType = "playlist";
-            this.selectedPlaylistId = null;
-            this.showPlaylistSelect = false;
-            this.showConfirmModal = true;
-        },
-        showDetail(item) {
-            this.selectedItem = item;
-            document.body.style.overflow = "hidden";
-        },
-        closeDetail() {
-            this.selectedItem = null;
-            document.body.style.overflow = "auto";
-        },
-        playNext() {
-            const idx = this.sidebarList.findIndex(
-                (i) => i.id === this.selectedItem.id,
-            );
-            if (idx < this.sidebarList.length - 1)
-                this.selectedItem = this.sidebarList[idx + 1];
-        },
-        getPlaylistName(id) {
-            const pl = this.playlists.find((p) => p.id === id);
-            return pl ? pl.name : null;
-        },
-        formatDate(dateString) {
-            if (!dateString) return "-";
-            return new Date(dateString).toLocaleDateString("id-ID", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric",
-            });
-        },
-        stripHtml(html) {
-            const tmp = document.createElement("DIV");
-            tmp.innerHTML = html;
-            return tmp.textContent || tmp.innerText || "";
-        },
-        truncateText(text, maxLength) {
-            if (!text) return "";
-            return text.length > maxLength
-                ? text.substring(0, maxLength) + "..."
-                : text;
-        },
-        isImage(path) {
-            return path?.match(/\.(jpg|jpeg|png|gif|webp)$/i);
-        },
-        isVideo(path) {
-            return path?.match(/\.(mp4|webm|ogg)$/i);
-        },
-        remove(id) {
-            this.confirmTarget = this.list.find((i) => i.id === id);
-            this.confirmType = "delete";
-            this.showConfirmModal = true;
-        },
-        cancelConfirm() {
-            this.showConfirmModal = false;
-            this.confirmTarget = null;
-            this.confirmType = "";
-            this.showPlaylistSelect = false;
-            this.selectedPlaylistId = null;
-        },
-        closeSuccessModal() {
-            this.showSuccessModal = false;
-            this.successMessage = "";
-        },
-        async doConfirm() {
-            if (this.confirmType === "delete") {
-                this.confirmLoading = true;
-                try {
-                    await axios.delete(`/knowledge/${this.confirmTarget.id}`);
-                    await this.fetchData();
-                    this.showConfirmModal = false;
-                    this.successMessage = "Data telah dihapus.";
-                    this.showSuccessModal = true;
-                } catch (e) {
-                    Swal.fire("Gagal", "Gagal menghapus data.", "error");
-                } finally {
-                    this.confirmLoading = false;
-                }
-            } else if (this.confirmType === "playlist") {
-                if (!this.showPlaylistSelect) {
-                    this.showPlaylistSelect = true;
-                    return;
-                }
-                if (!this.selectedPlaylistId) return;
-                this.confirmLoading = true;
-                try {
-                    await axios.put(`/knowledge/${this.confirmTarget.id}`, {
-                        playlist_id: this.selectedPlaylistId,
-                    });
-                    await this.fetchData();
-                    this.showConfirmModal = false;
-                    this.showPlaylistSelect = false;
-                    this.selectedPlaylistId = null;
-                    this.successMessage =
-                        "Konten berhasil ditambahkan ke playlist.";
-                    this.showSuccessModal = true;
-                } catch (e) {
-                    Swal.fire("Gagal", "Gagal menyimpan ke playlist.", "error");
-                } finally {
-                    this.confirmLoading = false;
-                }
-            }
-        },
-    },
-};
-</script>
 
 <style scoped>
 .page-wrap {

@@ -122,7 +122,7 @@ onMounted(() => {
                             <h2
                                 class="text-3xl font-black text-gray-800 tracking-tight mb-2"
                             >
-                                Login {{ isAdminLogin ? "Admin" : "Pengguna" }}
+                                Masuk Sebagai {{ isAdminLogin ? "Admin" : "Pengguna" }}
                             </h2>
                             <p class="text-gray-400 text-sm">
                                 Silakan masukkan kredensial Anda untuk
@@ -161,7 +161,7 @@ onMounted(() => {
                                 >
                                     <label
                                         class="text-xs font-bold text-gray-500 uppercase tracking-wider"
-                                        >Password</label
+                                        >Kata Sandi</label
                                     >
                                     <RouterLink
                                         :to="{ name: 'forgot-password' }"
@@ -196,7 +196,6 @@ onMounted(() => {
                                             @click="togglePassword"
                                             class="text-gray-400 hover:text-gray-600 transition-colors focus:outline-none"
                                         >
-                                            <!-- ✅ SVG inline agar toggle eye berfungsi tanpa feather.replace() -->
                                             <svg
                                                 v-if="!showPassword"
                                                 xmlns="http://www.w3.org/2000/svg"

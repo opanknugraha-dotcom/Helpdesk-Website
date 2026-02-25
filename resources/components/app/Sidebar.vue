@@ -9,7 +9,6 @@ const handleLogout = async () => {
     await logout();
 };
 
-// Tambahan untuk modal logout
 const showLogoutModal = ref(false);
 </script>
 
@@ -75,7 +74,7 @@ const showLogoutModal = ref(false);
                 Knowledge Base
             </RouterLink>
 
-            <!-- Logout - hanya @click yang diubah -->
+            <!-- Logout -->
             <a
                 @click="showLogoutModal = true"
                 class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200 mt-6 cursor-pointer"
@@ -86,7 +85,7 @@ const showLogoutModal = ref(false);
         </nav>
     </aside>
 
-    <!-- Modal Konfirmasi Logout dengan animasi -->
+    <!-- Modal Konfirmasi Logout -->
     <Teleport to="body">
         <Transition name="logout-fade">
             <div

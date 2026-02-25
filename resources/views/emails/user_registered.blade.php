@@ -252,18 +252,18 @@
             <p class="greeting">Halo, {{ $user->name }}!</p>
             <p class="text">
                 Admin telah mendaftarkan akun Anda pada <strong>Website Svara Helpdesk</strong>.
-                Sekarang Anda sudah bisa mengakses layanan kami menggunakan detail login berikut:
+                Sekarang Anda sudah bisa mengakses layanan kami menggunakan detail masuk berikut:
             </p>
 
             <div class="info-box">
-                <div class="info-box-title"><i class="fa-solid fa-key"></i> Detail Login</div>
+                <div class="info-box-title"><i class="fa-solid fa-key"></i> Detail Masuk</div>
                 <div class="info-scroll">
                     <div class="info-row">
                         <span class="info-label"><i class="fa-solid fa-envelope fa-fw"></i> Email</span>
                         <span class="info-value">{{ $user->email }}</span>
                     </div>
                     <div class="info-row">
-                        <span class="info-label"><i class="fa-solid fa-lock fa-fw"></i> Password</span>
+                        <span class="info-label"><i class="fa-solid fa-lock fa-fw"></i> Kata Sandi</span>
                         <span class="info-value"><span class="password">{{ $password }}</span></span>
                     </div>
                 </div>
@@ -272,14 +272,14 @@
             <div class="alert alert-warning">
                 <p>
                     <i class="fa-solid fa-triangle-exclamation" style="color:#d97706;"></i>
-                    <strong>Demi keamanan akun Anda</strong>, segera login dan ubah password Anda melalui menu profil
+                    <strong>Demi keamanan akun Anda</strong>, segera masuk dan ubah kata sandi Anda melalui menu profil
                     setelah masuk ke sistem.
                 </p>
             </div>
 
             <div class="btn-wrapper">
                 <a href="{{ config('app.frontend_url') }}/auth/login" class="btn">
-                    <i class="fa-solid fa-right-to-bracket"></i> Login Sekarang
+                    <i class="fa-solid fa-right-to-bracket"></i> Masuk Sekarang
                 </a>
             </div>
         </div>

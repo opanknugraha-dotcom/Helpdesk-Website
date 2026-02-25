@@ -23,7 +23,7 @@ class PasswordResetLink extends Mailable
     public function build(): static
     {
         return $this
-            ->subject('Reset Password - Svara Helpdesk')
+            ->subject('Atur Ulang Kata Sandi - Svara Helpdesk')
             ->view('emails.password_reset_link');
     }
 }

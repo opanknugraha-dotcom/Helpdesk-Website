@@ -1,3 +1,236 @@
+<script>
+import axios from "@/plugins/axios";
+import Swal from "sweetalert2";
+import { QuillEditor } from "@vueup/vue-quill";
+import "@vueup/vue-quill/dist/vue-quill.snow.css";
+
+export default {
+    name: "KnowledgeForm",
+    components: { QuillEditor },
+
+    data() {
+        return {
+            editMode: false,
+            id: null,
+            loading: false,
+            uploadProgress: 0,
+            attachmentType: "file",
+            oldAttachment: null,
+            previewUrl: null,
+            playlists: [],
+            form: {
+                title: "",
+                playlist_id: null,
+                description: "",
+                attachment: null,
+                youtube_url: "",
+            },
+            storageUrl: "http://localhost:8000/storage/",
+            editorOptions: {
+                placeholder: "Tulis deskripsi di sini...",
+                modules: {
+                    toolbar: [
+                        ["bold", "italic", "underline", "strike"],
+                        [{ list: "ordered" }, { list: "bullet" }],
+                        [{ header: [1, 2, 3, false] }],
+                        ["clean"],
+                    ],
+                },
+                theme: "snow",
+            },
+        };
+    },
+
+    computed: {
+        currentPreviewSrc() {
+            if (this.previewUrl) return this.previewUrl;
+            if (this.oldAttachment) return this.storageUrl + this.oldAttachment;
+            return null;
+        },
+        youtubeEmbedUrl() {
+            if (!this.form.youtube_url) return null;
+            const regExp =
+                /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+            const match = this.form.youtube_url.match(regExp);
+            return match && match[2].length === 11
+                ? `https://www.youtube.com/embed/${match[2]}`
+                : null;
+        },
+        fileName() {
+            if (this.form.attachment) return this.form.attachment.name;
+            if (this.oldAttachment) return this.oldAttachment.split("/").pop();
+            return "Tidak ada file";
+        },
+        isImage() {
+            const src = this.currentPreviewSrc?.toLowerCase() || "";
+            return src.match(/\.(jpg|jpeg|png|gif|webp)$/i);
+        },
+        isVideo() {
+            const src = this.currentPreviewSrc?.toLowerCase() || "";
+            return src.match(/\.(mp4|webm|ogg)$/i);
+        },
+    },
+
+    mounted() {
+        this.fetchPlaylists();
+        const id = this.$route.params.id;
+        if (id) {
+            this.editMode = true;
+            this.id = id;
+            this.loadData();
+        }
+    },
+
+    methods: {
+        async fetchPlaylists() {
+            try {
+                const res = await axios.get("/playlists");
+                this.playlists = res.data.data || res.data;
+            } catch (err) {
+                console.error("Gagal mengambil playlist", err);
+            }
+        },
+
+        async loadData() {
+            this.loading = true;
+            try {
+                const res = await axios.get(`/knowledge/${this.id}`);
+                this.form.title = res.data.title;
+                this.form.description = res.data.description;
+                this.form.playlist_id = res.data.playlist_id || null;
+
+                const attach = res.data.attachment;
+                if (
+                    attach &&
+                    (attach.includes("youtube.com") ||
+                        attach.includes("youtu.be"))
+                ) {
+                    this.form.youtube_url = attach;
+                    this.attachmentType = "youtube";
+                } else if (attach) {
+                    this.oldAttachment = attach;
+                    this.attachmentType = "file";
+                }
+            } catch (err) {
+                Swal.fire("Gagal", "Data tidak ditemukan", "error");
+                this.$router.push({ name: "admin.knowledge.list" });
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        changeAttachmentType(type) {
+            if (this.attachmentType === type) return;
+            this.attachmentType = type;
+        },
+
+        handleFile(e) {
+            const file = e.target.files[0];
+            if (file) {
+                if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+                this.form.attachment = file;
+                this.previewUrl = URL.createObjectURL(file);
+                this.oldAttachment = null;
+            }
+        },
+
+        resetAttachment() {
+            this.form.attachment = null;
+            this.form.youtube_url = "";
+            this.previewUrl = null;
+            this.oldAttachment = null;
+            const input = document.querySelector(".file-input");
+            if (input) input.value = "";
+        },
+
+        confirmBack() {
+            Swal.fire({
+                title: "Batal?",
+                text: "Perubahan belum disimpan!",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonText: "Ya, Keluar",
+                cancelButtonText: "Tidak",
+            }).then((res) => {
+                if (res.isConfirmed) this.$router.back();
+            });
+        },
+
+        async submit() {
+            const result = await Swal.fire({
+                title: this.editMode ? "Simpan Perubahan?" : "Unggah Sekarang?",
+                text: this.editMode
+                    ? "Data yang diubah akan langsung diperbarui di sistem."
+                    : "Pastikan data yang diisi sudah benar.",
+                icon: "question",
+                showCancelButton: true,
+                confirmButtonColor: "#2d6cdf",
+                cancelButtonColor: "#64748b",
+                confirmButtonText: "Ya, Proses!",
+                cancelButtonText: "Batal",
+            });
+
+            if (!result.isConfirmed) return;
+
+            this.loading = true;
+            const fd = new FormData();
+            fd.append("title", this.form.title);
+            fd.append("description", this.form.description);
+            fd.append("playlist_id", this.form.playlist_id || "");
+
+            if (this.attachmentType === "file") {
+                if (this.form.attachment) {
+                    fd.append("attachment", this.form.attachment);
+                } else if (this.oldAttachment) {
+                    fd.append("attachment", this.oldAttachment);
+                }
+            } else {
+                fd.append("attachment", this.form.youtube_url);
+            }
+
+            if (this.editMode) fd.append("_method", "PUT");
+
+            try {
+                const url = this.editMode
+                    ? `/knowledge/${this.id}`
+                    : `/knowledge`;
+
+                await axios.post(url, fd, {
+                    headers: { "Content-Type": "multipart/form-data" },
+                    onUploadProgress: (p) => {
+                        if (this.form.attachment) {
+                            this.uploadProgress = Math.round(
+                                (p.loaded * 100) / p.total,
+                            );
+                        }
+                    },
+                });
+
+                Swal.fire({
+                    icon: "success",
+                    title: "Berhasil!",
+                    text: "Data berhasil disimpan.",
+                    timer: 1500,
+                    showConfirmButton: false,
+                });
+
+                this.$router.push({ name: "admin.knowledge.list" });
+            } catch (err) {
+                console.error(err);
+                Swal.fire(
+                    "Gagal",
+                    "Terjadi kesalahan saat menyimpan data",
+                    "error",
+                );
+            } finally {
+                this.loading = false;
+                this.uploadProgress = 0;
+            }
+        },
+    },
+};
+</script>
+
 <template>
     <div class="wrapper">
         <h2>{{ editMode ? "Ubah Tutor" : "Unggah Tutor" }}</h2>
@@ -312,242 +545,6 @@
         </form>
     </div>
 </template>
-
-<script>
-import axios from "@/plugins/axios";
-import Swal from "sweetalert2";
-import { QuillEditor } from "@vueup/vue-quill";
-import "@vueup/vue-quill/dist/vue-quill.snow.css";
-
-export default {
-    name: "KnowledgeForm",
-    components: { QuillEditor },
-
-    data() {
-        return {
-            editMode: false,
-            id: null,
-            loading: false,
-            uploadProgress: 0,
-            attachmentType: "file",
-            oldAttachment: null,
-            previewUrl: null,
-            playlists: [],
-            form: {
-                title: "",
-                playlist_id: null,
-                description: "",
-                attachment: null,
-                youtube_url: "",
-            },
-            storageUrl: "http://localhost:8000/storage/",
-            editorOptions: {
-                placeholder: "Tulis deskripsi di sini...",
-                modules: {
-                    toolbar: [
-                        ["bold", "italic", "underline", "strike"],
-                        [{ list: "ordered" }, { list: "bullet" }],
-                        [{ header: [1, 2, 3, false] }],
-                        ["clean"],
-                    ],
-                },
-                theme: "snow",
-            },
-        };
-    },
-
-    computed: {
-        currentPreviewSrc() {
-            if (this.previewUrl) return this.previewUrl;
-            if (this.oldAttachment) return this.storageUrl + this.oldAttachment;
-            return null;
-        },
-        youtubeEmbedUrl() {
-            if (!this.form.youtube_url) return null;
-            const regExp =
-                /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-            const match = this.form.youtube_url.match(regExp);
-            return match && match[2].length === 11
-                ? `https://www.youtube.com/embed/${match[2]}`
-                : null;
-        },
-        fileName() {
-            if (this.form.attachment) return this.form.attachment.name;
-            if (this.oldAttachment) return this.oldAttachment.split("/").pop();
-            return "Tidak ada file";
-        },
-        isImage() {
-            const src = this.currentPreviewSrc?.toLowerCase() || "";
-            return src.match(/\.(jpg|jpeg|png|gif|webp)$/i);
-        },
-        isVideo() {
-            const src = this.currentPreviewSrc?.toLowerCase() || "";
-            return src.match(/\.(mp4|webm|ogg)$/i);
-        },
-    },
-
-    mounted() {
-        this.fetchPlaylists();
-        const id = this.$route.params.id;
-        if (id) {
-            this.editMode = true;
-            this.id = id;
-            this.loadData();
-        }
-    },
-
-    methods: {
-        async fetchPlaylists() {
-            try {
-                const res = await axios.get("/playlists");
-                this.playlists = res.data.data || res.data;
-            } catch (err) {
-                console.error("Gagal mengambil playlist", err);
-            }
-        },
-
-        async loadData() {
-            this.loading = true;
-            try {
-                const res = await axios.get(`/knowledge/${this.id}`);
-                this.form.title = res.data.title;
-                this.form.description = res.data.description;
-                this.form.playlist_id = res.data.playlist_id || null;
-
-                const attach = res.data.attachment;
-                if (
-                    attach &&
-                    (attach.includes("youtube.com") ||
-                        attach.includes("youtu.be"))
-                ) {
-                    this.form.youtube_url = attach;
-                    this.attachmentType = "youtube";
-                } else if (attach) {
-                    this.oldAttachment = attach;
-                    this.attachmentType = "file";
-                }
-            } catch (err) {
-                Swal.fire("Gagal", "Data tidak ditemukan", "error");
-                this.$router.push({ name: "admin.knowledge.list" });
-            } finally {
-                this.loading = false;
-            }
-        },
-
-        changeAttachmentType(type) {
-            if (this.attachmentType === type) return;
-            this.attachmentType = type;
-        },
-
-        handleFile(e) {
-            const file = e.target.files[0];
-            if (file) {
-                if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
-                this.form.attachment = file;
-                this.previewUrl = URL.createObjectURL(file);
-                this.oldAttachment = null;
-            }
-        },
-
-        resetAttachment() {
-            this.form.attachment = null;
-            this.form.youtube_url = "";
-            this.previewUrl = null;
-            this.oldAttachment = null;
-            const input = document.querySelector(".file-input");
-            if (input) input.value = "";
-        },
-
-        confirmBack() {
-            Swal.fire({
-                title: "Batal?",
-                text: "Perubahan belum disimpan!",
-                icon: "warning",
-                showCancelButton: true,
-                confirmButtonText: "Ya, Keluar",
-                cancelButtonText: "Tidak",
-            }).then((res) => {
-                if (res.isConfirmed) this.$router.back();
-            });
-        },
-
-        async submit() {
-            // 1. Munculkan Konfirmasi SweetAlert2
-            const result = await Swal.fire({
-                title: this.editMode ? "Simpan Perubahan?" : "Unggah Sekarang?",
-                text: this.editMode
-                    ? "Data yang diubah akan langsung diperbarui di sistem."
-                    : "Pastikan data yang diisi sudah benar.",
-                icon: "question",
-                showCancelButton: true,
-                confirmButtonColor: "#2d6cdf",
-                cancelButtonColor: "#64748b",
-                confirmButtonText: "Ya, Proses!",
-                cancelButtonText: "Batal",
-            });
-
-            // 2. Jika pengguna menekan tombol Batal, hentikan fungsi di sini
-            if (!result.isConfirmed) return;
-
-            // 3. Jika pengguna menekan "Ya", lanjut proses unggah/perbarui
-            this.loading = true;
-            const fd = new FormData();
-            fd.append("title", this.form.title);
-            fd.append("description", this.form.description);
-            fd.append("playlist_id", this.form.playlist_id || "");
-
-            if (this.attachmentType === "file") {
-                if (this.form.attachment) {
-                    fd.append("attachment", this.form.attachment);
-                } else if (this.oldAttachment) {
-                    fd.append("attachment", this.oldAttachment);
-                }
-            } else {
-                fd.append("attachment", this.form.youtube_url);
-            }
-
-            if (this.editMode) fd.append("_method", "PUT");
-
-            try {
-                const url = this.editMode
-                    ? `/knowledge/${this.id}`
-                    : `/knowledge`;
-
-                await axios.post(url, fd, {
-                    headers: { "Content-Type": "multipart/form-data" },
-                    onUploadProgress: (p) => {
-                        if (this.form.attachment) {
-                            this.uploadProgress = Math.round(
-                                (p.loaded * 100) / p.total,
-                            );
-                        }
-                    },
-                });
-
-                Swal.fire({
-                    icon: "success",
-                    title: "Berhasil!",
-                    text: "Data berhasil disimpan.",
-                    timer: 1500,
-                    showConfirmButton: false,
-                });
-
-                this.$router.push({ name: "admin.knowledge.list" });
-            } catch (err) {
-                console.error(err);
-                Swal.fire(
-                    "Gagal",
-                    "Terjadi kesalahan saat menyimpan data",
-                    "error",
-                );
-            } finally {
-                this.loading = false;
-                this.uploadProgress = 0;
-            }
-        },
-    },
-};
-</script>
 
 <style scoped>
 .wrapper {
