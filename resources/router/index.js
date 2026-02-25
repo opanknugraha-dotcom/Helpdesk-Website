@@ -75,6 +75,12 @@ const router = createRouter({
           meta: { requiresAuth: true, role: 'user', title: 'Create Ticket' } 
         },
         { 
+          path: 'ticket/list', 
+          name: 'app.ticket.list', 
+          component: () => import('@/views/app/AppTicketList.vue'),
+          meta: { requiresAuth: true, role: 'user', title: 'List Ticket' } 
+        },
+        { 
           path: 'knowledge', 
           name: 'app.knowledge.list', 
           component: AppKnowledgeList, 
