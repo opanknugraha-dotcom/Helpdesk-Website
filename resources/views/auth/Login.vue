@@ -7,8 +7,8 @@ import feather from "feather-icons";
 import logo from "@/images/svaraiconsatu.png";
 
 const authStore = useAuthStore();
-const route     = useRoute();
-const router    = useRouter();
+const route = useRoute();
+const router = useRouter();
 const { loading, error } = storeToRefs(authStore);
 const { login } = authStore;
 
@@ -18,9 +18,8 @@ const form = ref({
     login_type: "",
 });
 
-const showPassword  = ref(false);
-const isAdminLogin  = computed(() => route.query.type === "admin");
-
+const showPassword = ref(false);
+const isAdminLogin = computed(() => route.query.type === "admin");
 const setLoginType = () => {
     form.value.login_type = isAdminLogin.value ? "admin" : "user";
 };
@@ -28,11 +27,18 @@ const setLoginType = () => {
 const handleSubmit = async () => {
     setLoginType();
     await login(form.value);
-    if (error.value) form.value.password = "";
+    if (error.value) {
+        form.value.password = "";
+    }
 };
 
-const togglePassword = () => { showPassword.value = !showPassword.value; };
-const goBack         = () => { router.push({ name: "landing" }); };
+const togglePassword = () => {
+    showPassword.value = !showPassword.value;
+};
+
+const goBack = () => {
+    router.push({ name: "landing" });
+};
 
 onMounted(() => {
     setLoginType();
@@ -44,37 +50,28 @@ onMounted(() => {
     <div class="login-wrap">
         <div class="login-container">
 
-            <!-- ===== SIDEBAR ===== -->
+            <!-- ===== SIDEBAR (hidden on mobile) ===== -->
             <div class="login-sidebar">
-
-                <!-- Back button — selalu di atas -->
                 <button @click="goBack" class="back-btn">
                     <i data-feather="arrow-left" class="back-icon"></i>
                     <span>Kembali</span>
                 </button>
 
-                <!-- Center content — selalu di tengah -->
                 <div class="sidebar-center">
                     <div class="sidebar-logo">
                         <img :src="logo" alt="Svara Logo" class="sidebar-logo-img" />
                     </div>
-                    <h1 class="sidebar-title">
-                        Svara<br /><span class="sidebar-title--light">Helpdesk</span>
-                    </h1>
+                    <h1 class="sidebar-title">Svara<br /><span class="sidebar-title--light">Helpdesk</span></h1>
                     <div class="sidebar-divider"></div>
                     <p class="sidebar-desc">Solusi cerdas untuk manajemen bantuan terpadu.</p>
                 </div>
 
-                <!-- Register block — hanya muncul untuk user, mengisi slot bawah -->
                 <div v-if="!isAdminLogin" class="sidebar-register">
                     <p class="sidebar-register-label">Baru di Sini?</p>
                     <RouterLink :to="{ name: 'register' }" class="sidebar-register-btn">
                         Buat Akun Baru
                     </RouterLink>
                 </div>
-
-                <!-- Placeholder kosong agar flex tetap seimbang saat admin -->
-                <div v-else class="sidebar-spacer"></div>
 
                 <div class="sidebar-blob"></div>
             </div>
@@ -91,6 +88,7 @@ onMounted(() => {
                 <div class="form-inner">
                     <!-- Header -->
                     <div class="form-header">
+                        <!-- Mobile logo -->
                         <div class="mobile-logo-row">
                             <img :src="logo" alt="Logo" class="mobile-logo-img" />
                             <span class="mobile-logo-text">Svara Helpdesk</span>
@@ -165,7 +163,11 @@ onMounted(() => {
                         </div>
 
                         <!-- Submit -->
-                        <button type="submit" :disabled="loading" class="submit-btn">
+                        <button
+                            type="submit"
+                            :disabled="loading"
+                            class="submit-btn"
+                        >
                             <span v-if="!loading" class="submit-inner">
                                 Masuk Sekarang
                                 <i data-feather="chevron-right" class="submit-arrow"></i>
@@ -223,7 +225,7 @@ onMounted(() => {
 
 /* ===== SIDEBAR ===== */
 .login-sidebar {
-    display: none;
+    display: none; /* hidden on mobile */
     width: 38%;
     background: linear-gradient(180deg, #213b6d 0%, #4e89da 100%);
     padding: 32px 28px;
@@ -237,7 +239,6 @@ onMounted(() => {
     .login-sidebar { display: flex; }
 }
 
-/* Back button */
 .back-btn {
     display: flex;
     align-items: center;
@@ -253,12 +254,10 @@ onMounted(() => {
     font-family: 'Inter', sans-serif;
     position: relative;
     z-index: 2;
-    flex-shrink: 0;
 }
 .back-btn:hover { color: white; }
 .back-icon { width: 16px; height: 16px; }
 
-/* Center — selalu di tengah secara vertikal */
 .sidebar-center {
     text-align: center;
     color: white;
@@ -268,10 +267,6 @@ onMounted(() => {
     gap: 10px;
     position: relative;
     z-index: 2;
-
-    /* Trick: flex-grow 1 agar mengisi sisa ruang antara back-btn dan register/spacer */
-    flex: 1;
-    justify-content: center;
 }
 
 .sidebar-logo {
@@ -312,12 +307,7 @@ onMounted(() => {
     margin: 0;
 }
 
-/* Register block (user only) */
-.sidebar-register {
-    position: relative;
-    z-index: 2;
-    flex-shrink: 0;
-}
+.sidebar-register { position: relative; z-index: 2; }
 .sidebar-register-label {
     font-size: 10px;
     color: rgba(255,255,255,0.6);
@@ -341,18 +331,6 @@ onMounted(() => {
 }
 .sidebar-register-btn:hover { background: #eff6ff; }
 
-/*
- * Spacer untuk admin — ukurannya sama tinggi dengan blok register
- * supaya sidebar-center tetap di tengah secara visual.
- */
-.sidebar-spacer {
-    flex-shrink: 0;
-    height: 63px; /* sama dengan tinggi .sidebar-register (label 18px + gap 10px + btn 35px) */
-    position: relative;
-    z-index: 2;
-}
-
-/* Blob dekoratif */
 .sidebar-blob {
     position: absolute;
     top: -40px;
@@ -381,7 +359,7 @@ onMounted(() => {
     }
 }
 
-/* Mobile back button */
+/* Mobile back button — only visible on mobile */
 .mobile-back-btn {
     display: flex;
     align-items: center;
@@ -408,31 +386,52 @@ onMounted(() => {
     margin: 0 auto;
 }
 
-/* Mobile logo row */
+/* Mobile logo row — only on mobile */
 .mobile-logo-row {
     display: flex;
     align-items: center;
     gap: 8px;
     margin-bottom: 16px;
 }
-.mobile-logo-img  { width: 28px; height: 28px; object-fit: contain; }
+.mobile-logo-img { width: 28px; height: 28px; object-fit: contain; }
 .mobile-logo-text { font-size: 15px; font-weight: 800; color: #213b6d; }
 
 @media (min-width: 640px) {
     .mobile-logo-row { display: none; }
 }
 
-.form-header   { margin-bottom: 24px; }
-.form-title    { font-size: clamp(20px, 4vw, 26px); font-weight: 900; color: #0f172a; letter-spacing: -0.02em; margin: 0 0 4px; }
+.form-header { margin-bottom: 24px; }
+.form-title {
+    font-size: clamp(20px, 4vw, 26px);
+    font-weight: 900;
+    color: #0f172a;
+    letter-spacing: -0.02em;
+    margin: 0 0 4px;
+}
 .form-subtitle { font-size: 12px; color: #94a3b8; margin: 0; }
 
 /* ===== Form Body ===== */
 .form-body { display: flex; flex-direction: column; gap: 16px; }
 
-.field             { display: flex; flex-direction: column; gap: 6px; }
-.field-label       { font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.08em; }
-.field-label-row   { display: flex; align-items: center; justify-content: space-between; }
-.forgot-link       { font-size: 11px; font-weight: 600; color: #3b82f6; text-decoration: none; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+.field-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.forgot-link {
+    font-size: 11px;
+    font-weight: 600;
+    color: #3b82f6;
+    text-decoration: none;
+}
 .forgot-link:hover { color: #1d4ed8; }
 
 .input-wrap { position: relative; }
@@ -481,9 +480,15 @@ onMounted(() => {
 .toggle-pw:hover { color: #475569; }
 
 /* Remember */
-.remember-row    { display: flex; align-items: center; gap: 8px; }
-.remember-check  { width: 15px; height: 15px; cursor: pointer; accent-color: #213b6d; flex-shrink: 0; }
-.remember-label  { font-size: 13px; color: #475569; font-weight: 500; cursor: pointer; user-select: none; }
+.remember-row { display: flex; align-items: center; gap: 8px; }
+.remember-check {
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+    accent-color: #213b6d;
+    flex-shrink: 0;
+}
+.remember-label { font-size: 13px; color: #475569; font-weight: 500; cursor: pointer; user-select: none; }
 
 /* Error */
 .error-box {
@@ -515,18 +520,23 @@ onMounted(() => {
     margin-top: 4px;
 }
 .submit-btn:hover:not(:disabled) { background: #1a2e55; box-shadow: 0 8px 24px rgba(33, 59, 109, 0.35); }
-.submit-btn:disabled              { opacity: 0.55; cursor: not-allowed; }
+.submit-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
-.submit-inner { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.submit-inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
 .submit-arrow { width: 16px; height: 16px; }
 
 /* Spinner */
-.spinner       { width: 18px; height: 18px; animation: spin 0.8s linear infinite; }
+.spinner { width: 18px; height: 18px; animation: spin 0.8s linear infinite; }
 .spinner-track { opacity: 0.25; }
-.spinner-head  { opacity: 0.75; }
+.spinner-head { opacity: 0.75; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* Mobile register */
+/* Mobile register link */
 .mobile-register {
     display: flex;
     align-items: center;

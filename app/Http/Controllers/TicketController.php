@@ -327,7 +327,6 @@ class TicketController extends Controller
 
             // Jika user yang reply
             if ($user->role === 'user') {
-                // Notifikasi ke Admin (Website + Email)
                 $this->notifyAdminsTicketReply($ticket, $reply, $user, $attachments);
             }
 
@@ -415,7 +414,7 @@ class TicketController extends Controller
             ]);
         }
 
-        // Email ke admin (tidak berubah)
+        // Email ke admin 
         try {
             $adminEmail = config('mail.admin_notification_email');
             $email = (new \App\Mail\AdminNotification(
@@ -479,7 +478,7 @@ class TicketController extends Controller
             ]);
         }
 
-        // Email ke admin (tidak berubah)
+        // Email ke admin 
         try {
             $adminEmail = config('mail.admin_notification_email');
             $email = (new \App\Mail\AdminNotification(

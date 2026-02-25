@@ -20,7 +20,7 @@ class TicketStatusUpdated extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Update Status Tiket: [' . $this->ticket->code . '] ' . $this->ticket->title,
+            subject: 'Perubahan Status Tiket: [' . $this->ticket->code . '] ' . $this->ticket->title,
         );
     }
 

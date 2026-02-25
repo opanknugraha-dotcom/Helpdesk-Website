@@ -12,7 +12,7 @@ class PasswordChangedNotification extends Mailable
     use Queueable, SerializesModels;
 
     public User $user;
-    public string $recipient; // 'user' or 'admin'
+    public string $recipient; 
 
     public function __construct(User $user, string $recipient = 'user')
     {
@@ -23,8 +23,8 @@ class PasswordChangedNotification extends Mailable
     public function build(): static
     {
         $subject = $this->recipient === 'admin'
-            ? 'Notifikasi: Password Pengguna Diubah - Svara Helpdesk'
-            : 'Password Anda Berhasil Diubah - Svara Helpdesk';
+            ? 'Notifikasi: Kata Sandi Pengguna Diubah - Svara Helpdesk'
+            : 'Kata Sandi Anda Berhasil Diubah - Svara Helpdesk';
 
         return $this
             ->subject($subject)

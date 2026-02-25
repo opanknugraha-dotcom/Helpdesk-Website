@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\DB; // Tambahkan ini untuk transaksi database
+use Illuminate\Support\Facades\DB; 
 use App\Mail\UserRegisteredMail;
 
 class UserController extends Controller
@@ -96,8 +96,6 @@ class UserController extends Controller
             // PROSES PENGIRIMAN EMAIL
             // Jika ini gagal, catch akan menangkapnya dan membatalkan (rollback) pembuatan user
             Mail::to($user->email)->send(new UserRegisteredMail($user, $request->password));
-
-            // Jika sampai sini tidak ada error, simpan permanen ke DB
             DB::commit();
 
             return response()->json([

@@ -36,7 +36,6 @@ class VerificationController extends Controller
         try {
             $user = User::findOrFail($id);
 
-// Bagian di dalam public function verify
             if ($request->status === 'rejected') {
                 // 1. UPDATE status jadi rejected (JANGAN DI-DELETE)
                 $user->status = 'rejected';
@@ -55,7 +54,7 @@ class VerificationController extends Controller
                 ], 200);
             }
 
-            // --- Logika untuk APPROVED (tetap seperti semula) ---
+            // Logika untuk APPROVED 
             $user->status = 'approved';
             $user->save();
 

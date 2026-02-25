@@ -27,7 +27,6 @@ class TicketReplyController extends Controller
             'content' => $request->content,
         ]);
 
-        // Cek siapa yang lagi login & siapa pemilik tiket
         $adminName = Auth::user()->name;
         $userTarget = User::find($ticket->user_id);
 

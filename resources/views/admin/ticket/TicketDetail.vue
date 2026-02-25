@@ -31,7 +31,6 @@ const showSuccessModal   = ref(false);
 const successMessage     = ref("");
 const showErrorModal     = ref(false);
 const errorMessage       = ref("");
-const _pendingRedirect   = ref(false);
 const showWarningModal   = ref(false);
 const warningMessage     = ref("");
 

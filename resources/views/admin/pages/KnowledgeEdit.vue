@@ -1,184 +1,3 @@
-<template>
-    <div class="wrapper">
-        <h2>{{ editMode ? "Ubah Tutor" : "Unggah Tutor" }}</h2>
-
-        <form @submit.prevent="submit">
-
-            <!-- Judul -->
-            <div class="form-group">
-                <label>Judul Tutor</label>
-                <input
-                    v-model="form.title"
-                    placeholder="Masukkan judul..."
-                    required
-                    :disabled="loading"
-                />
-            </div>
-
-            <!-- Playlist -->
-            <div class="form-group">
-                <label>Pilih Playlist</label>
-                <select v-model="form.playlist_id" :disabled="loading" class="select-input">
-                    <option :value="null">-- Tanpa Playlist (Opsional) --</option>
-                    <option v-for="item in playlists" :key="item.id" :value="item.id">
-                        {{ item.name }}
-                    </option>
-                </select>
-            </div>
-
-            <!-- Deskripsi -->
-            <div class="form-group">
-                <label>Deskripsi</label>
-                <div class="editor-container">
-                    <quill-editor
-                        v-model:content="form.description"
-                        content-type="html"
-                        :options="editorOptions"
-                        :disabled="loading"
-                        class="custom-quill"
-                    ></quill-editor>
-                </div>
-            </div>
-
-            <!-- Tipe Lampiran -->
-            <div class="form-group">
-                <label>Tipe Lampiran</label>
-
-                <!-- Tab -->
-                <div class="tab-container">
-                    <button
-                        type="button"
-                        :class="['tab-btn', { active: attachmentType === 'file' }]"
-                        @click="changeAttachmentType('file')"
-                    >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M3 7C3 5.89543 3.89543 5 5 5H10.5858C10.851 5 11.1054 5.10536 11.2929 5.29289L12.7071 6.70711C12.8946 6.89464 13.149 7 13.4142 7H19C20.1046 7 21 7.89543 21 9V18C21 19.1046 20.1046 20 19 20H5C3.89543 20 3 19.1046 3 18V7Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                        File / Video Perangkat
-                    </button>
-                    <button
-                        type="button"
-                        :class="['tab-btn', { active: attachmentType === 'youtube' }]"
-                        @click="changeAttachmentType('youtube')"
-                    >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M10 13C10.4295 13.5741 10.9774 14.0492 11.6066 14.3929C12.2357 14.7367 12.9315 14.9411 13.6467 14.9923C14.3618 15.0435 15.0796 14.9403 15.7513 14.6897C16.4231 14.4392 17.0331 14.047 17.54 13.54L20.54 10.54C21.4508 9.59699 21.9548 8.33397 21.9434 7.02299C21.932 5.71201 21.4061 4.45794 20.4791 3.5309C19.5521 2.60386 18.298 2.07802 16.987 2.06663C15.676 2.05523 14.413 2.55921 13.47 3.46997L11.75 5.17997" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                            <path d="M14 11C13.5705 10.4259 13.0226 9.95083 12.3934 9.60706C11.7643 9.26329 11.0685 9.05889 10.3533 9.00768C9.63816 8.95646 8.92037 9.05969 8.24864 9.31025C7.5769 9.5608 6.96689 9.953 6.46001 10.46L3.46001 13.46C2.54917 14.403 2.04519 15.666 2.05659 16.977C2.06798 18.288 2.59383 19.5421 3.52087 20.4691C4.4479 21.3961 5.70198 21.922 7.01296 21.9334C8.32394 21.9448 9.58696 21.4408 10.53 20.53L12.24 18.82" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                        Tautan YouTube
-                    </button>
-                </div>
-
-                <!-- Input File -->
-                <div v-if="attachmentType === 'file'" class="input-section">
-                    <input
-                        type="file"
-                        accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,.mp4"
-                        @change="handleFile"
-                        :disabled="loading"
-                        class="file-input"
-                    />
-                </div>
-
-                <!-- Input YouTube -->
-                <div v-if="attachmentType === 'youtube'" class="input-section">
-                    <input
-                        v-model="form.youtube_url"
-                        type="url"
-                        placeholder="https://www.youtube.com/watch?v=..."
-                        :disabled="loading"
-                        class="youtube-input"
-                    />
-                </div>
-
-                <!-- Progres Unggah -->
-                <div v-if="uploadProgress > 0 && attachmentType === 'file'" class="upload-status-container">
-                    <div class="circular-progress">
-                        <svg viewBox="0 0 36 36" class="circular-chart">
-                            <path
-                                class="circle-bg"
-                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                            />
-                            <path
-                                class="circle"
-                                :style="{ strokeDasharray: uploadProgress + ', 100' }"
-                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                            />
-                            <text x="18" y="20.35" class="percentage">{{ uploadProgress }}%</text>
-                        </svg>
-                    </div>
-                    <div class="status-text">
-                        <strong>Sedang Mengunggah...</strong>
-                        <small>Mohon jangan tutup halaman ini</small>
-                    </div>
-                </div>
-
-                <!-- Pratinjau -->
-                <div class="preview-container" v-if="currentPreviewSrc || youtubeEmbedUrl">
-                    <div class="preview-header">
-                        <p class="preview-label">
-                            Pratinjau Lampiran
-                            {{ editMode && !previewUrl && !form.youtube_url ? "(Lama)" : "(Baru)" }}:
-                        </p>
-                        <button type="button" class="btn-remove" @click="resetAttachment">
-                            Hapus / Ganti
-                        </button>
-                    </div>
-
-                    <div class="preview-content">
-                        <!-- YouTube -->
-                        <div v-if="attachmentType === 'youtube' && youtubeEmbedUrl" class="video-container">
-                            <iframe
-                                width="100%"
-                                height="315"
-                                :src="youtubeEmbedUrl"
-                                frameborder="0"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture;"
-                                allowfullscreen
-                            ></iframe>
-                        </div>
-
-                        <!-- File -->
-                        <template v-else-if="attachmentType === 'file'">
-                            <img v-if="isImage" :src="currentPreviewSrc" class="preview-media"/>
-                            <video v-else-if="isVideo" :src="currentPreviewSrc" controls class="preview-media"></video>
-                            <div v-else class="file-placeholder">
-                                <div class="file-info-card">
-                                    <span class="file-icon">
-                                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                            <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="#2d6cdf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                            <path d="M14 2V8H20" stroke="#2d6cdf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                            <path d="M16 13H8" stroke="#2d6cdf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                            <path d="M16 17H8" stroke="#2d6cdf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                            <path d="M10 9H9H8" stroke="#2d6cdf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                                        </svg>
-                                    </span>
-                                    <div class="file-text-wrapper">
-                                        <span class="filename-text">{{ fileName }}</span>
-                                        <small class="file-type-hint">Dokumen siap diunggah</small>
-                                    </div>
-                                </div>
-                            </div>
-                        </template>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Tombol Aksi -->
-            <div class="btn-row">
-                <button type="submit" class="btn-primary" :disabled="loading">
-                    <span v-if="loading" class="loader"></span>
-                    {{ loading ? "Memproses..." : editMode ? "Perbarui Data" : "Unggah Sekarang" }}
-                </button>
-                <button type="button" class="btn-secondary" @click="confirmBack" :disabled="loading">
-                    Kembali
-                </button>
-            </div>
-
-        </form>
-    </div>
-</template>
-
 <script>
 import axios from "@/plugins/axios";
 import Swal from "sweetalert2";
@@ -230,7 +49,8 @@ export default {
         },
         youtubeEmbedUrl() {
             if (!this.form.youtube_url) return null;
-            const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+            const regExp =
+                /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
             const match = this.form.youtube_url.match(regExp);
             return match && match[2].length === 11
                 ? `https://www.youtube.com/embed/${match[2]}`
@@ -275,16 +95,20 @@ export default {
             this.loading = true;
             try {
                 const res = await axios.get(`/knowledge/${this.id}`);
-                this.form.title       = res.data.title;
+                this.form.title = res.data.title;
                 this.form.description = res.data.description;
                 this.form.playlist_id = res.data.playlist_id || null;
 
                 const attach = res.data.attachment;
-                if (attach && (attach.includes("youtube.com") || attach.includes("youtu.be"))) {
+                if (
+                    attach &&
+                    (attach.includes("youtube.com") ||
+                        attach.includes("youtu.be"))
+                ) {
                     this.form.youtube_url = attach;
-                    this.attachmentType   = "youtube";
+                    this.attachmentType = "youtube";
                 } else if (attach) {
-                    this.oldAttachment  = attach;
+                    this.oldAttachment = attach;
                     this.attachmentType = "file";
                 }
             } catch (err) {
@@ -305,16 +129,16 @@ export default {
             if (file) {
                 if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
                 this.form.attachment = file;
-                this.previewUrl      = URL.createObjectURL(file);
-                this.oldAttachment   = null;
+                this.previewUrl = URL.createObjectURL(file);
+                this.oldAttachment = null;
             }
         },
 
         resetAttachment() {
-            this.form.attachment  = null;
+            this.form.attachment = null;
             this.form.youtube_url = "";
-            this.previewUrl       = null;
-            this.oldAttachment    = null;
+            this.previewUrl = null;
+            this.oldAttachment = null;
             const input = document.querySelector(".file-input");
             if (input) input.value = "";
         },
@@ -333,7 +157,6 @@ export default {
         },
 
         async submit() {
-            // 1. Munculkan Konfirmasi SweetAlert2
             const result = await Swal.fire({
                 title: this.editMode ? "Simpan Perubahan?" : "Unggah Sekarang?",
                 text: this.editMode
@@ -347,13 +170,11 @@ export default {
                 cancelButtonText: "Batal",
             });
 
-            // 2. Jika pengguna menekan tombol Batal, hentikan fungsi di sini
             if (!result.isConfirmed) return;
 
-            // 3. Jika pengguna menekan "Ya", lanjut proses unggah/perbarui
             this.loading = true;
             const fd = new FormData();
-            fd.append("title",       this.form.title);
+            fd.append("title", this.form.title);
             fd.append("description", this.form.description);
             fd.append("playlist_id", this.form.playlist_id || "");
 
@@ -370,13 +191,17 @@ export default {
             if (this.editMode) fd.append("_method", "PUT");
 
             try {
-                const url = this.editMode ? `/knowledge/${this.id}` : `/knowledge`;
+                const url = this.editMode
+                    ? `/knowledge/${this.id}`
+                    : `/knowledge`;
 
                 await axios.post(url, fd, {
                     headers: { "Content-Type": "multipart/form-data" },
                     onUploadProgress: (p) => {
                         if (this.form.attachment) {
-                            this.uploadProgress = Math.round((p.loaded * 100) / p.total);
+                            this.uploadProgress = Math.round(
+                                (p.loaded * 100) / p.total,
+                            );
                         }
                     },
                 });
@@ -392,15 +217,334 @@ export default {
                 this.$router.push({ name: "admin.knowledge.list" });
             } catch (err) {
                 console.error(err);
-                Swal.fire("Gagal", "Terjadi kesalahan saat menyimpan data", "error");
+                Swal.fire(
+                    "Gagal",
+                    "Terjadi kesalahan saat menyimpan data",
+                    "error",
+                );
             } finally {
-                this.loading        = false;
+                this.loading = false;
                 this.uploadProgress = 0;
             }
         },
     },
 };
 </script>
+
+<template>
+    <div class="wrapper">
+        <h2>{{ editMode ? "Ubah Tutor" : "Unggah Tutor" }}</h2>
+
+        <form @submit.prevent="submit">
+            <!-- Judul -->
+            <div class="form-group">
+                <label>Judul Tutor</label>
+                <input
+                    v-model="form.title"
+                    placeholder="Masukkan judul..."
+                    required
+                    :disabled="loading"
+                />
+            </div>
+
+            <!-- Playlist -->
+            <div class="form-group">
+                <label>Pilih Playlist</label>
+                <select
+                    v-model="form.playlist_id"
+                    :disabled="loading"
+                    class="select-input"
+                >
+                    <option :value="null">
+                        -- Tanpa Playlist (Opsional) --
+                    </option>
+                    <option
+                        v-for="item in playlists"
+                        :key="item.id"
+                        :value="item.id"
+                    >
+                        {{ item.name }}
+                    </option>
+                </select>
+            </div>
+
+            <!-- Deskripsi -->
+            <div class="form-group">
+                <label>Deskripsi</label>
+                <div class="editor-container">
+                    <quill-editor
+                        v-model:content="form.description"
+                        content-type="html"
+                        :options="editorOptions"
+                        :disabled="loading"
+                        class="custom-quill"
+                    ></quill-editor>
+                </div>
+            </div>
+
+            <!-- Tipe Lampiran -->
+            <div class="form-group">
+                <label>Tipe Lampiran</label>
+
+                <!-- Tab -->
+                <div class="tab-container">
+                    <button
+                        type="button"
+                        :class="[
+                            'tab-btn',
+                            { active: attachmentType === 'file' },
+                        ]"
+                        @click="changeAttachmentType('file')"
+                    >
+                        <svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                        >
+                            <path
+                                d="M3 7C3 5.89543 3.89543 5 5 5H10.5858C10.851 5 11.1054 5.10536 11.2929 5.29289L12.7071 6.70711C12.8946 6.89464 13.149 7 13.4142 7H19C20.1046 7 21 7.89543 21 9V18C21 19.1046 20.1046 20 19 20H5C3.89543 20 3 19.1046 3 18V7Z"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            />
+                        </svg>
+                        File / Video Perangkat
+                    </button>
+                    <button
+                        type="button"
+                        :class="[
+                            'tab-btn',
+                            { active: attachmentType === 'youtube' },
+                        ]"
+                        @click="changeAttachmentType('youtube')"
+                    >
+                        <svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                        >
+                            <path
+                                d="M10 13C10.4295 13.5741 10.9774 14.0492 11.6066 14.3929C12.2357 14.7367 12.9315 14.9411 13.6467 14.9923C14.3618 15.0435 15.0796 14.9403 15.7513 14.6897C16.4231 14.4392 17.0331 14.047 17.54 13.54L20.54 10.54C21.4508 9.59699 21.9548 8.33397 21.9434 7.02299C21.932 5.71201 21.4061 4.45794 20.4791 3.5309C19.5521 2.60386 18.298 2.07802 16.987 2.06663C15.676 2.05523 14.413 2.55921 13.47 3.46997L11.75 5.17997"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            />
+                            <path
+                                d="M14 11C13.5705 10.4259 13.0226 9.95083 12.3934 9.60706C11.7643 9.26329 11.0685 9.05889 10.3533 9.00768C9.63816 8.95646 8.92037 9.05969 8.24864 9.31025C7.5769 9.5608 6.96689 9.953 6.46001 10.46L3.46001 13.46C2.54917 14.403 2.04519 15.666 2.05659 16.977C2.06798 18.288 2.59383 19.5421 3.52087 20.4691C4.4479 21.3961 5.70198 21.922 7.01296 21.9334C8.32394 21.9448 9.58696 21.4408 10.53 20.53L12.24 18.82"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                            />
+                        </svg>
+                        Tautan YouTube
+                    </button>
+                </div>
+
+                <!-- Input File -->
+                <div v-if="attachmentType === 'file'" class="input-section">
+                    <input
+                        type="file"
+                        accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,.mp4"
+                        @change="handleFile"
+                        :disabled="loading"
+                        class="file-input"
+                    />
+                </div>
+
+                <!-- Input YouTube -->
+                <div v-if="attachmentType === 'youtube'" class="input-section">
+                    <input
+                        v-model="form.youtube_url"
+                        type="url"
+                        placeholder="https://www.youtube.com/watch?v=..."
+                        :disabled="loading"
+                        class="youtube-input"
+                    />
+                </div>
+
+                <!-- Progres Unggah -->
+                <div
+                    v-if="uploadProgress > 0 && attachmentType === 'file'"
+                    class="upload-status-container"
+                >
+                    <div class="circular-progress">
+                        <svg viewBox="0 0 36 36" class="circular-chart">
+                            <path
+                                class="circle-bg"
+                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                            />
+                            <path
+                                class="circle"
+                                :style="{
+                                    strokeDasharray: uploadProgress + ', 100',
+                                }"
+                                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                            />
+                            <text x="18" y="20.35" class="percentage">
+                                {{ uploadProgress }}%
+                            </text>
+                        </svg>
+                    </div>
+                    <div class="status-text">
+                        <strong>Sedang Mengunggah...</strong>
+                        <small>Mohon jangan tutup halaman ini</small>
+                    </div>
+                </div>
+
+                <!-- Pratinjau -->
+                <div
+                    class="preview-container"
+                    v-if="currentPreviewSrc || youtubeEmbedUrl"
+                >
+                    <div class="preview-header">
+                        <p class="preview-label">
+                            Pratinjau Lampiran
+                            {{
+                                editMode && !previewUrl && !form.youtube_url
+                                    ? "(Lama)"
+                                    : "(Baru)"
+                            }}:
+                        </p>
+                        <button
+                            type="button"
+                            class="btn-remove"
+                            @click="resetAttachment"
+                        >
+                            Hapus / Ganti
+                        </button>
+                    </div>
+
+                    <div class="preview-content">
+                        <!-- YouTube -->
+                        <div
+                            v-if="
+                                attachmentType === 'youtube' && youtubeEmbedUrl
+                            "
+                            class="video-container"
+                        >
+                            <iframe
+                                width="100%"
+                                height="315"
+                                :src="youtubeEmbedUrl"
+                                frameborder="0"
+                                allow="
+                                    accelerometer;
+                                    autoplay;
+                                    clipboard-write;
+                                    encrypted-media;
+                                    gyroscope;
+                                    picture-in-picture;
+                                "
+                                allowfullscreen
+                            ></iframe>
+                        </div>
+
+                        <!-- File -->
+                        <template v-else-if="attachmentType === 'file'">
+                            <img
+                                v-if="isImage"
+                                :src="currentPreviewSrc"
+                                class="preview-media"
+                            />
+                            <video
+                                v-else-if="isVideo"
+                                :src="currentPreviewSrc"
+                                controls
+                                class="preview-media"
+                            ></video>
+                            <div v-else class="file-placeholder">
+                                <div class="file-info-card">
+                                    <span class="file-icon">
+                                        <svg
+                                            width="28"
+                                            height="28"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            xmlns="http://www.w3.org/2000/svg"
+                                        >
+                                            <path
+                                                d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z"
+                                                stroke="#2d6cdf"
+                                                stroke-width="2"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                            />
+                                            <path
+                                                d="M14 2V8H20"
+                                                stroke="#2d6cdf"
+                                                stroke-width="2"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                            />
+                                            <path
+                                                d="M16 13H8"
+                                                stroke="#2d6cdf"
+                                                stroke-width="2"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                            />
+                                            <path
+                                                d="M16 17H8"
+                                                stroke="#2d6cdf"
+                                                stroke-width="2"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                            />
+                                            <path
+                                                d="M10 9H9H8"
+                                                stroke="#2d6cdf"
+                                                stroke-width="2"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"
+                                            />
+                                        </svg>
+                                    </span>
+                                    <div class="file-text-wrapper">
+                                        <span class="filename-text">{{
+                                            fileName
+                                        }}</span>
+                                        <small class="file-type-hint"
+                                            >Dokumen siap diunggah</small
+                                        >
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi -->
+            <div class="btn-row">
+                <button type="submit" class="btn-primary" :disabled="loading">
+                    <span v-if="loading" class="loader"></span>
+                    {{
+                        loading
+                            ? "Memproses..."
+                            : editMode
+                              ? "Perbarui Data"
+                              : "Unggah Sekarang"
+                    }}
+                </button>
+                <button
+                    type="button"
+                    class="btn-secondary"
+                    @click="confirmBack"
+                    :disabled="loading"
+                >
+                    Kembali
+                </button>
+            </div>
+        </form>
+    </div>
+</template>
 
 <style scoped>
 .wrapper {
@@ -626,7 +770,11 @@ input:focus,
     animation: putar 1s linear infinite;
 }
 @keyframes putar {
-    0%   { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
 }
 </style>

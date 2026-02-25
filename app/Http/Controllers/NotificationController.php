@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Notification;
-use App\Models\NotificationRead; // tabel pivot read_at per admin (lihat catatan di bawah)
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -11,10 +10,6 @@ use Illuminate\Support\Facades\Auth;
 
 class NotificationController extends Controller
 {
-    /**
-     * Ambil semua user_id admin untuk query notifikasi bersama.
-     * Semua notifikasi yang user_id-nya adalah admin, tampil ke semua admin.
-     */
     private function adminUserIds(): array
     {
         return User::where('role', 'admin')->pluck('id')->toArray();
@@ -76,7 +71,7 @@ class NotificationController extends Controller
         $notifications = $query->latest()->paginate($request->per_page ?? 20);
 
         return response()->json([
-            'message' => 'Success',
+            'message' => 'Berhasil',
             'data'    => $notifications,
         ]);
     }
@@ -97,7 +92,7 @@ class NotificationController extends Controller
         $unread = (clone $baseQuery)->whereNull('read_at')->count();
 
         return response()->json([
-            'message' => 'Success',
+            'message' => 'Berhasil',
             'data'    => compact('total', 'read', 'unread'),
         ]);
     }
@@ -117,13 +112,13 @@ class NotificationController extends Controller
                 ->findOrFail($id);
         }
 
-        // Hapus pengecekan user_id === auth id, langsung tandai terbaca
+        // Hapus pengecekan user_id 
         if (!$notification->read_at) {
             $notification->markAsRead();
         }
 
         return response()->json([
-            'message' => 'Success',
+            'message' => 'Berhasil',
             'data'    => $notification,
         ]);
     }
@@ -144,7 +139,7 @@ class NotificationController extends Controller
         }
 
         return response()->json([
-            'message' => 'Success',
+            'message' => 'Berhasil',
             'data'    => ['count' => $count],
         ]);
     }
@@ -160,11 +155,11 @@ class NotificationController extends Controller
             $notification = Notification::where('user_id', $user->id)->findOrFail($id);
         }
 
-        // Hapus pengecekan user_id === auth id
+        // Hapus pengecekan user_id
         $notification->markAsRead();
 
         return response()->json([
-            'message' => 'Notification marked as read',
+            'message' => 'Notifikasi ditandai sebagai dibaca',
             'data'    => $notification,
         ]);
     }
@@ -179,7 +174,7 @@ class NotificationController extends Controller
             ->update(['read_at' => now()]);
 
         return response()->json([
-            'message' => 'All notifications marked as read',
+            'message' => 'Semua notifikasi ditandai sebagai dibaca',
         ]);
     }
 
@@ -196,6 +191,6 @@ class NotificationController extends Controller
 
         $notification->delete();
 
-        return response()->json(['message' => 'Notification deleted']);
+        return response()->json(['message' => 'Notifikasi berhasil dihapus']);
     }
 }
