@@ -293,9 +293,7 @@
             </div>
         </form>
 
-        <!-- =============================================
-             Modal Konfirmasi Submit (Upload / Update)
-             ============================================= -->
+        <!-- Modal Konfirmasi Submit (Upload / Update) -->
         <Teleport to="body">
             <transition name="confirm-fade">
                 <div
@@ -305,22 +303,8 @@
                 >
                     <div class="confirm-modal-box">
                         <div class="confirm-icon-wrap">
-                            <svg
-                                class="confirm-icon-circle"
-                                viewBox="0 0 100 100"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                            >
-                                <circle
-                                    cx="50"
-                                    cy="50"
-                                    r="46"
-                                    stroke="#2d6cdf"
-                                    stroke-width="4"
-                                    stroke-dasharray="289"
-                                    stroke-dashoffset="289"
-                                    class="circle-draw"
-                                />
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
+                                <circle cx="50" cy="50" r="46" stroke="#2d6cdf" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
                             </svg>
                             <div class="confirm-icon-inner">
                                 <svg
@@ -358,22 +342,10 @@
                                 </svg>
                             </div>
                         </div>
-
-                        <h2 class="confirm-title">
-                            {{
-                                editMode
-                                    ? "Simpan perubahan?"
-                                    : "Upload sekarang?"
-                            }}
-                        </h2>
+                        <h2 class="confirm-title">{{ editMode ? "Simpan perubahan?" : "Upload sekarang?" }}</h2>
                         <p class="confirm-text">
-                            {{
-                                editMode
-                                    ? "Data yang diubah akan langsung diperbarui di sistem."
-                                    : "Pastikan data yang diisi sudah benar."
-                            }}
+                            {{ editMode ? "Data yang diubah akan langsung diperbarui di sistem." : "Pastikan data yang diisi sudah benar." }}
                         </p>
-
                         <div class="confirm-actions">
                             <button
                                 @click="showSubmitModal = false"
@@ -414,9 +386,7 @@
             </transition>
         </Teleport>
 
-        <!-- =============================================
-             Modal Konfirmasi Kembali
-             ============================================= -->
+        <!-- Modal Konfirmasi Kembali -->
         <Teleport to="body">
             <transition name="confirm-fade">
                 <div
@@ -426,22 +396,8 @@
                 >
                     <div class="confirm-modal-box">
                         <div class="confirm-icon-wrap">
-                            <svg
-                                class="confirm-icon-circle"
-                                viewBox="0 0 100 100"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                            >
-                                <circle
-                                    cx="50"
-                                    cy="50"
-                                    r="46"
-                                    stroke="#f59e0b"
-                                    stroke-width="4"
-                                    stroke-dasharray="289"
-                                    stroke-dashoffset="289"
-                                    class="circle-draw"
-                                />
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
+                                <circle cx="50" cy="50" r="46" stroke="#f59e0b" stroke-width="4" stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
                             </svg>
                             <div class="confirm-icon-inner">
                                 <svg
@@ -461,12 +417,8 @@
                                 </svg>
                             </div>
                         </div>
-
                         <h2 class="confirm-title">Batal & Kembali?</h2>
-                        <p class="confirm-text">
-                            Perubahan yang belum disimpan akan hilang!
-                        </p>
-
+                        <p class="confirm-text">Perubahan yang belum disimpan akan hilang!</p>
                         <div class="confirm-actions">
                             <button
                                 @click="showBackModal = false"
@@ -485,6 +437,40 @@
                 </div>
             </transition>
         </Teleport>
+
+        <!-- =============================================
+             ✅ MODAL SUKSES — DESAIN BARU
+             ============================================= -->
+        <Teleport to="body">
+            <transition name="confirm-fade">
+                <div v-if="showSuccessModal" class="modal-overlay">
+                    <div class="success-modal-box">
+                        <div class="success-icon-wrap">
+                            <svg class="success-circle-svg" viewBox="0 0 110 110" fill="none">
+                                <circle
+                                    cx="55" cy="55" r="50"
+                                    stroke="#22c55e"
+                                    stroke-width="5"
+                                    stroke-linecap="round"
+                                    stroke-dasharray="314"
+                                    stroke-dashoffset="314"
+                                    class="circle-draw-success"
+                                />
+                            </svg>
+                            <div class="success-icon-inner">
+                                <svg class="success-check-svg" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h2 class="success-title">Berhasil!</h2>
+                        <p class="success-text">{{ successMessage }}</p>
+                        <button @click="closeSuccessModal" class="btn-success-ok">OK</button>
+                    </div>
+                </div>
+            </transition>
+        </Teleport>
+
     </div>
 </template>
 
@@ -530,6 +516,9 @@ export default {
             // Modal states
             showSubmitModal: false,
             showBackModal: false,
+            // ✅ Modal sukses baru
+            showSuccessModal: false,
+            successMessage: "",
         };
     },
     computed: {
@@ -627,8 +616,6 @@ export default {
             const input = document.querySelector(".file-input");
             if (input) input.value = "";
         },
-
-        // ── Konfirmasi Submit ──
         openSubmitConfirm() {
             this.showSubmitModal = true;
         },
@@ -636,14 +623,18 @@ export default {
             this.showSubmitModal = false;
             await this.submit();
         },
-
-        // ── Konfirmasi Kembali ──
         openBackConfirm() {
             this.showBackModal = true;
         },
         proceedBack() {
             this.showBackModal = false;
             this.$router.back();
+        },
+        // ✅ Tutup modal sukses lalu redirect
+        closeSuccessModal() {
+            this.showSuccessModal = false;
+            this.successMessage = "";
+            this.$router.push({ name: "admin.knowledge.list" });
         },
 
         // ── Proses ke backend (tidak diubah) ──
@@ -681,15 +672,12 @@ export default {
                     },
                 });
 
-                Swal.fire({
-                    icon: "success",
-                    title: "Berhasil!",
-                    text: "Data berhasil disimpan.",
-                    timer: 1500,
-                    showConfirmButton: false,
-                });
+                // ✅ Ganti Swal success → modal sukses baru
+                this.successMessage = this.editMode
+                    ? "Data berhasil diperbarui."
+                    : "Tutor berhasil diupload.";
+                this.showSuccessModal = true;
 
-                this.$router.push({ name: "admin.knowledge.list" });
             } catch (err) {
                 console.error(err);
                 Swal.fire(
@@ -716,390 +704,159 @@ export default {
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
     font-family: "Inter", sans-serif;
 }
-.form-group {
-    margin-bottom: 25px;
-    display: flex;
-    flex-direction: column;
-}
-label {
-    font-weight: 700;
-    margin-bottom: 10px;
-    display: block;
-    color: #1e293b;
-}
-input,
-.select-input {
-    width: 100%;
-    padding: 12px;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    font-size: 14px;
-    box-sizing: border-box;
-    outline: none;
-    transition: 0.3s;
-}
-input:focus,
-.select-input:focus {
-    border-color: #2d6cdf;
-}
-.select-input {
-    background: #fff;
-    appearance: none;
-    background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2364748b%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E");
-    background-repeat: no-repeat;
-    background-position: right 1rem center;
-    background-size: 1em;
-}
-.tab-container {
-    display: flex;
-    gap: 12px;
-    margin-bottom: 15px;
-}
-.tab-btn {
-    flex: 1;
-    padding: 12px 16px;
-    border: 1.5px solid #e2e8f0;
-    background: #f8fafc;
-    border-radius: 10px;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 14px;
-    color: #64748b;
-    transition: all 0.25s ease;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-}
-.tab-btn:hover:not(.active) {
-    border-color: #93c5fd;
-    color: #2d6cdf;
-    background: #eff6ff;
-}
-.tab-btn.active {
-    background: #2d6cdf;
-    color: white;
-    border-color: #2d6cdf;
-    box-shadow: 0 4px 12px rgba(45, 108, 223, 0.25);
-}
-.tab-btn svg {
-    flex-shrink: 0;
-    display: block;
-}
+.form-group { margin-bottom: 25px; display: flex; flex-direction: column; }
+label { font-weight: 700; margin-bottom: 10px; display: block; color: #1e293b; }
+input, .select-input { width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 14px; box-sizing: border-box; outline: none; transition: 0.3s; }
+input:focus, .select-input:focus { border-color: #2d6cdf; }
+.select-input { background: #fff; appearance: none; background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2364748b%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E"); background-repeat: no-repeat; background-position: right 1rem center; background-size: 1em; }
+.tab-container { display: flex; gap: 12px; margin-bottom: 15px; }
+.tab-btn { flex: 1; padding: 12px 16px; border: 1.5px solid #e2e8f0; background: #f8fafc; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 14px; color: #64748b; transition: all 0.25s ease; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.tab-btn:hover:not(.active) { border-color: #93c5fd; color: #2d6cdf; background: #eff6ff; }
+.tab-btn.active { background: #2d6cdf; color: white; border-color: #2d6cdf; box-shadow: 0 4px 12px rgba(45,108,223,0.25); }
+.tab-btn svg { flex-shrink: 0; display: block; }
+.preview-container { margin-top: 20px; padding: 20px; border: 2px dashed #cbd5e1; border-radius: 12px; background: #f8fafc; }
+.preview-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.btn-remove { background: #fee2e2; color: #ef4444; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 600; }
+.preview-media { width: 100%; max-height: 350px; border-radius: 8px; object-fit: contain; background: #000; }
+.file-info-card { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; }
+.file-icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.file-text-wrapper { display: flex; flex-direction: column; gap: 2px; }
+.filename-text { font-weight: 600; font-size: 14px; color: #1e293b; }
+.file-type-hint { font-size: 12px; color: #64748b; }
+.btn-row { display: flex; gap: 15px; margin-top: 40px; }
+.btn-primary { flex: 2; background: #2d6cdf; color: white; border: none; padding: 16px; border-radius: 12px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.btn-secondary { flex: 1; background: #f1f5f9; border: 1px solid #e2e8f0; padding: 16px; border-radius: 12px; cursor: pointer; font-weight: 600; }
+.upload-status-container { display: flex; align-items: center; gap: 15px; background: #f0f9ff; padding: 15px; border-radius: 12px; margin-top: 15px; border: 1px solid #bae6fd; }
+.circular-progress { width: 50px; height: 50px; }
+.circle-bg { fill: none; stroke: #e0f2fe; stroke-width: 3.8; }
+.circle { fill: none; stroke: #0ea5e9; stroke-width: 3.8; stroke-linecap: round; transition: stroke-dasharray 0.3s ease; }
+.percentage { fill: #0369a1; font-size: 0.5em; font-weight: bold; text-anchor: middle; }
+.loader { border: 3px solid #f3f3f3; border-top: 3px solid #fff; border-radius: 50%; width: 18px; height: 18px; animation: spin 1s linear infinite; }
+@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-.preview-container {
-    margin-top: 20px;
-    padding: 20px;
-    border: 2px dashed #cbd5e1;
-    border-radius: 12px;
-    background: #f8fafc;
-}
-.preview-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-}
-.btn-remove {
-    background: #fee2e2;
-    color: #ef4444;
-    border: none;
-    padding: 6px 12px;
-    border-radius: 6px;
-    font-size: 12px;
-    cursor: pointer;
-    font-weight: 600;
-}
-.preview-media {
-    width: 100%;
-    max-height: 350px;
-    border-radius: 8px;
-    object-fit: contain;
-    background: #000;
-}
-.file-info-card {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 16px;
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
-    border-radius: 10px;
-}
-.file-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-.file-text-wrapper {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-}
-.filename-text {
-    font-weight: 600;
-    font-size: 14px;
-    color: #1e293b;
-}
-.file-type-hint {
-    font-size: 12px;
-    color: #64748b;
-}
+/* ===== Modal Overlay ===== */
+.modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; }
 
-.btn-row {
-    display: flex;
-    gap: 15px;
-    margin-top: 40px;
-}
-.btn-primary {
-    flex: 2;
-    background: #2d6cdf;
-    color: white;
-    border: none;
-    padding: 16px;
-    border-radius: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-}
-.btn-secondary {
-    flex: 1;
-    background: #f1f5f9;
-    border: 1px solid #e2e8f0;
-    padding: 16px;
-    border-radius: 12px;
-    cursor: pointer;
-    font-weight: 600;
-}
+/* ===== Modal Konfirmasi (Submit & Kembali) ===== */
+.confirm-modal-box { background: white; border-radius: 16px; width: 100%; max-width: 380px; padding: 40px 28px 32px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.18); animation: modalIn 0.25s ease; }
+@keyframes modalIn { from { opacity: 0; transform: translateY(-10px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.confirm-icon-wrap { position: relative; width: 90px; height: 90px; margin: 0 auto 20px; }
+.confirm-icon-circle { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.circle-draw { animation: drawCircle 0.5s ease forwards 0.1s; }
+@keyframes drawCircle { to { stroke-dashoffset: 0; } }
+.confirm-icon-inner { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.confirm-icon-svg { width: 32px; height: 32px; animation: popIn 0.3s cubic-bezier(0.34,1.56,0.64,1) forwards 0.45s; opacity: 0; transform: scale(0.4); }
+@keyframes popIn { to { opacity: 1; transform: scale(1); } }
+.confirm-title { font-size: 20px; font-weight: 700; color: #0f172a; margin: 0 0 8px; animation: fadeUp 0.3s ease forwards 0.4s; opacity: 0; transform: translateY(8px); }
+.confirm-text { font-size: 14px; color: #64748b; margin: 0 0 28px; animation: fadeUp 0.3s ease forwards 0.5s; opacity: 0; transform: translateY(8px); }
+@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+.confirm-actions { display: flex; gap: 10px; justify-content: center; animation: fadeUp 0.3s ease forwards 0.55s; opacity: 0; transform: translateY(8px); }
+.btn-confirm-cancel { flex: 1; padding: 11px 0; background: #64748b; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
+.btn-confirm-cancel:hover { background: #475569; }
+.btn-confirm-yes { flex: 1; padding: 11px 0; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.btn-confirm-yes--blue { background: #2d6cdf; }
+.btn-confirm-yes--blue:hover:not(:disabled) { background: #1d4ed8; }
+.btn-confirm-yes--yellow { background: #d97706; }
+.btn-confirm-yes--yellow:hover { background: #b45309; }
+.btn-confirm-yes:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-spinner { animation: spin 0.8s linear infinite; }
+.confirm-fade-enter-active { transition: opacity 0.2s ease; }
+.confirm-fade-leave-active { transition: opacity 0.15s ease; }
+.confirm-fade-enter-from, .confirm-fade-leave-to { opacity: 0; }
 
-.upload-status-container {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-    background: #f0f9ff;
-    padding: 15px;
-    border-radius: 12px;
-    margin-top: 15px;
-    border: 1px solid #bae6fd;
-}
-.circular-progress {
-    width: 50px;
-    height: 50px;
-}
-.circle-bg {
-    fill: none;
-    stroke: #e0f2fe;
-    stroke-width: 3.8;
-}
-.circle {
-    fill: none;
-    stroke: #0ea5e9;
-    stroke-width: 3.8;
-    stroke-linecap: round;
-    transition: stroke-dasharray 0.3s ease;
-}
-.percentage {
-    fill: #0369a1;
-    font-size: 0.5em;
-    font-weight: bold;
-    text-anchor: middle;
-}
-
-.loader {
-    border: 3px solid #f3f3f3;
-    border-top: 3px solid #fff;
-    border-radius: 50%;
-    width: 18px;
-    height: 18px;
-    animation: spin 1s linear infinite;
-}
-@keyframes spin {
-    0% {
-        transform: rotate(0deg);
-    }
-    100% {
-        transform: rotate(360deg);
-    }
-}
-
-/* =============================================================
-   Modal Overlay — sama dengan Staff
-   ============================================================= */
-.modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.55);
-    backdrop-filter: blur(3px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 9999;
-    padding: 20px;
-}
-
-/* =============================================================
-   Modal Konfirmasi — SAMA PERSIS dengan Staff
-   ============================================================= */
-.confirm-modal-box {
+/* ================================================================
+   ✅ MODAL SUKSES — DESAIN BARU
+   ================================================================ */
+.success-modal-box {
     background: white;
-    border-radius: 16px;
+    border-radius: 20px;
     width: 100%;
-    max-width: 380px;
-    padding: 40px 28px 32px;
+    max-width: 360px;
+    padding: 52px 36px 44px;
     text-align: center;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.14);
     animation: modalIn 0.25s ease;
 }
-@keyframes modalIn {
-    from {
-        opacity: 0;
-        transform: translateY(-10px) scale(0.97);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-}
-
-.confirm-icon-wrap {
+.success-icon-wrap {
     position: relative;
-    width: 90px;
-    height: 90px;
-    margin: 0 auto 20px;
+    width: 112px;
+    height: 112px;
+    margin: 0 auto 28px;
 }
-.confirm-icon-circle {
+.success-circle-svg {
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    transform: rotate(-90deg);
 }
-.circle-draw {
-    animation: drawCircle 0.5s ease forwards 0.1s;
+.circle-draw-success {
+    animation: drawSuccessCircle 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards 0.1s;
 }
-@keyframes drawCircle {
-    to {
-        stroke-dashoffset: 0;
-    }
+@keyframes drawSuccessCircle {
+    to { stroke-dashoffset: 0; }
 }
-
-.confirm-icon-inner {
+.success-icon-inner {
     position: absolute;
     inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;
 }
-.confirm-icon-svg {
-    width: 32px;
-    height: 32px;
-    animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.45s;
+.success-check-svg {
+    width: 44px;
+    height: 44px;
     opacity: 0;
-    transform: scale(0.4);
+    transform: scale(0.3);
+    animation: popInCheck 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.55s;
 }
-@keyframes popIn {
-    to {
-        opacity: 1;
-        transform: scale(1);
-    }
+@keyframes popInCheck {
+    to { opacity: 1; transform: scale(1); }
 }
-
-.confirm-title {
-    font-size: 20px;
-    font-weight: 700;
+.success-title {
+    font-size: 22px;
+    font-weight: 800;
     color: #0f172a;
-    margin: 0 0 8px;
-    animation: fadeUp 0.3s ease forwards 0.4s;
+    margin: 0 0 10px;
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
+    animation: fadeUpSuccess 0.3s ease forwards 0.5s;
 }
-.confirm-text {
+.success-text {
     font-size: 14px;
     color: #64748b;
-    margin: 0 0 28px;
-    animation: fadeUp 0.3s ease forwards 0.5s;
+    line-height: 1.6;
+    margin: 0 0 32px;
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
+    animation: fadeUpSuccess 0.3s ease forwards 0.58s;
 }
-@keyframes fadeUp {
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+@keyframes fadeUpSuccess {
+    to { opacity: 1; transform: translateY(0); }
 }
-
-.confirm-actions {
-    display: flex;
-    gap: 10px;
-    justify-content: center;
-    animation: fadeUp 0.3s ease forwards 0.55s;
-    opacity: 0;
-    transform: translateY(8px);
-}
-.btn-confirm-cancel {
-    flex: 1;
-    padding: 11px 0;
-    background: #64748b;
+.btn-success-ok {
+    display: inline-block;
+    background: #16a34a;
     color: white;
     border: none;
-    border-radius: 9px;
-    font-size: 14px;
+    border-radius: 10px;
+    padding: 13px 56px;
+    font-size: 15px;
     font-weight: 700;
     cursor: pointer;
-    transition: background 0.2s;
-}
-.btn-confirm-cancel:hover {
-    background: #475569;
-}
-.btn-confirm-yes {
-    flex: 1;
-    padding: 11px 0;
-    color: white;
-    border: none;
-    border-radius: 9px;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.2s;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-}
-.btn-confirm-yes--blue {
-    background: #2d6cdf;
-}
-.btn-confirm-yes--blue:hover:not(:disabled) {
-    background: #1d4ed8;
-}
-.btn-confirm-yes--yellow {
-    background: #d97706;
-}
-.btn-confirm-yes--yellow:hover {
-    background: #b45309;
-}
-.btn-confirm-yes:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-.btn-spinner {
-    animation: spin 0.8s linear infinite;
-}
-
-/* Transition — sama dengan Staff */
-.confirm-fade-enter-active {
-    transition: opacity 0.2s ease;
-}
-.confirm-fade-leave-active {
-    transition: opacity 0.15s ease;
-}
-.confirm-fade-enter-from,
-.confirm-fade-leave-to {
+    letter-spacing: 0.02em;
+    transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35);
     opacity: 0;
+    transform: translateY(10px);
+    animation: fadeUpSuccess 0.3s ease forwards 0.65s;
+}
+.btn-success-ok:hover {
+    background: #15803d;
+    box-shadow: 0 6px 20px rgba(22, 163, 74, 0.45);
+    transform: translateY(-1px);
+}
+.btn-success-ok:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
 }
 </style>

@@ -3,7 +3,6 @@ import { ref, onMounted, onUpdated, computed, nextTick, watch } from "vue";
 import { useUserStore } from "@/stores/users";
 import { storeToRefs } from "pinia";
 import feather from "feather-icons";
-import Swal from "sweetalert2";
 
 const userStore = useUserStore();
 const { users, loading, error, success } = storeToRefs(userStore);
@@ -34,6 +33,10 @@ const deleteLoading = ref(false);
 // Modal sukses custom
 const showSuccessModal = ref(false);
 const successMessage = ref("");
+
+// Modal gagal custom
+const showErrorModal = ref(false);
+const errorMessage   = ref("");
 
 const newUser = ref({
     name: "",
@@ -150,9 +153,8 @@ const proceedAddSave = async () => {
         successMessage.value = "User berhasil ditambahkan.";
         showSuccessModal.value = true;
     } catch (err) {
-        const errorMsg =
-            err.response?.data?.message || "Terjadi kesalahan sistem.";
-        Swal.fire({ icon: "error", title: "Gagal Menyimpan", text: errorMsg });
+        errorMessage.value   = err.response?.data?.message || "Terjadi kesalahan sistem.";
+        showErrorModal.value = true;
     }
 };
 
@@ -172,9 +174,8 @@ const proceedEditSave = async () => {
         successMessage.value = "User berhasil diperbarui.";
         showSuccessModal.value = true;
     } catch (err) {
-        const errorMsg =
-            err.response?.data?.message || "Terjadi kesalahan sistem.";
-        Swal.fire({ icon: "error", title: "Gagal Menyimpan", text: errorMsg });
+        errorMessage.value   = err.response?.data?.message || "Terjadi kesalahan sistem.";
+        showErrorModal.value = true;
     }
 };
 
@@ -197,11 +198,9 @@ const doDelete = async () => {
         successMessage.value = "User berhasil dihapus.";
         showSuccessModal.value = true;
     } catch (err) {
-        Swal.fire({
-            icon: "error",
-            title: "Gagal!",
-            text: "Gagal menghapus data.",
-        });
+        showConfirmDeleteModal.value = false;
+        errorMessage.value   = "Gagal menghapus data pengguna.";
+        showErrorModal.value = true;
     } finally {
         deleteLoading.value = false;
     }
@@ -210,6 +209,11 @@ const doDelete = async () => {
 const closeSuccessModal = () => {
     showSuccessModal.value = false;
     successMessage.value = "";
+};
+
+const closeErrorModal = () => {
+    showErrorModal.value = false;
+    errorMessage.value   = "";
 };
 
 const togglePasswordVisibility = (userId) => {
@@ -393,53 +397,13 @@ watch(perPage, () => {
                                         class="eye-btn"
                                         type="button"
                                     >
-                                        <!-- Eye -->
-                                        <svg
-                                            v-if="!visiblePasswords[user.id]"
-                                            width="15"
-                                            height="15"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                        >
-                                            <path
-                                                d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
-                                                stroke="currentColor"
-                                                stroke-width="2"
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                            />
-                                            <circle
-                                                cx="12"
-                                                cy="12"
-                                                r="3"
-                                                stroke="currentColor"
-                                                stroke-width="2"
-                                            />
+                                        <svg v-if="!visiblePasswords[user.id]" width="15" height="15" viewBox="0 0 24 24" fill="none">
+                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
                                         </svg>
-                                        <!-- Eye-off -->
-                                        <svg
-                                            v-else
-                                            width="15"
-                                            height="15"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                        >
-                                            <path
-                                                d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"
-                                                stroke="currentColor"
-                                                stroke-width="2"
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                            />
-                                            <line
-                                                x1="1"
-                                                y1="1"
-                                                x2="23"
-                                                y2="23"
-                                                stroke="currentColor"
-                                                stroke-width="2"
-                                                stroke-linecap="round"
-                                            />
+                                        <svg v-else width="15" height="15" viewBox="0 0 24 24" fill="none">
+                                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                            <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                                         </svg>
                                     </button>
                                 </div>
@@ -1364,6 +1328,39 @@ watch(perPage, () => {
                 </div>
             </Transition>
         </Teleport>
+
+        <!-- =============================================
+             MODAL: Gagal Custom
+             ============================================= -->
+        <Teleport to="body">
+            <Transition name="confirm-fade">
+                <div v-if="showErrorModal" class="modal-overlay">
+                    <div class="confirm-modal-box">
+                        <div class="confirm-icon-wrap">
+                            <!-- Lingkaran animasi merah — identik dengan sukses -->
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
+                                <circle cx="50" cy="50" r="46" stroke="#ef4444" stroke-width="4"
+                                    stroke-dasharray="289" stroke-dashoffset="289" class="circle-draw"/>
+                            </svg>
+                            <!-- Icon X dengan animasi popIn — identik dengan sukses -->
+                            <div class="confirm-icon-inner">
+                                <svg class="confirm-icon-svg" viewBox="0 0 24 24" fill="none"
+                                    stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="18" y1="6" x2="6" y2="18"/>
+                                    <line x1="6" y1="6" x2="18" y2="18"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h2 class="confirm-title">Gagal!</h2>
+                        <p class="confirm-text">{{ errorMessage }}</p>
+                        <div class="confirm-actions confirm-actions--center">
+                            <button @click="closeErrorModal" class="btn-confirm-yes btn-confirm-yes--red-center">OK</button>
+                        </div>
+                    </div>
+                </div>
+            </Transition>
+        </Teleport>
+
     </div>
 </template>
 
@@ -1936,153 +1933,31 @@ watch(perPage, () => {
 }
 
 /* ===== Modal Konfirmasi ===== */
-.confirm-modal-box {
-    background: white;
-    border-radius: 16px;
-    width: 100%;
-    max-width: 380px;
-    padding: 40px 28px 32px;
-    text-align: center;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
-    animation: modalIn 0.25s ease;
-}
-.confirm-icon-wrap {
-    position: relative;
-    width: 90px;
-    height: 90px;
-    margin: 0 auto 20px;
-}
-.confirm-icon-circle {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-}
-.circle-draw {
-    animation: drawCircle 0.5s ease forwards 0.1s;
-}
-@keyframes drawCircle {
-    to {
-        stroke-dashoffset: 0;
-    }
-}
-.confirm-icon-inner {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-.confirm-icon-svg {
-    width: 32px;
-    height: 32px;
-    animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.45s;
-    opacity: 0;
-    transform: scale(0.4);
-}
-@keyframes popIn {
-    to {
-        opacity: 1;
-        transform: scale(1);
-    }
-}
-.confirm-title {
-    font-size: 20px;
-    font-weight: 700;
-    color: #0f172a;
-    margin: 0 0 8px;
-    animation: fadeUp 0.3s ease forwards 0.4s;
-    opacity: 0;
-    transform: translateY(8px);
-}
-.confirm-text {
-    font-size: 14px;
-    color: #64748b;
-    margin: 0 0 28px;
-    animation: fadeUp 0.3s ease forwards 0.5s;
-    opacity: 0;
-    transform: translateY(8px);
-}
-@keyframes fadeUp {
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-.confirm-actions {
-    display: flex;
-    gap: 10px;
-    justify-content: center;
-    animation: fadeUp 0.3s ease forwards 0.55s;
-    opacity: 0;
-    transform: translateY(8px);
-}
-.confirm-actions--center {
-    justify-content: center;
-}
-.btn-confirm-cancel {
-    flex: 1;
-    padding: 11px 0;
-    background: #64748b;
-    color: white;
-    border: none;
-    border-radius: 9px;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.2s;
-}
-.btn-confirm-cancel:hover {
-    background: #475569;
-}
-.btn-confirm-yes {
-    flex: 1;
-    padding: 11px 0;
-    color: white;
-    border: none;
-    border-radius: 9px;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.2s;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-}
-.btn-confirm-yes--blue {
-    background: #1d4ed8;
-}
-.btn-confirm-yes--blue:hover:not(:disabled) {
-    background: #1e40af;
-}
-.btn-confirm-yes--yellow {
-    background: #d97706;
-}
-.btn-confirm-yes--yellow:hover {
-    background: #b45309;
-}
-.btn-confirm-yes--red {
-    background: #ef4444;
-}
-.btn-confirm-yes--red:hover:not(:disabled) {
-    background: #dc2626;
-}
-.btn-confirm-yes--green {
-    background: #16a34a;
-    min-width: 100px;
-    max-width: 140px;
-    flex: none;
-    padding: 11px 32px;
-}
-.btn-confirm-yes--green:hover {
-    background: #15803d;
-}
-.btn-confirm-yes:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
+.confirm-modal-box { background: white; border-radius: 16px; width: 100%; max-width: 380px; padding: 40px 28px 32px; text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18); animation: modalIn 0.25s ease; }
+.confirm-icon-wrap { position: relative; width: 90px; height: 90px; margin: 0 auto 20px; }
+.confirm-icon-circle { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.circle-draw { animation: drawCircle 0.5s ease forwards 0.1s; }
+@keyframes drawCircle { to { stroke-dashoffset: 0; } }
+.confirm-icon-inner { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.confirm-icon-svg { width: 32px; height: 32px; animation: popIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards 0.45s; opacity: 0; transform: scale(0.4); }
+@keyframes popIn { to { opacity: 1; transform: scale(1); } }
+.confirm-title { font-size: 20px; font-weight: 700; color: #0f172a; margin: 0 0 8px; animation: fadeUp 0.3s ease forwards 0.4s; opacity: 0; transform: translateY(8px); }
+.confirm-text { font-size: 14px; color: #64748b; margin: 0 0 28px; animation: fadeUp 0.3s ease forwards 0.5s; opacity: 0; transform: translateY(8px); }
+@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+.confirm-actions { display: flex; gap: 10px; justify-content: center; animation: fadeUp 0.3s ease forwards 0.55s; opacity: 0; transform: translateY(8px); }
+.confirm-actions--center { justify-content: center; }
+.btn-confirm-cancel { flex: 1; padding: 11px 0; background: #64748b; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
+.btn-confirm-cancel:hover { background: #475569; }
+.btn-confirm-yes { flex: 1; padding: 11px 0; color: white; border: none; border-radius: 9px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.btn-confirm-yes--blue   { background: #1d4ed8; } .btn-confirm-yes--blue:hover:not(:disabled)   { background: #1e40af; }
+.btn-confirm-yes--yellow { background: #d97706; } .btn-confirm-yes--yellow:hover                { background: #b45309; }
+.btn-confirm-yes--red    { background: #ef4444; } .btn-confirm-yes--red:hover:not(:disabled)    { background: #dc2626; }
+.btn-confirm-yes--green  { background: #16a34a; min-width: 100px; max-width: 140px; flex: none; padding: 11px 32px; }
+.btn-confirm-yes--green:hover { background: #15803d; }
+/* Tombol OK merah untuk modal gagal — ukuran sama dengan tombol OK hijau */
+.btn-confirm-yes--red-center { background: #ef4444; min-width: 100px; max-width: 140px; flex: none; padding: 11px 32px; }
+.btn-confirm-yes--red-center:hover { background: #dc2626; }
+.btn-confirm-yes:disabled { opacity: 0.6; cursor: not-allowed; }
 
 /* ===== Transisi ===== */
 .confirm-fade-enter-active {

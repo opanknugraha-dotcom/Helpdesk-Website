@@ -101,8 +101,7 @@ const goToTicket = () => {
     }
 };
 
-const formatDate = (date) =>
-    DateTime.fromISO(date).toFormat("dd MMMM yyyy, HH:mm");
+const formatDate = (date) => DateTime.fromISO(date).setLocale("id").toFormat("dd MMMM yyyy, HH:mm");
 
 const getTypeLabel = (type) => {
     const labels = {
