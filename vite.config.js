@@ -13,6 +13,9 @@ export default defineConfig({
         vue(),
         tailwindcss(),
     ],
+    server: {
+        historyApiFallback: true,
+    },
     resolve: {
         alias: {
             '@': fileURLToPath(new URL('./resources', import.meta.url)),

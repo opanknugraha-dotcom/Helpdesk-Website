@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { axiosInstance } from '@/plugins/axios';
+import axios from "@/plugins/axios";
 import { handleError } from "@/helpers/errorHelper";
 
 export const useDashboardStore = defineStore("dashboard", {
@@ -11,13 +11,17 @@ export const useDashboardStore = defineStore("dashboard", {
     }),
 
     actions: {
-        async fetchStatistics() {
+        async fetchStatistics(filter = 'month') {
             this.loading = true
+            this.error = null 
 
             try {
-                const response = await axiosInstance.get(`dashboard/statistics`)
+                const response = await axios.get(`dashboard/statistics`, {
+                    params: { filter }
+                })
 
                 this.statistic = response.data.data
+                this.success = response.data.message
             } catch (error) {
                 this.error = handleError(error)
             } finally {

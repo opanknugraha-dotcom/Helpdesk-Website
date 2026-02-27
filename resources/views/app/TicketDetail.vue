@@ -1,141 +1,716 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { ref, onMounted, computed, nextTick, watch } from 'vue'
 import { useTicketStore } from '@/stores/ticket'
+import { useAuthStore } from '@/stores/auth'
 import { storeToRefs } from 'pinia'
-import { capitalize } from 'lodash'
-import feather from 'feather-icons'
+import Swal from 'sweetalert2'
 import { DateTime } from 'luxon'
-import { useRoute } from 'vue-router'
-
-const ticketStore = useTicketStore()
-const { success, error, loading } = storeToRefs(ticketStore)
-const { fetchTicket, createTicketReply } = ticketStore
+import { useRoute, useRouter } from 'vue-router'
+import feather from 'feather-icons'
 
 const route = useRoute()
+const router = useRouter()
 
+const ticketStore = useTicketStore()
+const { loading } = storeToRefs(ticketStore)
 
-// TODO: Create refs for ticket and form
-// Hint: You'll need ticket object and form with content field
+const authStore = useAuthStore()
+const { user: authUser } = storeToRefs(authStore)
+
+const chatContainer = ref(null)
+
+const scrollToBottom = () => {
+  nextTick(() => {
+    if (chatContainer.value) {
+      chatContainer.value.scrollTop = chatContainer.value.scrollHeight
+    }
+  })
+}
+
+// ===========================
+// DATA
+// ===========================
 const ticket = ref({})
-const form = ref({
-    content: '',
-})
+const replyForm = ref({ content: '' })
+const replyAttachments = ref([])
+
+// ===========================
+// HELPER: cek pesan milik user login (WhatsApp style)
+// ===========================
+const isMine = (reply) => reply?.user?.id === authUser.value?.id
+
+// Preview URLs for files selected for reply
+const previewFiles = computed(() =>
+  replyAttachments.value.map((file) => ({ file, url: URL.createObjectURL(file) }))
+)
+
+const handleFileChange = (event) => {
+  const files = Array.from(event.target.files)
+  replyAttachments.value.push(...files)
+  event.target.value = ''
+}
+
+const removeAttachment = (index) => {
+  URL.revokeObjectURL(previewFiles.value[index].url)
+  replyAttachments.value.splice(index, 1)
+}
+
+const openFilePreview = (item) => {
+  const url = item.url
+  const type = item.file.type
+
+  const isOfficeDoc =
+    type.includes('msword') ||
+    type.includes('wordprocessingml') ||
+    type.includes('officedocument') ||
+    type.includes('excel') ||
+    type.includes('spreadsheetml')
+
+  if (isOfficeDoc) {
+    const link = document.createElement('a')
+    link.href = url
+    link.download = item.file.name
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  } else {
+    window.open(url, '_blank')
+  }
+}
+
+const openReplyAttachment = (attachment) => {
+  const url = `/storage/${attachment.file_path}`
+  const type = attachment.mime_type
+
+  const isOfficeDoc =
+    type.includes('msword') ||
+    type.includes('wordprocessingml') ||
+    type.includes('officedocument') ||
+    type.includes('excel') ||
+    type.includes('spreadsheetml')
+
+  if (isOfficeDoc) {
+    const fullUrl = `${window.location.origin}${url}`
+    const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(fullUrl)}&embedded=true`
+    window.open(viewerUrl, '_blank')
+  } else if (type.includes('image') || type.includes('pdf')) {
+    window.open(url, '_blank')
+  } else if (type.includes('video')) {
+    window.open(url, '_blank')
+  } else {
+    const link = document.createElement('a')
+    link.href = url
+    link.download = attachment.file_name
+    link.target = '_blank'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
+}
 
 const fetchTicketDetail = async () => {
-    const response = await fetchTicket(route.params.code)
-
-    ticket.value = response
-    form.value.status = response.status
+  const data = await ticketStore.fetchTicket(route.params.code)
+  if (data) {
+    ticket.value = data
+    scrollToBottom()
+  }
 }
 
-const handleSubmit = async () => {
-    await createTicketReply(route.params.code, form.value)
+const lastUpdatedIso = computed(() => {
+  if (!ticket.value) return null
+  let last = ticket.value.updated_at || ticket.value.created_at || null
 
-    error.value = null
-    form.value.content = null
-
-    await fetchTicketDetail()
-}
-
-onMounted(async () => {
-    await fetchTicketDetail()
-
-    feather.replace()
+  if (ticket.value.ticket_replies && ticket.value.ticket_replies.length) {
+    const latestReply = ticket.value.ticket_replies.reduce((a, b) =>
+      a.created_at > b.created_at ? a : b
+    )
+    if (latestReply && latestReply.created_at) {
+      if (!last || latestReply.created_at > last) last = latestReply.created_at
+    }
+  }
+  return last
 })
+
+const ticketAttachments = computed(() => {
+    if (!ticket.value) return [];
+    const owner = ticket.value.user;
+    if (!owner) return [];
+    const ownerReplies = (ticket.value.ticket_replies || []).filter(
+        (r) =>
+            r.user &&
+            r.user.id === owner.id &&
+            r.attachments &&
+            r.attachments.length,
+    );
+    if (!ownerReplies.length) return [];
+    const initial = ownerReplies.reduce((a, b) =>
+        a.created_at < b.created_at ? a : b,
+    );
+    return initial.attachments || [];
+});
+
+const isUserReply = (reply) => reply.user?.role === "user";
+
+const handleReplySubmit = async () => {
+    const hasContent =
+        replyForm.value.content && replyForm.value.content.trim();
+    const hasAttachments = replyAttachments.value.length > 0;
+    if (!hasContent && !hasAttachments) {
+        Swal.fire(
+            "Peringatan",
+            "Silakan isi pesan atau lampirkan file",
+            "warning",
+        );
+        return;
+    }
+    const formData = new FormData();
+    if (hasContent) formData.append("content", replyForm.value.content.trim());
+    replyAttachments.value.forEach((file) =>
+        formData.append("attachments[]", file),
+    );
+    try {
+        Swal.fire({
+            title: "Mengirim...",
+            text: "Mohon tunggu",
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            },
+        });
+        await ticketStore.addTicketReply(route.params.code, formData);
+        replyForm.value.content = "";
+        replyAttachments.value = [];
+        await Swal.fire({
+            icon: "success",
+            title: "Berhasil!",
+            text: "Balasan berhasil dikirim",
+            timer: 1500,
+            showConfirmButton: false,
+        });
+        await fetchTicketDetail();
+        scrollToBottom();
+    } catch (e) {
+        Swal.fire(
+            "Error",
+            e.response?.data?.message || "Gagal mengirim reply",
+            "error",
+        );
+    }
+};
+
+const goBack = () => {
+    router.push({ name: "app.dashboard" });
+};
+
+onMounted(() => {
+    fetchTicketDetail();
+    feather.replace();
+});
 </script>
 
 <template>
-    <!-- Back Button -->
-    <div class="mb-6">
-        <RouterLink :to="{ name: 'app.dashboard' }"
-            class="inline-flex items-center text-sm text-gray-600 hover:text-gray-800">
-            <i data-feather="arrow-left" class="w-4 h-4 mr-2"></i>
-            Kembali ke Daftar Tiket
-        </RouterLink>
-    </div>
+  <div class="p-6 bg-[#F6F7FB] min-h-screen">
+    <!-- Back link -->
+    <button
+      @click="goBack"
+      class="mb-4 inline-flex items-center text-sm text-gray-500 hover:text-blue-600 transition"
+    >
+      <i data-feather="arrow-left" class="w-4 h-4 mr-2"></i>
+      Back to Dashboard
+    </button>
 
-    <!-- Ticket Info -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100 mb-6">
-        <div class="p-6">
-            <div class="flex items-start justify-between">
-                <div>
-                    <h1 class="text-2xl font-bold text-gray-800">{{ ticket.title }}</h1>
-                    <div class="mt-2 flex items-center space-x-4">
-                        <span class="px-3 py-1 text-sm font-medium text-blue-700 bg-blue-100 rounded-full">
-                            {{ capitalize(ticket.status) }}
-                        </span>
-                        <span class="px-3 py-1 text-sm font-medium text-red-700 bg-red-100 rounded-full">
-                            {{ capitalize(ticket.priority) }}
-                        </span>
-                        <span class="text-sm text-gray-500">#{{ ticket.code }}</span>
-                        <span class="text-sm text-gray-500">
-                            Dibuat pada {{ DateTime.fromISO(ticket.created_at).toFormat('dd MMMM yyyy, HH:mm') }}
-                        </span>
-                    </div>
-                </div>
-                <button class="px-4 py-2 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50">
-                    <i data-feather="download" class="w-4 h-4 inline-block mr-2"></i>
-                    Lampiran
-                </button>
-            </div>
-        </div>
-    </div>
+        <!-- Ticket Detail Card -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 mb-6">
+            <div class="p-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-800">
+                            {{ ticket?.title || "Loading..." }}
+                        </h3>
+                        <div class="text-[13px] text-gray-400 mt-1 mb-4">
+                            Dilaporkan oleh
+                            <span class="font-semibold text-gray-600">{{
+                                ticket?.user?.name || "-"
+                            }}</span>
+                        </div>
+                        <p class="text-sm text-gray-500 mt-2">
+                            Terakhir diupdate:
+                            <span class="font-medium text-gray-700">{{
+                                lastUpdatedIso
+                                    ? DateTime.fromISO(lastUpdatedIso).toFormat(
+                                          "dd MMMM yyyy, HH:mm",
+                                      )
+                                    : "-"
+                            }}</span>
+                        </p>
+                        <p
+                            class="mt-4 text-sm text-gray-600 whitespace-pre-line border-t pt-4"
+                        >
+                            {{ ticket?.description || "-" }}
+                        </p>
 
-    <!-- Discussion Thread -->
-    <div class="bg-white rounded-xl shadow-sm border border-gray-100">
-        <!-- Thread Header -->
-        <div class="p-6 border-b border-gray-100" v-for="reply in ticket.ticket_replies" :key="reply.id">
-            <div class="flex items-start space-x-4">
-                <img :src="`https://ui-avatars.com/api/?name=${reply.user.name}&background=0D8ABC&color=fff`" alt="User"
-                    class="w-10 h-10 rounded-full">
-                <div class="flex-1">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <h4 class="text-sm font-medium text-gray-800">{{ reply.user.name }}</h4>
-                            <p class="text-xs text-gray-500">
-                                {{ DateTime.fromISO(reply.created_at).toFormat('dd MMMM yyyy, HH:mm') }}
-                            </p>
+                        <div
+                            v-if="ticketAttachments.length"
+                            class="mt-4 border-t pt-4"
+                        >
+                            <h5
+                                class="text-sm font-semibold text-gray-700 mb-3"
+                            >
+                                Lampiran
+                            </h5>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                <div
+                                    v-for="attachment in ticketAttachments"
+                                    :key="attachment.id"
+                                    class="flex items-center p-2 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-all cursor-pointer"
+                                    @click="openReplyAttachment(attachment)"
+                                >
+                                    <div
+                                        class="flex-shrink-0 w-12 h-12 flex items-center justify-center bg-gray-100 rounded overflow-hidden"
+                                    >
+                                        <template
+                                            v-if="
+                                                attachment.mime_type.includes(
+                                                    'image',
+                                                )
+                                            "
+                                        >
+                                            <img
+                                                :src="`/storage/${attachment.file_path}`"
+                                                class="object-cover w-full h-full"
+                                            />
+                                        </template>
+                                        <template
+                                            v-else-if="
+                                                attachment.mime_type.includes(
+                                                    'pdf',
+                                                )
+                                            "
+                                        >
+                                            <div
+                                                class="bg-red-500 text-white text-[9px] font-bold px-1 py-0.5 rounded"
+                                            >
+                                                PDF
+                                            </div>
+                                        </template>
+                                        <template v-else>
+                                            <i
+                                                data-feather="file"
+                                                class="w-4 h-4 text-gray-400"
+                                            ></i>
+                                        </template>
+                                    </div>
+                                    <div class="ml-3 flex-1 min-w-0">
+                                        <p
+                                            class="text-xs font-medium text-gray-700 truncate"
+                                        >
+                                            {{ attachment.file_name }}
+                                        </p>
+                                        <p class="text-[10px] text-gray-400">
+                                            {{
+                                                (
+                                                    attachment.file_size / 1024
+                                                ).toFixed(1)
+                                            }}
+                                            KB
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-6">
+                            <div class="flex items-center space-x-3">
+                                <span
+                                    class="px-3 py-1 text-xs font-medium rounded-lg"
+                                    :class="{
+                                        'text-blue-700 bg-blue-100':
+                                            ticket?.status === 'pending',
+                                        'text-yellow-700 bg-yellow-100':
+                                            ticket?.status === 'on_progress',
+                                        'text-green-700 bg-green-100':
+                                            ticket?.status === 'resolved',
+                                        'text-red-700 bg-red-100':
+                                            ticket?.status === 'rejected',
+                                    }"
+                                >
+                                    {{
+                                        ticket?.status
+                                            ? ticket?.status.replace("_", " ")
+                                            : ""
+                                    }}
+                                </span>
+                                <span
+                                    class="px-3 py-1 text-xs font-medium rounded-lg"
+                                    :class="{
+                                        'text-red-700 bg-red-100':
+                                            ticket?.priority === 'high',
+                                        'text-yellow-700 bg-yellow-100':
+                                            ticket?.priority === 'medium',
+                                        'text-green-700 bg-green-100':
+                                            ticket?.priority === 'low',
+                                    }"
+                                >
+                                    {{ ticket?.priority }}
+                                </span>
+                            </div>
+                            <div
+                                v-if="ticket?.completed_by"
+                                class="mt-3 text-[12px] text-gray-500 italic"
+                            >
+                                <span v-if="ticket?.status === 'resolved'">
+                                    Diselesaikan oleh
+                                    <span class="font-bold text-green-600">{{
+                                        ticket.completed_by.name
+                                    }}</span>
+                                </span>
+                                <span
+                                    v-else-if="ticket?.status === 'on_progress'"
+                                >
+                                    Sedang diproses oleh
+                                    <span class="font-bold text-yellow-600">{{
+                                        ticket.completed_by.name
+                                    }}</span>
+                                </span>
+                            </div>
                         </div>
                     </div>
-                    <div class="mt-3 text-sm text-gray-800">
-                        <p>{{ reply.content }}</p>
-                    </div>
+                    <div></div>
                 </div>
             </div>
         </div>
 
-        <!-- Reply Form -->
-        <div class="p-6 border-t border-gray-100">
-            <h4 class="text-sm font-medium text-gray-800 mb-4">Tambah Balasan</h4>
-            <form @submit.prevent="handleSubmit" class="space-y-4">
-                <div class="group">
-                    <textarea v-model="form.content"
-                        class="w-full px-4 py-3 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                        :class="{ 'border-red-500 ring-red-500': error?.content }" rows="4"
-                        placeholder="Tulis balasan Anda di sini..." minlength="10"></textarea>
-                    <p class="mt-1 text-xs text-red-500" v-if="error?.content">
-                        {{ error?.content?.join(', ') }}
-                    </p>
+        <!-- Ticket Discussion -->
+        <div
+            class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden"
+        >
+            <div class="bg-gray-50 px-6 py-3 border-b border-gray-100">
+                <h4 class="text-xs font-bold text-gray-500 uppercase">
+                    Diskusi Tiket
+                </h4>
+            </div>
+
+            <div
+                ref="chatContainer"
+                class="px-6 py-4 space-y-4 max-h-[500px] overflow-y-auto bg-gray-50"
+            >
+                <div
+                    v-for="reply in ticket.ticket_replies"
+                    :key="reply.id"
+                    class="flex"
+                    :class="
+                        isUserReply(reply) ? 'justify-end' : 'justify-start'
+                    "
+                >
+                    <!-- Pesan dari ADMIN → bubble ABU di KIRI -->
+                    <div
+                        v-if="!isUserReply(reply)"
+                        class="flex items-start space-x-3 max-w-[75%]"
+                    >
+                        <img
+                            :src="`https://ui-avatars.com/api/?name=${reply.user.name}&background=3B82F6&color=fff`"
+                            class="w-8 h-8 rounded-full flex-shrink-0"
+                        />
+                        <div class="flex-1">
+                            <div class="flex items-center space-x-2 mb-1">
+                                <h4 class="text-xs font-semibold text-gray-700">
+                                    {{ reply.user.name }}
+                                </h4>
+                                <span
+                                    class="text-[10px] text-blue-500 font-medium"
+                                    >Admin</span
+                                >
+                                <span class="text-[10px] text-gray-400">{{
+                                    reply.created_at
+                                        ? DateTime.fromISO(
+                                              reply.created_at,
+                                          ).toFormat("HH:mm")
+                                        : "-"
+                                }}</span>
+                            </div>
+                            <div
+                                class="bg-gray-100 rounded-2xl rounded-tl-none px-4 py-2.5"
+                            >
+                                <p
+                                    v-if="reply.content"
+                                    class="text-sm text-gray-800 whitespace-pre-line"
+                                >
+                                    {{ reply.content }}
+                                </p>
+                                <div
+                                    v-if="reply.attachments?.length"
+                                    class="mt-2 space-y-2"
+                                >
+                                    <div
+                                        v-for="attachment in reply.attachments"
+                                        :key="attachment.id"
+                                        class="flex items-center p-2 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-all cursor-pointer"
+                                        @click="openReplyAttachment(attachment)"
+                                    >
+                                        <div
+                                            class="flex-shrink-0 w-8 h-8 flex items-center justify-center bg-gray-100 rounded overflow-hidden"
+                                        >
+                                            <template
+                                                v-if="
+                                                    attachment.mime_type.includes(
+                                                        'image',
+                                                    )
+                                                "
+                                            >
+                                                <img
+                                                    :src="`/storage/${attachment.file_path}`"
+                                                    class="object-cover w-full h-full"
+                                                />
+                                            </template>
+                                            <template
+                                                v-else-if="
+                                                    attachment.mime_type.includes(
+                                                        'pdf',
+                                                    )
+                                                "
+                                            >
+                                                <div
+                                                    class="bg-red-500 text-white text-[9px] font-bold px-1 py-0.5 rounded"
+                                                >
+                                                    PDF
+                                                </div>
+                                            </template>
+                                            <template v-else>
+                                                <i
+                                                    data-feather="file"
+                                                    class="w-4 h-4 text-gray-400"
+                                                ></i>
+                                            </template>
+                                        </div>
+                                        <div class="ml-2 flex-1 min-w-0">
+                                            <p
+                                                class="text-[11px] font-medium text-gray-700 truncate"
+                                            >
+                                                {{ attachment.file_name }}
+                                            </p>
+                                            <p class="text-[9px] text-gray-400">
+                                                {{
+                                                    (
+                                                        attachment.file_size /
+                                                        1024
+                                                    ).toFixed(1)
+                                                }}
+                                                KB
+                                            </p>
+                                        </div>
+                                        <i
+                                            data-feather="download"
+                                            class="w-3.5 h-3.5 text-gray-400 ml-2 flex-shrink-0"
+                                        ></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="text-[9px] text-gray-400 mt-1 block">{{
+                                reply.created_at
+                                    ? DateTime.fromISO(
+                                          reply.created_at,
+                                      ).toFormat("dd MMM yyyy")
+                                    : ""
+                            }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Pesan dari USER → bubble BIRU di KANAN -->
+                    <div
+                        v-else
+                        class="flex items-start space-x-3 max-w-[75%] flex-row-reverse"
+                    >
+                        <img
+                            :src="`https://ui-avatars.com/api/?name=${reply.user.name}&background=0D8ABC&color=fff`"
+                            class="w-8 h-8 rounded-full flex-shrink-0"
+                        />
+                        <div class="flex-1">
+                            <div
+                                class="flex items-center justify-end space-x-2 mb-1"
+                            >
+                                <span class="text-[10px] text-gray-400">{{
+                                    reply.created_at
+                                        ? DateTime.fromISO(
+                                              reply.created_at,
+                                          ).toFormat("HH:mm")
+                                        : "-"
+                                }}</span>
+                                <h4 class="text-xs font-semibold text-gray-700">
+                                    {{ reply.user.name }}
+                                </h4>
+                            </div>
+                            <div
+                                class="bg-blue-600 text-white rounded-2xl rounded-tr-none px-4 py-2.5"
+                            >
+                                <p
+                                    v-if="reply.content"
+                                    class="text-sm whitespace-pre-line"
+                                >
+                                    {{ reply.content }}
+                                </p>
+                                <div
+                                    v-if="reply.attachments?.length"
+                                    class="mt-2 space-y-2"
+                                >
+                                    <div
+                                        v-for="attachment in reply.attachments"
+                                        :key="attachment.id"
+                                        class="flex items-center p-2 bg-blue-500 bg-opacity-40 border border-blue-400 border-opacity-30 rounded-lg hover:bg-opacity-60 transition-all cursor-pointer"
+                                        @click="openReplyAttachment(attachment)"
+                                    >
+                                        <div
+                                            class="flex-shrink-0 w-8 h-8 flex items-center justify-center bg-white bg-opacity-20 rounded overflow-hidden"
+                                        >
+                                            <template
+                                                v-if="
+                                                    attachment.mime_type.includes(
+                                                        'image',
+                                                    )
+                                                "
+                                            >
+                                                <img
+                                                    :src="`/storage/${attachment.file_path}`"
+                                                    class="object-cover w-full h-full"
+                                                />
+                                            </template>
+                                            <template v-else>
+                                                <i
+                                                    data-feather="file"
+                                                    class="w-4 h-4 text-white"
+                                                ></i>
+                                            </template>
+                                        </div>
+                                        <div class="ml-2 flex-1 min-w-0">
+                                            <p
+                                                class="text-[11px] font-medium text-white truncate"
+                                            >
+                                                {{ attachment.file_name }}
+                                            </p>
+                                            <p class="text-[9px] text-blue-100">
+                                                {{
+                                                    (
+                                                        attachment.file_size /
+                                                        1024
+                                                    ).toFixed(1)
+                                                }}
+                                                KB
+                                            </p>
+                                        </div>
+                                        <i
+                                            data-feather="download"
+                                            class="w-3.5 h-3.5 text-white ml-2 flex-shrink-0"
+                                        ></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <span
+                                class="text-[9px] text-gray-400 mt-1 block text-right"
+                                >{{
+                                    reply.created_at
+                                        ? DateTime.fromISO(
+                                              reply.created_at,
+                                          ).toFormat("dd MMM yyyy")
+                                        : ""
+                                }}</span
+                            >
+                        </div>
+                    </div>
                 </div>
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center space-x-4">
+            </div>
+
+      <!-- Reply Form -->
+      <div class="px-6 py-5 border-t border-gray-200 bg-white">
+        <form @submit.prevent="handleReplySubmit" class="space-y-3">
+          <textarea
+            v-model="replyForm.content"
+            rows="5"
+            placeholder="Write your reply..."
+            class="w-full px-4 py-4 border border-gray-300 rounded-2xl text-sm
+                   focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50"
+          ></textarea>
+
+                    <div
+                        class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+                    >
+                        <label
+                            class="inline-flex items-center px-3 py-1 bg-gray-100 text-gray-700 rounded-lg cursor-pointer hover:bg-gray-200 text-sm space-x-1"
+                        >
+                            <i data-feather="paperclip" class="w-4 h-4"></i>
+                            <span>Attach</span>
+                            <input
+                                type="file"
+                                multiple
+                                class="hidden"
+                                @change="handleFileChange"
+                                accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,.mp4"
+                            />
+                        </label>
                         <button
-                            class="px-4 py-2 border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50">
-                            <i data-feather="paperclip" class="w-4 h-4 inline-block mr-2"></i>
-                            Lampiran
+                            type="submit"
+                            :disabled="loading"
+                            class="ml-auto px-5 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold"
+                        >
+                            <i
+                                data-feather="send"
+                                class="w-4 h-4 inline-block mr-2"
+                            ></i>
+                            <span v-if="!loading">Kirim Balasan</span>
+                            <span v-else>Loading...</span>
                         </button>
                     </div>
-                    <button class="px-6 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700">
-                        <i data-feather="send" class="w-4 h-4 inline-block mr-2"></i>
-                        <span v-if="!loading">
-                            Kirim Balasan
-                        </span>
-                        <span v-else>
-                            Loading...
-                        </span>
-                    </button>
-                </div>
-            </form>
+
+                    <div
+                        v-if="previewFiles.length"
+                        class="flex flex-wrap gap-3 mt-4"
+                    >
+                        <div
+                            v-for="(item, index) in previewFiles"
+                            :key="index"
+                            class="relative group flex items-center p-2 pr-8 bg-white border border-gray-200 rounded-lg shadow-sm hover:border-blue-300 transition-all cursor-pointer"
+                            style="min-width: 180px; max-width: 240px"
+                            @click="openFilePreview(item)"
+                        >
+                            <div
+                                class="flex-shrink-0 w-10 h-10 flex items-center justify-center bg-gray-50 rounded overflow-hidden"
+                            >
+                                <template
+                                    v-if="item.file.type.includes('image')"
+                                >
+                                    <img
+                                        :src="item.url"
+                                        class="object-cover w-full h-full"
+                                    />
+                                </template>
+                                <template v-else>
+                                    <i
+                                        data-feather="file"
+                                        class="w-5 h-5 text-gray-400"
+                                    ></i>
+                                </template>
+                            </div>
+                            <div class="ml-3 overflow-hidden">
+                                <p
+                                    class="text-xs font-medium text-gray-700 truncate"
+                                >
+                                    {{ item.file.name }}
+                                </p>
+                                <p class="text-[10px] text-gray-400 uppercase">
+                                    {{ (item.file.size / 1024).toFixed(1) }} KB
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                class="absolute top-1 right-1 w-5 h-5 flex items-center justify-center bg-gray-100 text-gray-400 rounded-full hover:bg-red-500 hover:text-white transition-colors"
+                                @click.stop="removeAttachment(index)"
+                            >
+                                <span class="leading-none text-lg"
+                                    >&times;</span
+                                >
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 </template>

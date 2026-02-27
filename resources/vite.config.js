@@ -12,7 +12,8 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url))
+      // PERBAIKAN DI SINI: Arahkan ke folder 'resources' bukan 'src'
+      '@': fileURLToPath(new URL('./resources', import.meta.url))
     },
   },
 })
