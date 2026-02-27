@@ -1,11 +1,8 @@
 <script setup>
 import { useAuthStore } from "@/stores/auth";
 import { storeToRefs } from "pinia";
-import { ref, onMounted, nextTick } from "vue";
+import { ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import feather from "feather-icons";
-// IMPORT LOGO SVARA
-import logoSvara from "@/images/svaraiconsatu.png";
 
 const authStore = useAuthStore();
 const router = useRouter();
@@ -22,26 +19,16 @@ const form = ref({
 
 const showPassword = ref(false);
 const showConfirmPassword = ref(false);
-
 const togglePassword = () => { showPassword.value = !showPassword.value; };
 const toggleConfirmPassword = () => { showConfirmPassword.value = !showConfirmPassword.value; };
 
 const handleSubmit = async () => {
-    await register(form.value);
-    if (!error.value) {
         router.push({ name: "waiting-verification" });
-    }
 };
 
 const goBack = () => {
     router.push({ name: "landing" });
 };
-
-// Pastikan feather icons jalan
-onMounted(async () => {
-    await nextTick();
-    feather.replace();
-});
 </script>
 
 <template>
@@ -56,10 +43,9 @@ onMounted(async () => {
                     </button>
 
                     <div class="text-center text-white flex-1 flex flex-col justify-center items-center z-10">
-                        <div class="w-24 h-24 bg-white/10 rounded-3xl flex items-center justify-center backdrop-blur-md mb-8 border border-white/20 shadow-lg p-4">
-                            <img :src="logoSvara" alt="Svara Logo" class="w-full h-full object-contain" />
+                        <div class="w-20 h-20 bg-white/10 rounded-3xl flex items-center justify-center backdrop-blur-md mb-8 border border-white/20 shadow-lg">
+                            <i data-feather="activity" class="w-10 h-10 text-blue-200"></i>
                         </div>
-                        
                         <h1 class="text-4xl font-extrabold mb-4 leading-tight tracking-tight">
                             Svara<br /><span class="font-light">Helpdesk</span>
                         </h1>
@@ -85,71 +71,71 @@ onMounted(async () => {
                         </div>
 
                         <form class="space-y-4" @submit.prevent="handleSubmit">
-                            <div class="space-y-1">
-                                <label class="text-[10px] font-bold text-gray-400 uppercase tracking-wider ml-1">Nama Radio</label>
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Nama Radio</label>
                                 <div class="relative">
                                     <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                        <i data-feather="radio" class="w-4 h-4 text-gray-400"></i>
+                                        <i data-feather="radio" class="w-5 h-5 text-gray-400"></i>
                                     </div>
-                                    <input v-model="form.name" type="text" required class="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-100 rounded-2xl text-sm transition-all focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white" placeholder="Masukan Nama Radio" />
+                                    <input v-model="form.name" type="text" required class="w-full pl-12 pr-4 py-4 bg-gray-50 border border-gray-100 rounded-2xl text-sm transition-all focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white" placeholder="Masukan Nama Radio" />
                                 </div>
-                                <p v-if="error?.name" class="mt-1 text-[10px] text-red-500 font-medium">{{ error.name.join(", ") }}</p>
+                                <p v-if="error?.name" class="mt-1 text-xs text-red-500">{{ error.name.join(", ") }}</p>
                             </div>
 
-                            <div class="space-y-1">
-                                <label class="text-[10px] font-bold text-gray-400 uppercase tracking-wider ml-1">Email</label>
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Email Address</label>
                                 <div class="relative">
                                     <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                        <i data-feather="mail" class="w-4 h-4 text-gray-400"></i>
+                                        <i data-feather="mail" class="w-5 h-5 text-gray-400"></i>
                                     </div>
-                                    <input v-model="form.email" type="email" required class="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-100 rounded-2xl text-sm transition-all focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white" placeholder="nama@email.com" />
+                                    <input v-model="form.email" type="email" required class="w-full pl-12 pr-4 py-4 bg-gray-50 border border-gray-100 rounded-2xl text-sm transition-all focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white" placeholder="nama@email.com" />
                                 </div>
-                                <p v-if="error?.email" class="mt-1 text-[10px] text-red-500 font-medium">{{ error.email.join(", ") }}</p>
+                                <p v-if="error?.email" class="mt-1 text-xs text-red-500">{{ error.email.join(", ") }}</p>
                             </div>
 
-                            <div class="space-y-1">
-                                <label class="text-[10px] font-bold text-gray-400 uppercase tracking-wider ml-1">No Telepon</label>
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">No Telepon</label>
                                 <div class="relative">
                                     <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                        <i data-feather="phone" class="w-4 h-4 text-gray-400"></i>
+                                        <i data-feather="phone" class="w-5 h-5 text-gray-400"></i>
                                     </div>
-                                    <input v-model="form.phone_number" type="tel" required class="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-100 rounded-2xl text-sm transition-all focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white" placeholder="Masukan No Telepon" />
+                                    <input v-model="form.phone_number" type="tel" required class="w-full pl-12 pr-4 py-4 bg-gray-50 border border-gray-100 rounded-2xl text-sm transition-all focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white" placeholder="Masukan No Telepon" />
                                 </div>
-                                <p v-if="error?.phone_number" class="mt-1 text-[10px] text-red-500 font-medium">{{ error.phone_number.join(", ") }}</p>
+                                <p v-if="error?.phone_number" class="mt-1 text-xs text-red-500">{{ error.phone_number.join(", ") }}</p>
                             </div>
 
-                            <div class="space-y-1">
-                                <label class="text-[10px] font-bold text-gray-400 uppercase tracking-wider ml-1">Kata Sandi</label>
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Password</label>
                                 <div class="relative">
                                     <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                        <i data-feather="lock" class="w-4 h-4 text-gray-400"></i>
+                                        <i data-feather="lock" class="w-5 h-5 text-gray-400"></i>
                                     </div>
-                                    <input v-model="form.password" :type="showPassword ? 'text' : 'password'" required class="w-full pl-11 pr-11 py-3 bg-gray-50 border border-gray-100 rounded-2xl text-sm transition-all focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white" placeholder="••••••••" />
+                                    <input v-model="form.password" :type="showPassword ? 'text' : 'password'" required class="w-full pl-12 pr-12 py-4 bg-gray-50 border border-gray-100 rounded-2xl text-sm transition-all focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white" placeholder="••••••••" />
                                     <div class="absolute inset-y-0 right-0 pr-4 flex items-center">
                                         <button type="button" @click="togglePassword" class="text-gray-400 hover:text-gray-600 focus:outline-none">
-                                            <i :data-feather="showPassword ? 'eye-off' : 'eye'" class="w-4 h-4"></i>
+                                            <i :data-feather="showPassword ? 'eye-off' : 'eye'" class="w-5 h-5"></i>
                                         </button>
                                     </div>
                                 </div>
-                                <p v-if="error?.password" class="mt-1 text-[10px] text-red-500 font-medium">{{ error.password.join(", ") }}</p>
+                                <p v-if="error?.password" class="mt-1 text-xs text-red-500">{{ error.password.join(", ") }}</p>
                             </div>
 
-                            <div class="space-y-1">
-                                <label class="text-[10px] font-bold text-gray-400 uppercase tracking-wider ml-1">Konfirmasi Kata Sandi</label>
+                            <div class="space-y-2">
+                                <label class="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1">Konfirmasi Password</label>
                                 <div class="relative">
                                     <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                                        <i data-feather="lock" class="w-4 h-4 text-gray-400"></i>
+                                        <i data-feather="lock" class="w-5 h-5 text-gray-400"></i>
                                     </div>
-                                    <input v-model="form.password_confirmation" :type="showConfirmPassword ? 'text' : 'password'" required class="w-full pl-11 pr-11 py-3 bg-gray-50 border border-gray-100 rounded-2xl text-sm transition-all focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white" placeholder="Ulangi Kata Sandi" />
+                                    <input v-model="form.password_confirmation" :type="showConfirmPassword ? 'text' : 'password'" required class="w-full pl-12 pr-12 py-4 bg-gray-50 border border-gray-100 rounded-2xl text-sm transition-all focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white" placeholder="Ulangi Password" />
                                     <div class="absolute inset-y-0 right-0 pr-4 flex items-center">
                                         <button type="button" @click="toggleConfirmPassword" class="text-gray-400 hover:text-gray-600 focus:outline-none">
-                                            <i :data-feather="showConfirmPassword ? 'eye-off' : 'eye'" class="w-4 h-4"></i>
+                                            <i :data-feather="showConfirmPassword ? 'eye-off' : 'eye'" class="w-5 h-5"></i>
                                         </button>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="pt-4">
+                            <div class="pt-2">
                                 <button type="submit" :disabled="loading" class="w-full py-4 px-6 bg-[#213b6d] hover:bg-[#1a2e55] text-white rounded-2xl font-bold transition-all shadow-xl shadow-blue-900/20 disabled:opacity-50 flex justify-center items-center gap-3 group">
                                     <span v-if="!loading" class="flex items-center gap-2">
                                         Daftar Sekarang
@@ -175,10 +161,4 @@ onMounted(async () => {
 <style scoped>
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap");
 .font-sans { font-family: "Inter", sans-serif; }
-
-/* Rapiin input focus */
-input::placeholder {
-    color: #9ca3af;
-    font-size: 0.8rem;
-}
 </style>

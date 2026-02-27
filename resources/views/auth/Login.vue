@@ -27,7 +27,6 @@ const setLoginType = () => {
 const handleSubmit = async () => {
     setLoginType();
     await login(form.value);
-
     if (error.value) {
         form.value.password = "";
     }
@@ -48,282 +47,509 @@ onMounted(() => {
 </script>
 
 <template>
-    <div
-        class="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#213b6d] to-[#3a7bd5] py-8 px-4 font-sans"
-    >
-        <div class="w-full max-w-4xl">
-            <div
-                class="bg-white rounded-[2.5rem] shadow-[0_20px_60px_rgba(0,0,0,0.3)] overflow-hidden flex min-h-[550px]"
-            >
-                <div
-                    class="w-5/12 bg-gradient-to-b from-[#213b6d] to-[#4e89da] p-10 flex flex-col justify-between relative"
-                >
-                    <button
-                        @click="goBack"
-                        class="flex items-center text-white/80 hover:text-white transition-colors mb-8 group z-10"
-                    >
-                        <i
-                            data-feather="arrow-left"
-                            class="w-5 h-5 mr-2 transition-transform group-hover:-translate-x-1"
-                        ></i>
-                        <span class="font-medium">Kembali</span>
-                    </button>
+    <div class="login-wrap">
+        <div class="login-container">
 
-                    <div
-                        class="text-center text-white flex-1 flex flex-col justify-center items-center z-10"
-                    >
-                        <div
-                            class="w-20 h-20 bg-white/10 rounded-3xl flex items-center justify-center backdrop-blur-md mb-8 border border-white/20 shadow-lg"
-                        >
-                            <img
-                                :src="logo"
-                                alt="Svara Logo"
-                                class="w-12 h-12 object-contain"
-                            />
-                        </div>
+            <!-- ===== SIDEBAR (hidden on mobile) ===== -->
+            <div class="login-sidebar">
+                <button @click="goBack" class="back-btn">
+                    <i data-feather="arrow-left" class="back-icon"></i>
+                    <span>Kembali</span>
+                </button>
 
-                        <h1
-                            class="text-4xl font-extrabold mb-4 leading-tight tracking-tight"
-                        >
-                            Svara<br /><span class="font-light">Helpdesk</span>
-                        </h1>
-                        <div
-                            class="w-12 h-1 bg-blue-300/50 rounded-full mb-4"
-                        ></div>
-                        <p
-                            class="text-blue-100/80 text-sm leading-relaxed max-w-[200px]"
-                        >
-                            Solusi cerdas untuk manajemen bantuan terpadu.
-                        </p>
+                <div class="sidebar-center">
+                    <div class="sidebar-logo">
+                        <img :src="logo" alt="Svara Logo" class="sidebar-logo-img" />
                     </div>
-
-                    <div v-if="!isAdminLogin" class="text-center z-10 pt-6">
-                        <p
-                            class="text-white/70 text-xs mb-4 uppercase tracking-widest"
-                        >
-                            Baru di Sini?
-                        </p>
-                        <RouterLink
-                            :to="{ name: 'register' }"
-                            class="block w-full py-3 bg-white text-[#213b6d] rounded-xl hover:bg-blue-50 transition-all font-bold text-sm shadow-lg shadow-black/10"
-                        >
-                            Buat Akun Baru
-                        </RouterLink>
-                    </div>
-
-                    <div
-                        class="absolute -top-10 -left-10 w-40 h-40 bg-white/5 rounded-full blur-3xl"
-                    ></div>
+                    <h1 class="sidebar-title">Svara<br /><span class="sidebar-title--light">Helpdesk</span></h1>
+                    <div class="sidebar-divider"></div>
+                    <p class="sidebar-desc">Solusi cerdas untuk manajemen bantuan terpadu.</p>
                 </div>
 
-                <div class="w-7/12 p-12 flex items-center bg-white">
-                    <div class="w-full max-w-sm mx-auto">
-                        <div class="mb-10 text-center md:text-left">
-                            <h2
-                                class="text-3xl font-black text-gray-800 tracking-tight mb-2"
-                            >
-                                Masuk Sebagai {{ isAdminLogin ? "Admin" : "Pengguna" }}
-                            </h2>
-                            <p class="text-gray-400 text-sm">
-                                Silakan masukkan kredensial Anda untuk
-                                melanjutkan.
+                <div v-if="!isAdminLogin" class="sidebar-register">
+                    <p class="sidebar-register-label">Baru di Sini?</p>
+                    <RouterLink :to="{ name: 'register' }" class="sidebar-register-btn">
+                        Buat Akun Baru
+                    </RouterLink>
+                </div>
+
+                <div class="sidebar-blob"></div>
+            </div>
+
+            <!-- ===== FORM PANEL ===== -->
+            <div class="login-form-panel">
+
+                <!-- Mobile: back button -->
+                <button @click="goBack" class="mobile-back-btn">
+                    <i data-feather="arrow-left" class="back-icon"></i>
+                    <span>Kembali</span>
+                </button>
+
+                <div class="form-inner">
+                    <!-- Header -->
+                    <div class="form-header">
+                        <!-- Mobile logo -->
+                        <div class="mobile-logo-row">
+                            <img :src="logo" alt="Logo" class="mobile-logo-img" />
+                            <span class="mobile-logo-text">Svara Helpdesk</span>
+                        </div>
+                        <h2 class="form-title">Login {{ isAdminLogin ? 'Admin' : 'Pengguna' }}</h2>
+                        <p class="form-subtitle">Silakan masukkan kredensial Anda untuk melanjutkan.</p>
+                    </div>
+
+                    <form @submit.prevent="handleSubmit" class="form-body">
+
+                        <!-- Email -->
+                        <div class="field">
+                            <label class="field-label">Alamat Email</label>
+                            <div class="input-wrap">
+                                <i data-feather="mail" class="input-icon"></i>
+                                <input
+                                    v-model="form.email"
+                                    type="email"
+                                    required
+                                    class="input-field"
+                                    placeholder="nama@email.com"
+                                />
+                            </div>
+                        </div>
+
+                        <!-- Password -->
+                        <div class="field">
+                            <div class="field-label-row">
+                                <label class="field-label">Password</label>
+                                <RouterLink :to="{ name: 'forgot-password' }" class="forgot-link">
+                                    Lupa Kata Sandi?
+                                </RouterLink>
+                            </div>
+                            <div class="input-wrap">
+                                <i data-feather="lock" class="input-icon"></i>
+                                <input
+                                    v-model="form.password"
+                                    :type="showPassword ? 'text' : 'password'"
+                                    required
+                                    class="input-field input-field--pw"
+                                    placeholder="••••••••"
+                                />
+                                <button type="button" @click="togglePassword" class="toggle-pw">
+                                    <svg v-if="!showPassword" xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+                                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                        stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                    <svg v-else xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+                                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                        stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                                        <line x1="1" y1="1" x2="23" y2="23"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Remember -->
+                        <div class="remember-row">
+                            <input type="checkbox" id="remember" class="remember-check" />
+                            <label for="remember" class="remember-label">Ingatkan saya</label>
+                        </div>
+
+                        <!-- Error -->
+                        <div v-if="error" class="error-box">
+                            <i data-feather="alert-circle" class="error-icon"></i>
+                            <p class="error-text">
+                                {{ typeof error === "string" ? error : "Email atau password salah!" }}
                             </p>
                         </div>
 
-                        <form class="space-y-6" @submit.prevent="handleSubmit">
-                            <div class="space-y-2">
-                                <label
-                                    class="text-xs font-bold text-gray-500 uppercase tracking-wider ml-1"
-                                    >Alamat Email</label
-                                >
-                                <div class="relative">
-                                    <div
-                                        class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"
-                                    >
-                                        <i
-                                            data-feather="mail"
-                                            class="w-5 h-5 text-gray-400"
-                                        ></i>
-                                    </div>
-                                    <input
-                                        v-model="form.email"
-                                        type="email"
-                                        required
-                                        class="w-full pl-12 pr-4 py-4 bg-gray-50 border border-gray-100 rounded-2xl text-sm transition-all focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white"
-                                        placeholder="nama@email.com"
-                                    />
-                                </div>
-                            </div>
+                        <!-- Submit -->
+                        <button
+                            type="submit"
+                            :disabled="loading"
+                            class="submit-btn"
+                        >
+                            <span v-if="!loading" class="submit-inner">
+                                Masuk Sekarang
+                                <i data-feather="chevron-right" class="submit-arrow"></i>
+                            </span>
+                            <span v-else class="submit-inner">
+                                <svg class="spinner" viewBox="0 0 24 24">
+                                    <circle class="spinner-track" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/>
+                                    <path class="spinner-head" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/>
+                                </svg>
+                                Mengautentikasi...
+                            </span>
+                        </button>
 
-                            <div class="space-y-2">
-                                <div
-                                    class="flex justify-between items-center ml-1"
-                                >
-                                    <label
-                                        class="text-xs font-bold text-gray-500 uppercase tracking-wider"
-                                        >Kata Sandi</label
-                                    >
-                                    <RouterLink
-                                        :to="{ name: 'forgot-password' }"
-                                        class="text-[11px] font-bold text-blue-600 ..."
-                                    >
-                                        Lupa Kata Sandi?
-                                    </RouterLink>
-                                </div>
-                                <div class="relative">
-                                    <div
-                                        class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none"
-                                    >
-                                        <i
-                                            data-feather="lock"
-                                            class="w-5 h-5 text-gray-400"
-                                        ></i>
-                                    </div>
-                                    <input
-                                        v-model="form.password"
-                                        :type="
-                                            showPassword ? 'text' : 'password'
-                                        "
-                                        required
-                                        class="w-full pl-12 pr-12 py-4 bg-gray-50 border border-gray-100 rounded-2xl text-sm transition-all focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 focus:bg-white"
-                                        placeholder="••••••••"
-                                    />
-                                    <div
-                                        class="absolute inset-y-0 right-0 pr-4 flex items-center"
-                                    >
-                                        <button
-                                            type="button"
-                                            @click="togglePassword"
-                                            class="text-gray-400 hover:text-gray-600 transition-colors focus:outline-none"
-                                        >
-                                            <svg
-                                                v-if="!showPassword"
-                                                xmlns="http://www.w3.org/2000/svg"
-                                                class="w-5 h-5"
-                                                viewBox="0 0 24 24"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                stroke-width="2"
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                            >
-                                                <path
-                                                    d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
-                                                />
-                                                <circle cx="12" cy="12" r="3" />
-                                            </svg>
-                                            <svg
-                                                v-else
-                                                xmlns="http://www.w3.org/2000/svg"
-                                                class="w-5 h-5"
-                                                viewBox="0 0 24 24"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                stroke-width="2"
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                            >
-                                                <path
-                                                    d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"
-                                                />
-                                                <line
-                                                    x1="1"
-                                                    y1="1"
-                                                    x2="23"
-                                                    y2="23"
-                                                />
-                                            </svg>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
+                        <!-- Mobile: register link -->
+                        <div v-if="!isAdminLogin" class="mobile-register">
+                            <span class="mobile-register-text">Belum punya akun?</span>
+                            <RouterLink :to="{ name: 'register' }" class="mobile-register-link">Daftar</RouterLink>
+                        </div>
 
-                            <div class="flex items-center ml-1">
-                                <input
-                                    type="checkbox"
-                                    id="remember"
-                                    class="h-4 w-4 text-[#213b6d] focus:ring-[#213b6d] border-gray-300 rounded-lg cursor-pointer"
-                                />
-                                <label
-                                    for="remember"
-                                    class="ml-3 text-sm text-gray-600 cursor-pointer font-medium select-none"
-                                >
-                                    Ingatkan saya
-                                </label>
-                            </div>
-
-                            <div
-                                v-if="error"
-                                class="p-4 bg-red-50 border-l-4 border-red-500 text-red-700 rounded-xl flex items-center gap-3"
-                            >
-                                <i
-                                    data-feather="alert-circle"
-                                    class="w-5 h-5 flex-shrink-0"
-                                ></i>
-                                <p class="text-xs font-bold tracking-tight">
-                                    {{
-                                        typeof error === "string"
-                                            ? error
-                                            : "Email atau password salah!"
-                                    }}
-                                </p>
-                            </div>
-
-                            <div class="pt-4">
-                                <button
-                                    type="submit"
-                                    :disabled="loading"
-                                    class="w-full py-4 px-6 bg-[#213b6d] hover:bg-[#1a2e55] text-white rounded-2xl font-bold transition-all shadow-xl shadow-blue-900/20 disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center gap-3 group"
-                                >
-                                    <span
-                                        v-if="!loading"
-                                        class="flex items-center gap-2 tracking-wide"
-                                    >
-                                        Masuk Sekarang
-                                        <i
-                                            data-feather="chevron-right"
-                                            class="w-5 h-5 group-hover:translate-x-1 transition-transform"
-                                        ></i>
-                                    </span>
-                                    <span
-                                        v-else
-                                        class="flex items-center gap-2"
-                                    >
-                                        <svg
-                                            class="animate-spin h-5 w-5 text-white"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <circle
-                                                class="opacity-25"
-                                                cx="12"
-                                                cy="12"
-                                                r="10"
-                                                stroke="currentColor"
-                                                stroke-width="4"
-                                                fill="none"
-                                            ></circle>
-                                            <path
-                                                class="opacity-75"
-                                                fill="currentColor"
-                                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                            ></path>
-                                        </svg>
-                                        Mengautentikasi...
-                                    </span>
-                                </button>
-                            </div>
-                        </form>
-                    </div>
+                    </form>
                 </div>
             </div>
+
         </div>
     </div>
 </template>
 
 <style scoped>
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap");
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
-.font-sans {
-    font-family: "Inter", sans-serif;
+* { box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+
+/* ===== Wrapper ===== */
+.login-wrap {
+    min-height: 100svh;
+    background: linear-gradient(135deg, #213b6d 0%, #3a7bd5 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    font-family: 'Inter', sans-serif;
+}
+
+/* ===== Container ===== */
+.login-container {
+    width: 100%;
+    max-width: 860px;
+    background: white;
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+    display: flex;
+    min-height: 520px;
+}
+
+/* ===== SIDEBAR ===== */
+.login-sidebar {
+    display: none; /* hidden on mobile */
+    width: 38%;
+    background: linear-gradient(180deg, #213b6d 0%, #4e89da 100%);
+    padding: 32px 28px;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+}
+
+@media (min-width: 640px) {
+    .login-sidebar { display: flex; }
+}
+
+.back-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: rgba(255,255,255,0.8);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0;
+    transition: color 0.2s;
+    font-family: 'Inter', sans-serif;
+    position: relative;
+    z-index: 2;
+}
+.back-btn:hover { color: white; }
+.back-icon { width: 16px; height: 16px; }
+
+.sidebar-center {
+    text-align: center;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    position: relative;
+    z-index: 2;
+}
+
+.sidebar-logo {
+    width: 64px;
+    height: 64px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255,255,255,0.2);
+    backdrop-filter: blur(8px);
+    margin-bottom: 4px;
+}
+.sidebar-logo-img { width: 38px; height: 38px; object-fit: contain; }
+
+.sidebar-title {
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    margin: 0;
+    line-height: 1.15;
+}
+.sidebar-title--light { font-weight: 300; }
+
+.sidebar-divider {
+    width: 36px;
+    height: 3px;
+    background: rgba(147, 197, 253, 0.5);
+    border-radius: 99px;
+}
+
+.sidebar-desc {
+    font-size: 12px;
+    color: rgba(219, 234, 254, 0.8);
+    line-height: 1.6;
+    max-width: 160px;
+    margin: 0;
+}
+
+.sidebar-register { position: relative; z-index: 2; }
+.sidebar-register-label {
+    font-size: 10px;
+    color: rgba(255,255,255,0.6);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    text-align: center;
+    margin: 0 0 10px;
+}
+.sidebar-register-btn {
+    display: block;
+    width: 100%;
+    padding: 11px;
+    background: white;
+    color: #213b6d;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 13px;
+    text-align: center;
+    text-decoration: none;
+    transition: background 0.15s;
+}
+.sidebar-register-btn:hover { background: #eff6ff; }
+
+.sidebar-blob {
+    position: absolute;
+    top: -40px;
+    left: -40px;
+    width: 160px;
+    height: 160px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 50%;
+    filter: blur(40px);
+}
+
+/* ===== FORM PANEL ===== */
+.login-form-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: white;
+    padding: 24px 20px;
+    overflow-y: auto;
+}
+
+@media (min-width: 640px) {
+    .login-form-panel {
+        padding: 36px 40px;
+        justify-content: center;
+    }
+}
+
+/* Mobile back button — only visible on mobile */
+.mobile-back-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #64748b;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0;
+    margin-bottom: 20px;
+    font-family: 'Inter', sans-serif;
+}
+.mobile-back-btn:hover { color: #213b6d; }
+
+@media (min-width: 640px) {
+    .mobile-back-btn { display: none; }
+}
+
+.form-inner {
+    width: 100%;
+    max-width: 360px;
+    margin: 0 auto;
+}
+
+/* Mobile logo row — only on mobile */
+.mobile-logo-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+.mobile-logo-img { width: 28px; height: 28px; object-fit: contain; }
+.mobile-logo-text { font-size: 15px; font-weight: 800; color: #213b6d; }
+
+@media (min-width: 640px) {
+    .mobile-logo-row { display: none; }
+}
+
+.form-header { margin-bottom: 24px; }
+.form-title {
+    font-size: clamp(20px, 4vw, 26px);
+    font-weight: 900;
+    color: #0f172a;
+    letter-spacing: -0.02em;
+    margin: 0 0 4px;
+}
+.form-subtitle { font-size: 12px; color: #94a3b8; margin: 0; }
+
+/* ===== Form Body ===== */
+.form-body { display: flex; flex-direction: column; gap: 16px; }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+.field-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.forgot-link {
+    font-size: 11px;
+    font-weight: 600;
+    color: #3b82f6;
+    text-decoration: none;
+}
+.forgot-link:hover { color: #1d4ed8; }
+
+.input-wrap { position: relative; }
+.input-icon {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: #9ca3af;
+    pointer-events: none;
+}
+.input-field {
+    width: 100%;
+    padding: 12px 13px 12px 40px;
+    background: #f8fafc;
+    border: 1.5px solid #e8edf3;
+    border-radius: 12px;
+    font-size: 13.5px;
+    color: #0f172a;
+    font-family: 'Inter', sans-serif;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.input-field--pw { padding-right: 44px; }
+.input-field:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+    background: white;
+}
+
+.toggle-pw {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #9ca3af;
+    padding: 0;
+    display: flex;
+    align-items: center;
+}
+.toggle-pw:hover { color: #475569; }
+
+/* Remember */
+.remember-row { display: flex; align-items: center; gap: 8px; }
+.remember-check {
+    width: 15px;
+    height: 15px;
+    cursor: pointer;
+    accent-color: #213b6d;
+    flex-shrink: 0;
+}
+.remember-label { font-size: 13px; color: #475569; font-weight: 500; cursor: pointer; user-select: none; }
+
+/* Error */
+.error-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    background: #fef2f2;
+    border-left: 3px solid #ef4444;
+    border-radius: 10px;
+}
+.error-icon { width: 15px; height: 15px; color: #dc2626; flex-shrink: 0; }
+.error-text { font-size: 12px; font-weight: 600; color: #b91c1c; margin: 0; }
+
+/* Submit */
+.submit-btn {
+    width: 100%;
+    padding: 13px 16px;
+    background: #213b6d;
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    transition: background 0.15s, box-shadow 0.15s;
+    box-shadow: 0 6px 20px rgba(33, 59, 109, 0.25);
+    margin-top: 4px;
+}
+.submit-btn:hover:not(:disabled) { background: #1a2e55; box-shadow: 0 8px 24px rgba(33, 59, 109, 0.35); }
+.submit-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.submit-inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+.submit-arrow { width: 16px; height: 16px; }
+
+/* Spinner */
+.spinner { width: 18px; height: 18px; animation: spin 0.8s linear infinite; }
+.spinner-track { opacity: 0.25; }
+.spinner-head { opacity: 0.75; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Mobile register link */
+.mobile-register {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 13px;
+    margin-top: 4px;
+}
+.mobile-register-text { color: #94a3b8; }
+.mobile-register-link { color: #213b6d; font-weight: 700; text-decoration: none; }
+.mobile-register-link:hover { text-decoration: underline; }
+
+@media (min-width: 640px) {
+    .mobile-register { display: none; }
 }
 </style>

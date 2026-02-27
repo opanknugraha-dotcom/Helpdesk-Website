@@ -4,6 +4,7 @@ import axios from "@/plugins/axios";
 import { useRouter } from "vue-router";
 import feather from "feather-icons";
 import { onMounted } from "vue";
+import logo from "@/images/svaraiconsatu.png";
 
 const router = useRouter();
 const step = ref(1);

@@ -28,7 +28,7 @@ class KnowledgeController extends Controller
             $query->where('playlist_id', $request->playlist_id);
         }
 
-        $data = $query->latest()->get();
+        $data = $query->with('playlist')->latest()->get();
         return response()->json($data);
     }
 

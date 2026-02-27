@@ -1,90 +1,110 @@
 <script setup>
-import { ref } from "vue";
-import { useAuthStore } from "@/stores/auth";
+    import logo from "@/images/svaraiconsatu.png";
+    import { ref, onMounted } from "vue";
+    import { useAuthStore } from "@/stores/auth";
+    import { useNotificationStore } from "@/stores/notification"; // sesuaikan path store notifikasi kamu
+    import { storeToRefs } from "pinia";
+    import feather from "feather-icons";
 
-const authStore = useAuthStore();
-const { logout } = authStore;
+    const authStore = useAuthStore();
+    const { logout } = authStore;
 
-const handleLogout = async () => {
-    await logout();
-};
+    const notificationStore = useNotificationStore();
+    const { unreadCount } = storeToRefs(notificationStore);
 
-const showLogoutModal = ref(false);
+    const handleLogout = async () => {
+        await logout();
+    };
+
+    const showLogoutModal = ref(false);
+
+    onMounted(() => {
+        feather.replace();
+        notificationStore.fetchUnreadCount(); // panggil fetch unread count dari store
+    });
 </script>
 
 <template>
-    <aside class="w-64 bg-white shadow-lg">
-        <div class="p-6 border-b border-gray-100">
-            <h1 class="text-2xl font-bold text-blue-600 flex items-center">
-                <i data-feather="activity" class="w-8 h-8 mr-2"></i>
-                TickTrack
+    <aside class="sidebar-wrap">
+        <div class="p-6 border-b border-white/10">
+            <h1 class="text-3xl font-bold text-white flex items-center">
+                <img :src="logo" class="w-12 h-12 mr-3 object-contain" />
+                Svara Helpdesk
             </h1>
         </div>
 
-        <nav class="mt-6">
-            <!-- Dashboard -->
-            <RouterLink
-                :to="{ name: 'app.dashboard' }"
-                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
-                :class="{
-                    'bg-blue-50 border-l-4 border-blue-600':
-                        $route.name === 'app.dashboard',
-                }"
-            >
-                <i data-feather="home" class="w-5 h-5 mr-3"></i>
-                Dashboard
-            </RouterLink>
+        <nav class="sidebar-nav">
+            <div class="sidebar-nav__links">
+                <!-- Dashboard -->
+                <RouterLink
+                    :to="{ name: 'app.dashboard' }"
+                    class="sidebar-link"
+                    :class="{ 'sidebar-link--active': $route.name === 'app.dashboard' }"
+                >
+                    <i data-feather="home" class="w-5 h-5 mr-3"></i>
+                    Beranda
+                </RouterLink>
 
-            <!-- Tiket -->
-            <RouterLink
-                :to="{ name: 'app.ticket.create' }"
-                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
-                :class="{
-                    'bg-blue-50 border-l-4 border-blue-600':
-                        $route.name === 'app.ticket.create',
-                }"
-            >
-                <i data-feather="plus" class="w-5 h-5 mr-3"></i>
-                Buat Tiket
-            </RouterLink>
+                <!-- Ticket List -->
+                <RouterLink
+                    :to="{ name: 'app.ticket.list' }"
+                    class="sidebar-link"
+                    :class="{ 'sidebar-link--active': $route.name === 'app.ticket.list' }"
+                >
+                    <i data-feather="list" class="w-5 h-5 mr-3"></i>
+                    Ticket Saya
+                </RouterLink>
 
-            <!-- Notifications -->
-            <RouterLink
-                :to="{ name: 'app.notifications' }"
-                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
-                :class="{
-                    'bg-blue-50 border-l-4 border-blue-600':
-                        $route.name === 'app.notifications',
-                }"
-            >
-                <i data-feather="bell" class="w-5 h-5 mr-3"></i>
-                Notifikasi
-            </RouterLink>
+                <!-- Buat Tiket -->
+                <RouterLink
+                    :to="{ name: 'app.ticket.create' }"
+                    class="sidebar-link"
+                    :class="{ 'sidebar-link--active': $route.name === 'app.ticket.create' }"
+                >
+                    <i data-feather="tag" class="w-5 h-5 mr-3"></i>
+                    Buat Tiket
+                </RouterLink>
 
-            <!-- Knowledge Base -->
-            <RouterLink
-                :to="{ name: 'app.knowledge.list' }"
-                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200"
-                :class="{
-                    'bg-blue-50 border-l-4 border-blue-600':
-                        $route.name === 'app.knowledge.list',
-                }"
-            >
-                <i data-feather="book-open" class="w-5 h-5 mr-3"></i>
-                Knowledge Base
-            </RouterLink>
 
-            <!-- Logout -->
-            <a
-                @click="showLogoutModal = true"
-                class="flex items-center px-6 py-3 text-gray-600 hover:bg-gray-50 hover:border-l-4 hover:border-gray-200 mt-6 cursor-pointer"
-            >
-                <i data-feather="log-out" class="w-5 h-5 mr-3"></i>
-                Logout
-            </a>
+                <!-- Tiket Saya  -->
+                <RouterLink
+                    :to="{ name: 'app.notifications' }"
+                    class="sidebar-link"
+                    :class="{ 'sidebar-link--active': $route.name === 'app.notifications' }"
+                    @click="notificationStore.markAllRead()"
+                >
+                    <i data-feather="bell" class="w-5 h-5 mr-3"></i>
+                    Notifikasi
+                    <span v-if="unreadCount > 0" class="notif-badge">
+                        {{ unreadCount > 99 ? '99+' : unreadCount }}
+                    </span>
+                </RouterLink>
+
+                <!-- Knowledge Base -->
+                <RouterLink
+                    :to="{ name: 'app.knowledge.list' }"
+                    class="sidebar-link"
+                    :class="{ 'sidebar-link--active': $route.name === 'app.knowledge.list' }"
+                >
+                    <i data-feather="book-open" class="w-5 h-5 mr-3"></i>
+                    Bantuan & Panduan
+                </RouterLink>
+            </div>
+
+            <!-- Logout — selalu di paling bawah -->
+            <div class="sidebar-nav__footer">
+                <a
+                    @click="showLogoutModal = true"
+                    class="sidebar-link sidebar-link--logout cursor-pointer"
+                >
+                    <i data-feather="log-out" class="w-5 h-5 mr-3"></i>
+                    Keluar
+                </a>
+            </div>
         </nav>
     </aside>
 
+    <!-- Modal Konfirmasi Logout -->
     <!-- Modal Konfirmasi Logout -->
     <Teleport to="body">
         <Transition name="logout-fade">
@@ -98,7 +118,6 @@ const showLogoutModal = ref(false);
                 @click.self="showLogoutModal = false"
             >
                 <div class="logout-modal-box">
-                    <!-- Icon animasi lingkaran + icon log-out -->
                     <div class="logout-icon-wrap">
                         <svg
                             class="logout-icon-circle"
@@ -141,18 +160,8 @@ const showLogoutModal = ref(false);
                     <p class="logout-text">Kamu akan keluar dari sesi ini.</p>
 
                     <div class="logout-actions">
-                        <button
-                            @click="showLogoutModal = false"
-                            class="btn-logout-cancel"
-                        >
-                            Tidak
-                        </button>
-                        <button
-                            @click="handleLogout"
-                            class="btn-logout-confirm"
-                        >
-                            Ya, Keluar
-                        </button>
+                        <button @click="showLogoutModal = false" class="btn-logout-cancel">Tidak</button>
+                        <button @click="handleLogout" class="btn-logout-confirm">Ya, Keluar</button>
                     </div>
                 </div>
             </div>
@@ -161,6 +170,93 @@ const showLogoutModal = ref(false);
 </template>
 
 <style scoped>
+/* ===== Sidebar ===== */
+.sidebar-wrap {
+    width: 16rem;
+    min-height: 100vh;
+    height: 100%;
+    background: linear-gradient(180deg, #1e3a5f 0%, #1a4f8c 50%, #2475d0 100%);
+    box-shadow: 2px 0 12px rgba(0, 0, 0, 0.2);
+    display: flex;
+    flex-direction: column;
+}
+
+/* ===== Nav ===== */
+.sidebar-nav {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-top: 24px;
+    overflow-y: auto;
+}
+
+.sidebar-nav__links {
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-nav__footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 12px;
+}
+
+/* ===== Link ===== */
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    padding: 12px 24px;
+    color: #bfdbfe;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: background 0.15s, border-left 0.15s;
+    border-left: 4px solid transparent;
+}
+.sidebar-link:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-left-color: rgba(255, 255, 255, 0.4);
+    color: white;
+}
+.sidebar-link--active {
+    background: rgba(255, 255, 255, 0.2);
+    border-left-color: white;
+    color: white;
+}
+.sidebar-link--logout {
+    color: white;
+}
+.sidebar-link--logout:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-left-color: rgba(255, 255, 255, 0.4);
+    color: white;
+}
+
+/* ===== Notification Badge ===== */
+.notif-badge {
+    margin-left: auto;
+    background: rgba(96, 165, 250, 0.35);
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    border: 1px solid rgba(147, 197, 253, 0.4);
+    animation: badgePop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes badgePop {
+    from { transform: scale(0.4); opacity: 0; }
+    to   { transform: scale(1);   opacity: 1; }
+}
+
+/* ===== Modal Logout ===== */
 .logout-modal-box {
     background: white;
     border-radius: 16px;
@@ -189,7 +285,6 @@ const showLogoutModal = ref(false);
     height: 90px;
     margin: 0 auto 20px;
 }
-
 .logout-icon-circle {
     position: absolute;
     top: 0;
@@ -197,16 +292,10 @@ const showLogoutModal = ref(false);
     width: 100%;
     height: 100%;
 }
-
 .circle-draw {
     animation: drawCircle 0.5s ease forwards 0.1s;
 }
-
-@keyframes drawCircle {
-    to {
-        stroke-dashoffset: 0;
-    }
-}
+@keyframes drawCircle { to { stroke-dashoffset: 0; } }
 
 .logout-icon-inner {
     position: absolute;
@@ -215,7 +304,6 @@ const showLogoutModal = ref(false);
     align-items: center;
     justify-content: center;
 }
-
 .logout-icon-svg {
     width: 32px;
     height: 32px;
@@ -223,13 +311,7 @@ const showLogoutModal = ref(false);
     opacity: 0;
     transform: scale(0.4);
 }
-
-@keyframes popIn {
-    to {
-        opacity: 1;
-        transform: scale(1);
-    }
-}
+@keyframes popIn { to { opacity: 1; transform: scale(1); } }
 
 .logout-title {
     font-size: 20px;
@@ -240,7 +322,6 @@ const showLogoutModal = ref(false);
     opacity: 0;
     transform: translateY(8px);
 }
-
 .logout-text {
     font-size: 14px;
     color: #64748b;
@@ -249,13 +330,7 @@ const showLogoutModal = ref(false);
     opacity: 0;
     transform: translateY(8px);
 }
-
-@keyframes fadeUp {
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
+@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
 
 .logout-actions {
     display: flex;
@@ -265,7 +340,6 @@ const showLogoutModal = ref(false);
     opacity: 0;
     transform: translateY(8px);
 }
-
 .btn-logout-cancel {
     flex: 1;
     padding: 11px 0;

@@ -55,6 +55,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Ticket
     Route::get('/ticket', [TicketController::class, 'index']);
     Route::get('/tickets', [TicketController::class, 'index']);
+    Route::get('/user/tickets', [TicketController::class, 'userTickets']);
     Route::get('/ticket/{code}', [TicketController::class, 'show']);
     Route::post('/ticket', [TicketController::class, 'store']);
     Route::put('/ticket/{code}/status', [TicketController::class, 'updateStatus']);

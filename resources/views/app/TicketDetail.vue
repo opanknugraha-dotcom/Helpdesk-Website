@@ -1,119 +1,135 @@
 <script setup>
-import { ref, onMounted, computed, nextTick } from "vue";
-import { useTicketStore } from "@/stores/ticket";
-import { storeToRefs } from "pinia";
-import Swal from "sweetalert2";
-import { DateTime } from "luxon";
-import { useRoute, useRouter } from "vue-router";
-import feather from "feather-icons";
+import { ref, onMounted, computed, nextTick, watch } from 'vue'
+import { useTicketStore } from '@/stores/ticket'
+import { useAuthStore } from '@/stores/auth'
+import { storeToRefs } from 'pinia'
+import Swal from 'sweetalert2'
+import { DateTime } from 'luxon'
+import { useRoute, useRouter } from 'vue-router'
+import feather from 'feather-icons'
 
-const route = useRoute();
-const router = useRouter();
-const ticketStore = useTicketStore();
-const { loading } = storeToRefs(ticketStore);
-const chatContainer = ref(null);
+const route = useRoute()
+const router = useRouter()
+
+const ticketStore = useTicketStore()
+const { loading } = storeToRefs(ticketStore)
+
+const authStore = useAuthStore()
+const { user: authUser } = storeToRefs(authStore)
+
+const chatContainer = ref(null)
 
 const scrollToBottom = () => {
-    nextTick(() => {
-        if (chatContainer.value) {
-            chatContainer.value.scrollTop = chatContainer.value.scrollHeight;
-        }
-    });
-};
+  nextTick(() => {
+    if (chatContainer.value) {
+      chatContainer.value.scrollTop = chatContainer.value.scrollHeight
+    }
+  })
+}
 
-const ticket = ref({});
-const replyForm = ref({ content: "" });
-const replyAttachments = ref([]);
+// ===========================
+// DATA
+// ===========================
+const ticket = ref({})
+const replyForm = ref({ content: '' })
+const replyAttachments = ref([])
 
+// ===========================
+// HELPER: cek pesan milik user login (WhatsApp style)
+// ===========================
+const isMine = (reply) => reply?.user?.id === authUser.value?.id
+
+// Preview URLs for files selected for reply
 const previewFiles = computed(() =>
-    replyAttachments.value.map((file) => ({
-        file,
-        url: URL.createObjectURL(file),
-    })),
-);
+  replyAttachments.value.map((file) => ({ file, url: URL.createObjectURL(file) }))
+)
 
 const handleFileChange = (event) => {
-    const files = Array.from(event.target.files);
-    replyAttachments.value.push(...files);
-    event.target.value = "";
-};
+  const files = Array.from(event.target.files)
+  replyAttachments.value.push(...files)
+  event.target.value = ''
+}
 
 const removeAttachment = (index) => {
-    URL.revokeObjectURL(previewFiles.value[index].url);
-    replyAttachments.value.splice(index, 1);
-};
+  URL.revokeObjectURL(previewFiles.value[index].url)
+  replyAttachments.value.splice(index, 1)
+}
 
 const openFilePreview = (item) => {
-    const url = item.url;
-    const type = item.file.type;
-    const isOfficeDoc =
-        type.includes("msword") ||
-        type.includes("wordprocessingml") ||
-        type.includes("officedocument") ||
-        type.includes("excel") ||
-        type.includes("spreadsheetml");
-    if (isOfficeDoc) {
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = item.file.name;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-    } else {
-        window.open(url, "_blank");
-    }
-};
+  const url = item.url
+  const type = item.file.type
+
+  const isOfficeDoc =
+    type.includes('msword') ||
+    type.includes('wordprocessingml') ||
+    type.includes('officedocument') ||
+    type.includes('excel') ||
+    type.includes('spreadsheetml')
+
+  if (isOfficeDoc) {
+    const link = document.createElement('a')
+    link.href = url
+    link.download = item.file.name
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  } else {
+    window.open(url, '_blank')
+  }
+}
 
 const openReplyAttachment = (attachment) => {
-    const url = `/storage/${attachment.file_path}`;
-    const type = attachment.mime_type;
-    const isOfficeDoc =
-        type.includes("msword") ||
-        type.includes("wordprocessingml") ||
-        type.includes("officedocument") ||
-        type.includes("excel") ||
-        type.includes("spreadsheetml");
-    if (isOfficeDoc) {
-        const fullUrl = `${window.location.origin}${url}`;
-        const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(fullUrl)}&embedded=true`;
-        window.open(viewerUrl, "_blank");
-    } else if (type.includes("image") || type.includes("pdf")) {
-        window.open(url, "_blank");
-    } else if (type.includes("video")) {
-        window.open(url, "_blank");
-    } else {
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = attachment.file_name;
-        link.target = "_blank";
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-    }
-};
+  const url = `/storage/${attachment.file_path}`
+  const type = attachment.mime_type
+
+  const isOfficeDoc =
+    type.includes('msword') ||
+    type.includes('wordprocessingml') ||
+    type.includes('officedocument') ||
+    type.includes('excel') ||
+    type.includes('spreadsheetml')
+
+  if (isOfficeDoc) {
+    const fullUrl = `${window.location.origin}${url}`
+    const viewerUrl = `https://docs.google.com/gview?url=${encodeURIComponent(fullUrl)}&embedded=true`
+    window.open(viewerUrl, '_blank')
+  } else if (type.includes('image') || type.includes('pdf')) {
+    window.open(url, '_blank')
+  } else if (type.includes('video')) {
+    window.open(url, '_blank')
+  } else {
+    const link = document.createElement('a')
+    link.href = url
+    link.download = attachment.file_name
+    link.target = '_blank'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
+}
 
 const fetchTicketDetail = async () => {
-    const data = await ticketStore.fetchTicket(route.params.code);
-    if (data) {
-        ticket.value = data;
-        scrollToBottom();
-    }
-};
+  const data = await ticketStore.fetchTicket(route.params.code)
+  if (data) {
+    ticket.value = data
+    scrollToBottom()
+  }
+}
 
 const lastUpdatedIso = computed(() => {
-    if (!ticket.value) return null;
-    let last = ticket.value.updated_at || ticket.value.created_at || null;
-    if (ticket.value.ticket_replies && ticket.value.ticket_replies.length) {
-        const latestReply = ticket.value.ticket_replies.reduce((a, b) =>
-            a.created_at > b.created_at ? a : b,
-        );
-        if (latestReply && latestReply.created_at) {
-            if (!last || latestReply.created_at > last)
-                last = latestReply.created_at;
-        }
+  if (!ticket.value) return null
+  let last = ticket.value.updated_at || ticket.value.created_at || null
+
+  if (ticket.value.ticket_replies && ticket.value.ticket_replies.length) {
+    const latestReply = ticket.value.ticket_replies.reduce((a, b) =>
+      a.created_at > b.created_at ? a : b
+    )
+    if (latestReply && latestReply.created_at) {
+      if (!last || latestReply.created_at > last) last = latestReply.created_at
     }
-    return last;
-});
+  }
+  return last
+})
 
 const ticketAttachments = computed(() => {
     if (!ticket.value) return [];
@@ -193,14 +209,15 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="p-6">
-        <button
-            @click="goBack"
-            class="mb-6 flex items-center text-gray-600 hover:text-blue-600 transition-colors font-medium"
-        >
-            <i data-feather="arrow-left" class="w-4 h-4 mr-2"></i>
-            Kembali ke Daftar Tiket
-        </button>
+  <div class="p-6 bg-[#F6F7FB] min-h-screen">
+    <!-- Back link -->
+    <button
+      @click="goBack"
+      class="mb-4 inline-flex items-center text-sm text-gray-500 hover:text-blue-600 transition"
+    >
+      <i data-feather="arrow-left" class="w-4 h-4 mr-2"></i>
+      Back to Dashboard
+    </button>
 
         <!-- Ticket Detail Card -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 mb-6">
@@ -601,15 +618,16 @@ onMounted(() => {
                 </div>
             </div>
 
-            <!-- Reply Form -->
-            <div class="p-6 bg-gray-50 border-t border-gray-100">
-                <form @submit.prevent="handleReplySubmit" class="space-y-3">
-                    <textarea
-                        v-model="replyForm.content"
-                        rows="4"
-                        placeholder="Tulis balasan Anda..."
-                        class="w-full px-4 py-3 border rounded-xl text-sm focus:ring-2 focus:ring-blue-500"
-                    ></textarea>
+      <!-- Reply Form -->
+      <div class="px-6 py-5 border-t border-gray-200 bg-white">
+        <form @submit.prevent="handleReplySubmit" class="space-y-3">
+          <textarea
+            v-model="replyForm.content"
+            rows="5"
+            placeholder="Write your reply..."
+            class="w-full px-4 py-4 border border-gray-300 rounded-2xl text-sm
+                   focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50"
+          ></textarea>
 
                     <div
                         class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"

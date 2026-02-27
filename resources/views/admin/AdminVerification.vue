@@ -5,89 +5,108 @@ import axios from "@/plugins/axios";
 import Swal from "sweetalert2";
 import feather from "feather-icons";
 
-// Data
-const pendingUsers = ref([]);
-const loading = ref(false);
-const searchQuery = ref("");
-const currentPage = ref(1);
-const perPage = ref(10);
+// ===== State =====
+const allUsers      = ref([]);          // sumber data asli dari server (tidak pernah difilter)
+const pendingUsers  = ref([]);          // hasil filter lokal berdasarkan searchQuery
+const loading       = ref(false);
+const searchQuery   = ref("");
+const currentPage   = ref(1);
+const perPage       = ref(10);
 const paginatedData = ref([]);
+
 const showConfirmModal = ref(false);
-const confirmType = ref("");
-const confirmTarget = ref(null);
-const confirmLoading = ref(false);
+const confirmType      = ref("");       // "approved" | "rejected"
+const confirmTarget    = ref(null);
+const confirmLoading   = ref(false);
 
 const verificationStore = useVerificationStore();
 
-// Fetch data
+// ===== Data Fetching =====
 const fetchPendingUsers = async () => {
     loading.value = true;
     try {
-        const res = await axios.get("/verification/pending", {
-            params: { search: searchQuery.value },
-        });
-        pendingUsers.value = res.data.data || [];
-        updatePaginatedData();
+        const res = await axios.get("/verification/pending");
+        allUsers.value     = res.data.data || [];
+        applySearch();
     } catch (error) {
         console.error("Gagal mengambil data pendaftar", error);
+        allUsers.value    = [];
         pendingUsers.value = [];
     } finally {
         loading.value = false;
     }
 };
 
-// Update paginated data
-const updatePaginatedData = () => {
-    const start = (currentPage.value - 1) * perPage.value;
-    const end = start + perPage.value;
-    paginatedData.value = pendingUsers.value.slice(start, end);
+// Filter lokal — tidak menyentuh allUsers, tidak re-fetch ke server
+const applySearch = () => {
+    const q = searchQuery.value.toLowerCase().trim();
+    pendingUsers.value = q
+        ? allUsers.value.filter((u) =>
+              u.name?.toLowerCase().includes(q) ||
+              u.email?.toLowerCase().includes(q) ||
+              u.phone_number?.toLowerCase().includes(q)
+          )
+        : [...allUsers.value];
+    currentPage.value = 1;
+    updatePaginatedData();
 };
 
-// Watch for changes
-watch([searchQuery], () => {
-    currentPage.value = 1;
-    fetchPendingUsers();
-});
+// ===== Pagination =====
+const totalPages = computed(() =>
+    Math.ceil(pendingUsers.value.length / perPage.value)
+);
+
+const updatePaginatedData = () => {
+    const start = (currentPage.value - 1) * perPage.value;
+    paginatedData.value = pendingUsers.value.slice(start, start + perPage.value);
+};
+
+// Search dijalankan lokal — tidak re-fetch
+watch(searchQuery, () => applySearch());
 
 watch([perPage, currentPage], () => {
     updatePaginatedData();
 });
 
-// Pagination computed
-const totalPages = computed(() => {
-    return Math.ceil(pendingUsers.value.length / perPage.value);
-});
-
+// ===== Verifikasi =====
 const handleVerify = (userId, status) => {
     confirmTarget.value = pendingUsers.value.find((u) => u.id === userId);
-    confirmType.value = status;
+    confirmType.value   = status;
     showConfirmModal.value = true;
 };
 
 const cancelConfirm = () => {
     showConfirmModal.value = false;
-    confirmTarget.value = null;
-    confirmType.value = "";
+    confirmTarget.value    = null;
+    confirmType.value      = "";
 };
 
 const doVerify = async () => {
     confirmLoading.value = true;
-    const userId = confirmTarget.value.id;
-    const status = confirmType.value;
+
+    const userId      = confirmTarget.value.id;
+    const status      = confirmType.value;
+    const targetName  = confirmTarget.value?.name || "User";   // simpan sebelum di-null
+
     try {
         await axios.post(`/verification/${userId}`, { status });
 
+        // Hapus user dari kedua list agar filter lokal tetap sinkron
+        allUsers.value     = allUsers.value.filter((u) => u.id !== userId);
         pendingUsers.value = pendingUsers.value.filter((u) => u.id !== userId);
         updatePaginatedData();
-        showConfirmModal.value = false;
-        confirmTarget.value = null;
 
+        // Tutup modal & reset state
+        showConfirmModal.value = false;
+        confirmTarget.value    = null;
+
+        // Perbarui badge antrean di store
         verificationStore.fetchPendingCount();
 
         Swal.fire({
             icon: "success",
-            title: "Berhasil!",
-            text: `User berhasil di${status === "approved" ? "terima" : "tolak"}`,
+            title: status === "approved" ? "User Disetujui!" : "User Ditolak!",
+            text: `Berhasil memperbarui status ${targetName}`,
             timer: 1500,
             showConfirmButton: false,
         });
@@ -95,13 +114,14 @@ const doVerify = async () => {
         Swal.fire({
             icon: "error",
             title: "Gagal!",
-            text: "Gagal memproses verifikasi",
+            text: error.response?.data?.message || "Gagal memproses verifikasi",
         });
     } finally {
         confirmLoading.value = false;
     }
 };
 
+// ===== Helpers =====
 const formatDate = (date) => {
     if (!date) return "-";
     return new Date(date).toLocaleDateString("id-ID", {
@@ -119,77 +139,41 @@ onMounted(() => {
 
 <template>
     <div class="page-wrap">
-        <!-- Page Header -->
+
+        <!-- ===== Page Header ===== -->
         <div class="page-header">
             <div class="page-header-left">
                 <div class="page-icon">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                        <path
-                            d="M22 11.08V12a10 10 0 1 1-5.93-9.14"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        />
-                        <polyline
-                            points="22 4 12 14.01 9 11.01"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        />
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"
+                              stroke="currentColor" stroke-width="2"
+                              stroke-linecap="round" stroke-linejoin="round"/>
+                        <polyline points="22 4 12 14.01 9 11.01"
+                                  stroke="currentColor" stroke-width="2"
+                                  stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
                 </div>
                 <div>
                     <h1 class="page-title">Verifikasi Pendaftar Baru</h1>
-                    <p class="page-subtitle">
-                        Setujui atau tolak permintaan pembuatan akun user baru
-                    </p>
+                    <p class="page-subtitle">Setujui atau tolak permintaan pembuatan akun user baru</p>
                 </div>
             </div>
+
             <div v-if="pendingUsers.length > 0" class="queue-badge">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-                    <circle
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        stroke-width="2"
-                    />
-                    <path
-                        d="M12 8v4M12 16h.01"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                    />
+                    <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
+                    <path d="M12 8v4M12 16h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                 </svg>
                 {{ pendingUsers.length }} Antrean
             </div>
         </div>
 
-        <!-- Search Bar -->
+        <!-- ===== Search Bar ===== -->
         <div class="filter-card">
             <div class="search-wrap">
-                <svg
-                    class="search-icon-svg"
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                >
-                    <circle
-                        cx="11"
-                        cy="11"
-                        r="8"
-                        stroke="currentColor"
-                        stroke-width="2"
-                    />
-                    <path
-                        d="m21 21-4.35-4.35"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                    />
+                <svg class="search-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none">
+                    <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/>
+                    <path d="m21 21-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                 </svg>
                 <input
                     v-model="searchQuery"
@@ -200,8 +184,10 @@ onMounted(() => {
             </div>
         </div>
 
-        <!-- Table Card -->
+        <!-- ===== Table Card ===== -->
         <div class="table-card">
+
+            <!-- Desktop Table -->
             <div class="table-wrap">
                 <table class="data-table">
                     <thead>
@@ -227,113 +213,45 @@ onMounted(() => {
                         <!-- Empty -->
                         <tr v-else-if="paginatedData.length === 0">
                             <td colspan="5" class="empty-state">
-                                <svg
-                                    width="38"
-                                    height="38"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    class="empty-icon"
-                                >
-                                    <path
-                                        d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"
-                                        stroke="currentColor"
-                                        stroke-width="1.5"
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                    />
-                                    <circle
-                                        cx="12"
-                                        cy="7"
-                                        r="4"
-                                        stroke="currentColor"
-                                        stroke-width="1.5"
-                                        stroke-linecap="round"
-                                        stroke-linejoin="round"
-                                    />
+                                <svg width="38" height="38" viewBox="0 0 24 24" fill="none" class="empty-icon">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"
+                                          stroke="currentColor" stroke-width="1.5"
+                                          stroke-linecap="round" stroke-linejoin="round"/>
+                                    <circle cx="12" cy="7" r="4"
+                                            stroke="currentColor" stroke-width="1.5"
+                                            stroke-linecap="round" stroke-linejoin="round"/>
                                 </svg>
                                 <p>Belum ada permintaan akun baru</p>
                             </td>
                         </tr>
 
-                        <!-- Data -->
-                        <tr
-                            v-else
-                            v-for="user in paginatedData"
-                            :key="user.id"
-                            class="table-row"
-                        >
+                        <!-- Data Rows -->
+                        <tr v-else v-for="user in paginatedData" :key="user.id" class="table-row">
                             <td>
                                 <div class="user-cell">
-                                    <div class="avatar">
-                                        {{ user.name?.charAt(0).toUpperCase() }}
-                                    </div>
-                                    <span class="user-name">{{
-                                        user.name
-                                    }}</span>
+                                    <div class="avatar">{{ user.name?.charAt(0).toUpperCase() }}</div>
+                                    <span class="user-name">{{ user.name }}</span>
                                 </div>
                             </td>
                             <td class="cell-text">{{ user.email }}</td>
-                            <td class="cell-text">
-                                {{ user.phone_number || "-" }}
-                            </td>
-                            <td class="cell-date">
-                                {{ formatDate(user.created_at) }}
-                            </td>
+                            <td class="cell-text">{{ user.phone_number || "-" }}</td>
+                            <td class="cell-date">{{ formatDate(user.created_at) }}</td>
                             <td>
                                 <div class="action-center">
-                                    <!-- Hanya @click yang diubah -->
-                                    <button
-                                        @click="
-                                            handleVerify(user.id, 'approved')
-                                        "
-                                        class="btn-verify"
-                                    >
-                                        <svg
-                                            width="14"
-                                            height="14"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                        >
-                                            <polyline
-                                                points="20 6 9 17 4 12"
-                                                stroke="currentColor"
-                                                stroke-width="2.5"
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"
-                                            />
+                                    <button @click="handleVerify(user.id, 'approved')" class="btn-verify">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                                            <polyline points="20 6 9 17 4 12"
+                                                      stroke="currentColor" stroke-width="2.5"
+                                                      stroke-linecap="round" stroke-linejoin="round"/>
                                         </svg>
                                         Verifikasi
                                     </button>
-                                    <button
-                                        @click="
-                                            handleVerify(user.id, 'rejected')
-                                        "
-                                        class="btn-reject"
-                                    >
-                                        <svg
-                                            width="14"
-                                            height="14"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                        >
-                                            <line
-                                                x1="18"
-                                                y1="6"
-                                                x2="6"
-                                                y2="18"
-                                                stroke="currentColor"
-                                                stroke-width="2.5"
-                                                stroke-linecap="round"
-                                            />
-                                            <line
-                                                x1="6"
-                                                y1="6"
-                                                x2="18"
-                                                y2="18"
-                                                stroke="currentColor"
-                                                stroke-width="2.5"
-                                                stroke-linecap="round"
-                                            />
+                                    <button @click="handleVerify(user.id, 'rejected')" class="btn-reject">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                                            <line x1="18" y1="6" x2="6" y2="18"
+                                                  stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                                            <line x1="6" y1="6" x2="18" y2="18"
+                                                  stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
                                         </svg>
                                         Tolak
                                     </button>
@@ -342,6 +260,71 @@ onMounted(() => {
                         </tr>
                     </tbody>
                 </table>
+            </div>
+
+            <!-- Mobile Card List -->
+            <div class="mobile-list">
+                <!-- Loading -->
+                <div v-if="loading" class="loading-cell">
+                    <div class="loading-inner">
+                        <div class="spinner"></div>
+                        <span>Menyinkronkan data...</span>
+                    </div>
+                </div>
+
+                <!-- Empty -->
+                <div v-else-if="paginatedData.length === 0" class="empty-state">
+                    <svg width="38" height="38" viewBox="0 0 24 24" fill="none" class="empty-icon">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"
+                              stroke="currentColor" stroke-width="1.5"
+                              stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="12" cy="7" r="4"
+                                stroke="currentColor" stroke-width="1.5"
+                                stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <p>Belum ada permintaan akun baru</p>
+                </div>
+
+                <!-- Cards -->
+                <div v-else v-for="user in paginatedData" :key="'m-' + user.id" class="mobile-card">
+                    <div class="mobile-card-header">
+                        <div class="mobile-card-left">
+                            <div class="avatar">{{ user.name?.charAt(0).toUpperCase() }}</div>
+                            <div class="mobile-card-info">
+                                <span class="user-name">{{ user.name }}</span>
+                                <span class="mobile-card-email">{{ user.email }}</span>
+                            </div>
+                        </div>
+                        <span class="mobile-card-date">{{ formatDate(user.created_at) }}</span>
+                    </div>
+
+                    <div class="mobile-card-body">
+                        <div class="mobile-row">
+                            <span class="mobile-label">No. Telepon</span>
+                            <span class="mobile-value">{{ user.phone_number || "-" }}</span>
+                        </div>
+                    </div>
+
+                    <div class="mobile-card-footer">
+                        <button @click="handleVerify(user.id, 'approved')" class="btn-verify">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                                <polyline points="20 6 9 17 4 12"
+                                          stroke="currentColor" stroke-width="2.5"
+                                          stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Verifikasi
+                        </button>
+                        <button @click="handleVerify(user.id, 'rejected')" class="btn-reject">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                                <line x1="18" y1="6" x2="6" y2="18"
+                                      stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                                <line x1="6" y1="6" x2="18" y2="18"
+                                      stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                            </svg>
+                            Tolak
+                        </button>
+                    </div>
+                </div>
             </div>
 
             <!-- Pagination -->
@@ -353,179 +336,92 @@ onMounted(() => {
                         <option value="20">20</option>
                         <option value="50">50</option>
                     </select>
-                    <span>data per halaman</span>
+                    <span class="per-page-label">data per halaman</span>
                 </div>
+
                 <div class="page-nav">
-                    <button
-                        @click="currentPage--"
-                        :disabled="currentPage === 1"
-                        class="page-btn"
-                    >
-                        <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                        >
-                            <polyline
-                                points="15 18 9 12 15 6"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            />
+                    <button @click="currentPage--" :disabled="currentPage === 1" class="page-btn">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                            <polyline points="15 18 9 12 15 6"
+                                      stroke="currentColor" stroke-width="2"
+                                      stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </button>
-                    <span class="page-info"
-                        >Halaman <strong>{{ currentPage }}</strong> dari
-                        <strong>{{ totalPages || 1 }}</strong></span
-                    >
-                    <button
-                        @click="currentPage++"
-                        :disabled="
-                            currentPage === totalPages || totalPages === 0
-                        "
-                        class="page-btn"
-                    >
-                        <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                        >
-                            <polyline
-                                points="9 18 15 12 9 6"
-                                stroke="currentColor"
-                                stroke-width="2"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                            />
+                    <span class="page-info">
+                        Halaman <strong>{{ currentPage }}</strong> dari
+                        <strong>{{ totalPages || 1 }}</strong>
+                    </span>
+                    <button @click="currentPage++" :disabled="currentPage === totalPages || totalPages === 0" class="page-btn">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                            <polyline points="9 18 15 12 9 6"
+                                      stroke="currentColor" stroke-width="2"
+                                      stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </button>
                 </div>
             </div>
         </div>
 
-        <!-- Modal Konfirmasi Verifikasi / Tolak  -->
+        <!-- ===== Modal Konfirmasi ===== -->
         <Teleport to="body">
             <Transition name="confirm-fade">
-                <div
-                    v-if="showConfirmModal"
-                    class="modal-overlay"
-                    @click.self="cancelConfirm"
-                >
+                <div v-if="showConfirmModal" class="modal-overlay" @click.self="cancelConfirm">
                     <div class="confirm-modal-box">
-                        <!-- Icon lingkaran animasi -->
+
+                        <!-- Icon animasi -->
                         <div class="confirm-icon-wrap">
-                            <svg
-                                class="confirm-icon-circle"
-                                viewBox="0 0 100 100"
-                                fill="none"
-                                xmlns="http://www.w3.org/2000/svg"
-                            >
-                                <circle
-                                    cx="50"
-                                    cy="50"
-                                    r="46"
-                                    :stroke="
-                                        confirmType === 'approved'
-                                            ? '#1d4ed8'
-                                            : '#ef4444'
-                                    "
-                                    stroke-width="4"
-                                    stroke-dasharray="289"
-                                    stroke-dashoffset="289"
-                                    class="circle-draw"
-                                />
+                            <svg class="confirm-icon-circle" viewBox="0 0 100 100" fill="none">
+                                <circle cx="50" cy="50" r="46"
+                                        :stroke="confirmType === 'approved' ? '#1d4ed8' : '#ef4444'"
+                                        stroke-width="4"
+                                        stroke-dasharray="289"
+                                        stroke-dashoffset="289"
+                                        class="circle-draw"/>
                             </svg>
                             <div class="confirm-icon-inner">
-                                <!-- Icon centang untuk approved -->
-                                <svg
-                                    v-if="confirmType === 'approved'"
-                                    class="confirm-icon-svg"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="#1d4ed8"
-                                    stroke-width="2.5"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                >
-                                    <polyline points="20 6 9 17 4 12" />
+                                <svg v-if="confirmType === 'approved'"
+                                     class="confirm-icon-svg" viewBox="0 0 24 24" fill="none"
+                                     stroke="#1d4ed8" stroke-width="2.5"
+                                     stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"/>
                                 </svg>
-                                <!-- Icon silang untuk rejected -->
-                                <svg
-                                    v-else
-                                    class="confirm-icon-svg"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="#ef4444"
-                                    stroke-width="2.5"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                >
-                                    <line x1="18" y1="6" x2="6" y2="18" />
-                                    <line x1="6" y1="6" x2="18" y2="18" />
+                                <svg v-else
+                                     class="confirm-icon-svg" viewBox="0 0 24 24" fill="none"
+                                     stroke="#ef4444" stroke-width="2.5"
+                                     stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="18" y1="6" x2="6" y2="18"/>
+                                    <line x1="6" y1="6" x2="18" y2="18"/>
                                 </svg>
                             </div>
                         </div>
 
+                        <!-- Teks -->
                         <h2 class="confirm-title">
-                            {{
-                                confirmType === "approved"
-                                    ? "Terima user ini?"
-                                    : "Tolak user ini?"
-                            }}
+                            {{ confirmType === "approved" ? "Terima user ini?" : "Tolak user ini?" }}
                         </h2>
                         <p class="confirm-text">
                             <template v-if="confirmType === 'approved'">
-                                <strong>{{ confirmTarget?.name }}</strong> akan
-                                dapat login ke sistem.
+                                <strong>{{ confirmTarget?.name }}</strong> akan dapat login ke sistem.
                             </template>
                             <template v-else>
-                                <strong>{{ confirmTarget?.name }}</strong> tidak
-                                akan dapat mengakses sistem.
+                                <strong>{{ confirmTarget?.name }}</strong> tidak akan dapat mengakses sistem.
                             </template>
                         </p>
 
+                        <!-- Tombol aksi -->
                         <div class="confirm-actions">
-                            <button
-                                @click="cancelConfirm"
-                                class="btn-confirm-cancel"
-                            >
-                                Batal
-                            </button>
+                            <button @click="cancelConfirm" class="btn-confirm-cancel">Batal</button>
                             <button
                                 @click="doVerify"
                                 class="btn-confirm-yes"
-                                :class="
-                                    confirmType === 'approved'
-                                        ? 'btn-confirm-yes--blue'
-                                        : 'btn-confirm-yes--red'
-                                "
+                                :class="confirmType === 'approved' ? 'btn-confirm-yes--blue' : 'btn-confirm-yes--red'"
                                 :disabled="confirmLoading"
                             >
-                                <svg
-                                    v-if="confirmLoading"
-                                    class="btn-spinner"
-                                    width="14"
-                                    height="14"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                >
-                                    <path
-                                        d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"
-                                        stroke="currentColor"
-                                        stroke-width="2"
-                                        stroke-linecap="round"
-                                    />
+                                <svg v-if="confirmLoading" class="btn-spinner" width="14" height="14" viewBox="0 0 24 24" fill="none">
+                                    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"
+                                          stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
                                 </svg>
-                                {{
-                                    confirmLoading
-                                        ? "Memproses..."
-                                        : confirmType === "approved"
-                                          ? "Ya, Terima!"
-                                          : "Ya, Tolak!"
-                                }}
+                                {{ confirmLoading ? "Memproses..." : confirmType === "approved" ? "Ya, Terima!" : "Ya, Tolak!" }}
                             </button>
                         </div>
                     </div>
@@ -554,11 +450,7 @@ onMounted(() => {
     flex-wrap: wrap;
     gap: 12px;
 }
-.page-header-left {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-}
+.page-header-left { display: flex; align-items: center; gap: 14px; }
 .page-icon {
     width: 46px;
     height: 46px;
@@ -571,18 +463,8 @@ onMounted(() => {
     flex-shrink: 0;
     box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
 }
-.page-title {
-    font-size: 22px;
-    font-weight: 700;
-    color: #0f172a;
-    margin: 0;
-    line-height: 1.2;
-}
-.page-subtitle {
-    font-size: 13px;
-    color: #64748b;
-    margin: 3px 0 0;
-}
+.page-title  { font-size: 22px; font-weight: 700; color: #0f172a; margin: 0; line-height: 1.2; }
+.page-subtitle { font-size: 13px; color: #64748b; margin: 3px 0 0; }
 .queue-badge {
     display: inline-flex;
     align-items: center;
@@ -605,10 +487,7 @@ onMounted(() => {
     margin-bottom: 20px;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
 }
-.search-wrap {
-    position: relative;
-    max-width: 420px;
-}
+.search-wrap { position: relative; max-width: 420px; }
 .search-icon-svg {
     position: absolute;
     left: 11px;
@@ -626,15 +505,10 @@ onMounted(() => {
     color: #1e293b;
     background: white;
     outline: none;
-    transition:
-        border-color 0.2s,
-        box-shadow 0.2s;
+    transition: border-color 0.2s, box-shadow 0.2s;
     box-sizing: border-box;
 }
-.search-input:focus {
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-}
+.search-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
 
 /* ===== Table Card ===== */
 .table-card {
@@ -644,18 +518,9 @@ onMounted(() => {
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
     overflow: hidden;
 }
-.table-wrap {
-    overflow-x: auto;
-}
-.data-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13.5px;
-}
-.data-table thead tr {
-    background: #f8fafc;
-    border-bottom: 1px solid #e8edf3;
-}
+.table-wrap { overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.data-table thead tr { background: #f8fafc; border-bottom: 1px solid #e8edf3; }
 .data-table th {
     padding: 13px 18px;
     text-align: left;
@@ -666,33 +531,14 @@ onMounted(() => {
     color: #64748b;
     white-space: nowrap;
 }
-.table-row {
-    border-bottom: 1px solid #f1f5f9;
-    transition: background 0.15s;
-}
-.table-row:last-child {
-    border-bottom: none;
-}
-.table-row:hover {
-    background: #f8fafc;
-}
-.data-table td {
-    padding: 14px 18px;
-    vertical-align: middle;
-}
+.table-row { border-bottom: 1px solid #f1f5f9; transition: background 0.15s; }
+.table-row:last-child { border-bottom: none; }
+.table-row:hover { background: #f8fafc; }
+.data-table td { padding: 14px 18px; vertical-align: middle; }
 
 /* ===== Loading ===== */
-.loading-cell {
-    padding: 48px 20px;
-    text-align: center;
-}
-.loading-inner {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    color: #64748b;
-    font-size: 13.5px;
-}
+.loading-cell { padding: 48px 20px; text-align: center; }
+.loading-inner { display: inline-flex; align-items: center; gap: 10px; color: #64748b; font-size: 13.5px; }
 .spinner {
     width: 20px;
     height: 20px;
@@ -702,31 +548,14 @@ onMounted(() => {
     animation: spin 0.8s linear infinite;
     flex-shrink: 0;
 }
-@keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
-}
+@keyframes spin { to { transform: rotate(360deg); } }
 
 /* ===== Empty ===== */
-.empty-state {
-    padding: 60px 20px;
-    text-align: center;
-    color: #94a3b8;
-    font-size: 14px;
-}
-.empty-icon {
-    margin: 0 auto 12px;
-    display: block;
-    opacity: 0.3;
-}
+.empty-state { padding: 60px 20px; text-align: center; color: #94a3b8; font-size: 14px; }
+.empty-icon  { margin: 0 auto 12px; display: block; opacity: 0.3; }
 
 /* ===== Cells ===== */
-.user-cell {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-}
+.user-cell  { display: flex; align-items: center; gap: 11px; }
 .avatar {
     width: 34px;
     height: 34px;
@@ -740,28 +569,12 @@ onMounted(() => {
     justify-content: center;
     flex-shrink: 0;
 }
-.user-name {
-    font-weight: 600;
-    color: #0f172a;
-    font-size: 13.5px;
-}
-.cell-text {
-    color: #475569;
-    font-size: 13.5px;
-}
-.cell-date {
-    color: #64748b;
-    font-size: 13px;
-    white-space: nowrap;
-}
+.user-name  { font-weight: 600; color: #0f172a; font-size: 13.5px; }
+.cell-text  { color: #475569; font-size: 13.5px; }
+.cell-date  { color: #64748b; font-size: 13px; white-space: nowrap; }
 
-/* ===== Action ===== */
-.action-center {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-}
+/* ===== Action Buttons ===== */
+.action-center { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .btn-verify {
     display: inline-flex;
     align-items: center;
@@ -774,16 +587,11 @@ onMounted(() => {
     font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
-    transition:
-        background 0.15s,
-        box-shadow 0.15s;
+    transition: background 0.15s, box-shadow 0.15s;
     box-shadow: 0 1px 4px rgba(29, 78, 216, 0.2);
     white-space: nowrap;
 }
-.btn-verify:hover {
-    background: #1e40af;
-    box-shadow: 0 3px 10px rgba(29, 78, 216, 0.3);
-}
+.btn-verify:hover { background: #1e40af; box-shadow: 0 3px 10px rgba(29, 78, 216, 0.3); }
 .btn-reject {
     display: inline-flex;
     align-items: center;
@@ -799,10 +607,10 @@ onMounted(() => {
     transition: all 0.15s;
     white-space: nowrap;
 }
-.btn-reject:hover {
-    background: #fee2e2;
-    border-color: #fca5a5;
-}
+.btn-reject:hover { background: #fee2e2; border-color: #fca5a5; }
+
+/* Mobile card list — hidden on desktop */
+.mobile-list { display: none; }
 
 /* ===== Pagination ===== */
 .pagination-bar {
@@ -814,13 +622,7 @@ onMounted(() => {
     flex-wrap: wrap;
     gap: 12px;
 }
-.per-page-wrap {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    color: #64748b;
-}
+.per-page-wrap { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #64748b; }
 .per-page-select {
     padding: 5px 8px;
     border: 1px solid #e2e8f0;
@@ -830,18 +632,9 @@ onMounted(() => {
     color: #1e293b;
     background: white;
 }
-.page-nav {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-.page-info {
-    font-size: 13px;
-    color: #64748b;
-}
-.page-info strong {
-    color: #1e293b;
-}
+.page-nav   { display: flex; align-items: center; gap: 10px; }
+.page-info  { font-size: 13px; color: #64748b; }
+.page-info strong { color: #1e293b; }
 .page-btn {
     width: 32px;
     height: 32px;
@@ -855,14 +648,8 @@ onMounted(() => {
     color: #475569;
     transition: all 0.15s;
 }
-.page-btn:hover:not(:disabled) {
-    background: #f1f5f9;
-    border-color: #cbd5e1;
-}
-.page-btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
+.page-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; }
+.page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* ===== Modal Overlay ===== */
 .modal-overlay {
@@ -877,7 +664,7 @@ onMounted(() => {
     padding: 20px;
 }
 
-/* ===== Modal Konfirmasi (tambahan) ===== */
+/* ===== Modal Box ===== */
 .confirm-modal-box {
     background: white;
     border-radius: 16px;
@@ -889,38 +676,15 @@ onMounted(() => {
     animation: modalIn 0.25s ease;
 }
 @keyframes modalIn {
-    from {
-        opacity: 0;
-        transform: translateY(-12px) scale(0.97);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
+    from { opacity: 0; transform: translateY(-12px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.confirm-icon-wrap {
-    position: relative;
-    width: 90px;
-    height: 90px;
-    margin: 0 auto 20px;
-}
-.confirm-icon-circle {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-}
-.circle-draw {
-    animation: drawCircle 0.5s ease forwards 0.1s;
-}
-@keyframes drawCircle {
-    to {
-        stroke-dashoffset: 0;
-    }
-}
-
+/* Icon animasi */
+.confirm-icon-wrap { position: relative; width: 90px; height: 90px; margin: 0 auto 20px; }
+.confirm-icon-circle { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.circle-draw { animation: drawCircle 0.5s ease forwards 0.1s; }
+@keyframes drawCircle { to { stroke-dashoffset: 0; } }
 .confirm-icon-inner {
     position: absolute;
     inset: 0;
@@ -935,13 +699,9 @@ onMounted(() => {
     opacity: 0;
     transform: scale(0.4);
 }
-@keyframes popIn {
-    to {
-        opacity: 1;
-        transform: scale(1);
-    }
-}
+@keyframes popIn { to { opacity: 1; transform: scale(1); } }
 
+/* Teks modal */
 .confirm-title {
     font-size: 20px;
     font-weight: 700;
@@ -959,13 +719,9 @@ onMounted(() => {
     opacity: 0;
     transform: translateY(8px);
 }
-@keyframes fadeUp {
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
+@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
 
+/* Tombol modal */
 .confirm-actions {
     display: flex;
     gap: 10px;
@@ -986,9 +742,7 @@ onMounted(() => {
     cursor: pointer;
     transition: background 0.2s;
 }
-.btn-confirm-cancel:hover {
-    background: #475569;
-}
+.btn-confirm-cancel:hover { background: #475569; }
 .btn-confirm-yes {
     flex: 1;
     padding: 11px 0;
@@ -1004,36 +758,17 @@ onMounted(() => {
     justify-content: center;
     gap: 6px;
 }
-.btn-confirm-yes--blue {
-    background: #1d4ed8;
-}
-.btn-confirm-yes--blue:hover:not(:disabled) {
-    background: #1e40af;
-}
-.btn-confirm-yes--red {
-    background: #ef4444;
-}
-.btn-confirm-yes--red:hover:not(:disabled) {
-    background: #dc2626;
-}
-.btn-confirm-yes:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
+.btn-confirm-yes--blue { background: #1d4ed8; }
+.btn-confirm-yes--blue:hover:not(:disabled) { background: #1e40af; }
+.btn-confirm-yes--red  { background: #ef4444; }
+.btn-confirm-yes--red:hover:not(:disabled)  { background: #dc2626; }
+.btn-confirm-yes:disabled { opacity: 0.6; cursor: not-allowed; }
 
-.btn-spinner {
-    animation: spin 0.8s linear infinite;
-}
+.btn-spinner { animation: spin 0.8s linear infinite; }
 
-/* Transition */
-.confirm-fade-enter-active {
-    transition: opacity 0.2s ease;
-}
-.confirm-fade-leave-active {
-    transition: opacity 0.15s ease;
-}
+/* ===== Transition ===== */
+.confirm-fade-enter-active { transition: opacity 0.2s ease; }
+.confirm-fade-leave-active  { transition: opacity 0.15s ease; }
 .confirm-fade-enter-from,
-.confirm-fade-leave-to {
-    opacity: 0;
-}
+.confirm-fade-leave-to { opacity: 0; }
 </style>

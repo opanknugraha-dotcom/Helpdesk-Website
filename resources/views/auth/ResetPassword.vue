@@ -3,6 +3,7 @@ import { ref, onMounted, computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import axios from "@/plugins/axios";
 import feather from "feather-icons";
+import logo from "@/images/svaraiconsatu.png";  
 
 const route = useRoute();
 const router = useRouter();
