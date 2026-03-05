@@ -171,11 +171,7 @@ const getPageNumbers = () => {
         <!-- DIPROSES -->
         <div class="rounded-xl p-5 text-white flex items-center justify-between" style="background: linear-gradient(135deg, #F5A623 0%, #D4891A 100%);">
             <div>
-<<<<<<< HEAD
-                <p class="text-xs font-extrabold tracking-widest uppercase opacity-90 mb-3">Diproses</p>
-=======
                 <p class="text-xs font-extrabold tracking-widest uppercase opacity-90 mb-3">Sedang proses</p>
->>>>>>> d94525217b72df7ddf4654790dac0a4b2df9c28b
                 <p class="text-4xl font-extrabold leading-none">{{ statsInProgress }}</p>
             </div>
             <div class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0" style="background: rgba(255,255,255,0.2);">
@@ -201,11 +197,7 @@ const getPageNumbers = () => {
         <!-- DISELESAIKAN -->
         <div class="rounded-xl p-5 text-white flex items-center justify-between" style="background: linear-gradient(135deg, #27AE60 0%, #1E8449 100%);">
             <div>
-<<<<<<< HEAD
-                <p class="text-xs font-extrabold tracking-widest uppercase opacity-90 mb-3">Diselesaikan</p>
-=======
                 <p class="text-xs font-extrabold tracking-widest uppercase opacity-90 mb-3">selesaikan</p>
->>>>>>> d94525217b72df7ddf4654790dac0a4b2df9c28b
                 <p class="text-4xl font-extrabold leading-none">{{ statsResolved }}</p>
             </div>
             <div class="w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0" style="background: rgba(255,255,255,0.2);">
