@@ -30,7 +30,7 @@ onMounted(() => {
     <header class="bg-white border-b border-gray-200 px-6 py-4">
         <div class="flex items-center justify-between">
             <div class="flex items-center space-x-4">
-                <h1 class="text-xl font-semibold text-gray-800">{{ $route.meta.title || 'Dasbor' }}</h1>
+                <h1 class="text-xl font-semibold text-gray-800">{{ $route.meta.title || 'Beranda' }}</h1>
             </div>
 
             <div class="flex items-center space-x-4">
